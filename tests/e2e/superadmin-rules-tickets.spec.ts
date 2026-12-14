@@ -232,14 +232,15 @@ test('la bandeja de soporte lista lo de KORUM con las entidades primero, contest
   const openPanel = await ticket(family).getByTestId('ticket-open-panel').boundingBox();
   expect(openPanel?.height ?? 0).toBeGreaterThanOrEqual(44);
 
-  // Contestar: una sola respuesta, la consulta pasa a «en curso» y el aviso por email no copia el texto.
+  // Contestar: la consulta pasa a «en curso» y el aviso por email no copia el texto.
   await ticket(family).getByTestId('ticket-reply').fill('Te hemos reenviado el recibo a tu correo.');
   await ticket(family).getByTestId('ticket-submit').click();
   await server(page.getByText(`Consulta ${family} actualizada y aviso enviado.`).first()).toBeVisible();
   await expect(ticket(family)).toContainText('Te hemos reenviado el recibo a tu correo.');
-  await expect(ticket(family).getByText('En curso')).toBeVisible();
-  await expect(ticket(family).getByText(/ya tiene respuesta: solo puedes cambiar su estado/)).toBeVisible();
-  await expect(ticket(family).getByTestId('ticket-reply')).toHaveCount(0);
+  await expect(ticket(family).getByText('En curso', { exact: true })).toBeVisible();
+  // La conversación sigue: se puede volver a contestar.
+  await expect(ticket(family).getByTestId('ticket-thread-reply')).toContainText('Te hemos reenviado el recibo a tu correo.');
+  await expect(ticket(family).getByTestId('ticket-reply')).toHaveCount(1);
   const mail = await emailTo(entity.director, since, (text) => text.includes(family));
   expect(mail).not.toContain('reenviado');
   expect(mail).toContain('/mi-cuenta');
@@ -257,8 +258,8 @@ test('la bandeja de soporte lista lo de KORUM con las entidades primero, contest
     return !(top && (top === element || element.contains(top)));
   });
   expect(covered).toBe(false);
-  // Cerrar es definitivo: pide confirmar y dice que ya no se podrá contestar (esta ya tiene respuesta, así que no habla de «sin responder»).
-  await expect(ticket(family).getByTestId('ticket-resolve-confirm')).toContainText('Esta consulta ya tiene respuesta. Se cerrará y no se podrá volver a contestar.');
+  // Cerrar pide confirmar y dice que una familia puede reabrirla (esta ya tiene respuesta, así que no habla de «sin responder»).
+  await expect(ticket(family).getByTestId('ticket-resolve-confirm')).toContainText('Esta consulta ya tiene respuesta. Se cerrará. La familia puede reabrirla durante 14 días.');
   await ticket(family).getByTestId('ticket-resolve-yes').click();
   await server(page.locator('[data-testid="support-resolved"]').locator(`[data-ticket="${family}"]`)).toBeVisible();
   await expect(page.locator('[data-testid="support-resolved"]').locator(`[data-ticket="${family}"]`).getByTestId('ticket-submit')).toHaveCount(0);
@@ -269,6 +270,9 @@ test('la bandeja de soporte lista lo de KORUM con las entidades primero, contest
   await server(page.getByText(`Consulta ${fromOrg} actualizada y aviso enviado.`).first()).toBeVisible();
   const panelMail = await emailTo(entity.director, since, (text) => text.includes(fromOrg));
   expect(panelMail).toContain(`/panel/${entity.slug}/soporte`);
+  // Lo que escribe una entidad no es una conversación: se le contesta una vez.
+  await expect(ticket(fromOrg).getByText(/ya tiene respuesta: solo puedes cambiar su estado/)).toBeVisible();
+  await expect(ticket(fromOrg).getByTestId('ticket-reply')).toHaveCount(0);
 
   // La rectificación enseña su plazo vencido y se cierra con el cambio hecho (pide el TOTP reciente: el recorrido acaba de pasarlo al entrar).
   const block = ticket(rectification).getByTestId('rectification');

@@ -153,6 +153,8 @@ export const SUSPENSION_READ_ACTIONS = [
 export const SUSPENSION_EXCEPTION_ACTIONS = [
   'organization.image_remove',
   'initiative.cover_remove',
+  // Quitar una foto Antes / Después, también suspendida: una familia puede pedirlo (Sprint 5.24a, `L-008`).
+  'achievement.photo_remove',
   'idea.reject',
   'studio.discard',
   'support.ticket_answer',

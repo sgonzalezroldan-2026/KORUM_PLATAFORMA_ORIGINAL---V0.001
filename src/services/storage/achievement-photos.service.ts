@@ -131,6 +131,29 @@ export async function publishAchievementPhoto(db: KorumPrismaClient, storage: St
   return { fileId: asset.id, removedMetadata: clean.removed };
 }
 
+/**
+ * Quita una foto Antes / Después: deja de verse al momento y se borra del almacén (Sprint 5.24a, `L-008`). Vale en cualquier estado de la iniciativa y con la
+ * entidad suspendida: una familia puede pedirlo en cualquier momento. Devuelve `false` si no había foto en ese hueco.
+ */
+export async function removeAchievementPhoto(db: KorumPrismaClient, storage: StorageProvider, actor: SessionActor, input: { organizationId: string; initiativeId: number; slot: 'BEFORE' | 'AFTER' }): Promise<boolean> {
+  const target = { targetType: 'Initiative', action: 'achievement.photo_remove' };
+  await requireSecondFactor(db, actor, input.organizationId, target.action);
+  await authorizeTenant(db, actor, input.organizationId, { roles: STAFF, ...target, targetId: input.initiativeId, allowSuperadmin: false });
+  const owner = await db.initiative.findUnique({ where: { id: input.initiativeId }, select: { organizationId: true } });
+  await requireOwnedResource(db, actor, { organizationId: input.organizationId, resourceType: 'Initiative', resourceId: input.initiativeId, resourceLabel: 'Iniciativa', ownerOrganizationId: owner?.organizationId ?? null });
+  const previous = await inTransaction(db, async (tx) => {
+    const current = await tx.initiative.update({ where: { id: input.initiativeId }, data: { updatedAt: new Date() }, select: { beforeFileId: true, afterFileId: true } });
+    const fileId = input.slot === 'BEFORE' ? current.beforeFileId : current.afterFileId;
+    if (!fileId) return null;
+    await tx.initiative.update({ where: { id: input.initiativeId }, data: input.slot === 'BEFORE' ? { beforeFileId: null } : { afterFileId: null } });
+    await recordAudit(tx, actor, { action: 'achievement.photo_removed', organizationId: input.organizationId, targetType: 'Initiative', targetId: String(input.initiativeId), metadata: { slot: input.slot, fileId } }, { required: true });
+    return tx.fileAsset.update({ where: { id: fileId }, data: { deletedAt: new Date() }, select: { bucket: true, objectKey: true } });
+  });
+  if (!previous) return false;
+  await storage.remove(previous.bucket, previous.objectKey).catch(() => undefined);
+  return true;
+}
+
 /** Mensaje de agradecimiento del centro a las familias (`Initiative.thanksMessage`). Vacío lo quita. */
 export async function saveThanksMessage(db: KorumPrismaClient, actor: SessionActor, input: { organizationId: string; initiativeId: number; message: string }) {
   await requireSecondFactor(db, actor, input.organizationId, 'achievement.thanks');

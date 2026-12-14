@@ -397,10 +397,9 @@ describe('QA-A04 · bandeja de soporte de KORUM', () => {
     subject: 'No me llega el recibo',
     message: 'Pagué ayer y no he recibido nada.',
     status: 'OPEN',
-    replyMessage: null,
+    messages: [],
     senderEmail: 'familia@correo.example',
     createdAt: '2026-11-11T10:00:00.000Z',
-    repliedAt: null,
     resolvedAt: null,
     canNotify: true,
     accountName: null,
@@ -463,29 +462,47 @@ describe('QA-A04 · bandeja de soporte de KORUM', () => {
     expect(await screen.findByText(/actualizada y aviso enviado/)).toBeInTheDocument();
   });
 
-  it('una consulta ya contestada solo deja cambiar el estado; cerrarla pide confirmar; una resuelta no tiene formulario', async () => {
+  const ANSWER = { id: 1, author: 'ANSWERER' as const, body: 'Ya está enviado.', createdAt: '2026-11-11T12:00:00.000Z', hidden: false, reported: false };
+
+  it('lo que escribe una entidad se contesta una vez: después solo cambia el estado; cerrarla pide confirmar; una resuelta no tiene formulario', async () => {
     supportActions.answerPlatformTicketAction.mockResolvedValue({ status: 'OK', ticketCode: TICKET.ticketCode, resolved: true, notified: false });
-    const { unmount } = card({ status: 'IN_PROGRESS', replyMessage: 'Ya está enviado.', repliedAt: '2026-11-11T12:00:00.000Z' });
+    const { unmount } = card({ status: 'IN_PROGRESS', fromOrganization: true, messages: [ANSWER] });
     expect(screen.queryByTestId('ticket-reply')).toBeNull();
     expect(screen.getByText(/ya tiene respuesta: solo puedes cambiar su estado/)).toBeInTheDocument();
+    expect(screen.getByTestId('ticket-thread-reply')).toHaveTextContent('Ya está enviado.');
     await userEvent.selectOptions(screen.getByTestId('ticket-status'), 'RESOLVED');
     await userEvent.click(screen.getByTestId('ticket-submit'));
-    expect(await screen.findByTestId('ticket-resolve-confirm')).toHaveTextContent('Esta consulta ya tiene respuesta. Se cerrará y no se podrá volver a contestar.');
+    expect(await screen.findByTestId('ticket-resolve-confirm')).toHaveTextContent('Esta consulta ya tiene respuesta. Se cerrará.');
+    // Lo que escribe una entidad no se reabre: la confirmación no habla de reaperturas.
+    expect(screen.getByTestId('ticket-resolve-confirm')).not.toHaveTextContent('reabrirla');
     expect(supportActions.answerPlatformTicketAction).not.toHaveBeenCalled();
     await userEvent.click(screen.getByTestId('ticket-resolve-yes'));
     await waitFor(() => expect(supportActions.answerPlatformTicketAction).toHaveBeenCalledWith({ ticketCode: 'TCK-7K3M9Q', status: 'RESOLVED' }));
     unmount();
-    card({ status: 'RESOLVED', replyMessage: 'Ya está enviado.', resolvedAt: '2026-11-11T13:00:00.000Z' });
+    card({ status: 'RESOLVED', messages: [ANSWER], resolvedAt: '2026-11-11T13:00:00.000Z' });
     expect(screen.queryByTestId('ticket-submit')).toBeNull();
+  });
+
+  it('una familia que vuelve a escribir queda marcada como esperando y se le puede contestar de nuevo, hasta el tope', () => {
+    const follow = { ...ANSWER, id: 2, author: 'SENDER' as const, body: 'Sigue sin llegar.' };
+    const { unmount } = card({ status: 'IN_PROGRESS', messages: [ANSWER, follow] });
+    expect(screen.getByTestId('ticket-awaiting')).toBeInTheDocument();
+    expect(screen.getByTestId('ticket-thread-follow-up')).toHaveTextContent('Sigue sin llegar.');
+    expect(screen.getByTestId('ticket-reply')).toBeInTheDocument();
+    unmount();
+    card({ status: 'IN_PROGRESS', messages: [1, 2, 3, 4, 5].map((id) => ({ ...ANSWER, id })) });
+    expect(screen.queryByTestId('ticket-reply')).toBeNull();
+    expect(screen.getByTestId('ticket-reply-limit')).toBeInTheDocument();
+    expect(screen.queryByTestId('ticket-awaiting')).toBeNull();
   });
 
   it('cerrar una consulta que ya tiene respuesta lo dice con verdad: no afirma que se cierra sin responder', async () => {
     supportActions.answerPlatformTicketAction.mockResolvedValue({ status: 'OK', ticketCode: TICKET.ticketCode, resolved: true, notified: false });
-    card({ status: 'IN_PROGRESS', replyMessage: 'Ya está enviado.', repliedAt: '2026-11-11T12:00:00.000Z' });
+    card({ status: 'IN_PROGRESS', messages: [ANSWER] });
     await userEvent.selectOptions(screen.getByTestId('ticket-status'), 'RESOLVED');
     await userEvent.click(screen.getByTestId('ticket-submit'));
     const confirm = await screen.findByTestId('ticket-resolve-confirm');
-    expect(confirm).toHaveTextContent('Esta consulta ya tiene respuesta. Se cerrará y no se podrá volver a contestar.');
+    expect(confirm).toHaveTextContent('Esta consulta ya tiene respuesta.');
     expect(confirm).not.toHaveTextContent('sin responder');
   });
 
@@ -502,12 +519,12 @@ describe('QA-A04 · bandeja de soporte de KORUM', () => {
   });
 
   it('las de una entidad llevan la marca de prioridad con texto; el rechazo se explica sin perder lo escrito', async () => {
-    supportActions.answerPlatformTicketAction.mockResolvedValue({ status: 'ERROR', reason: 'ALREADY_REPLIED' });
+    supportActions.answerPlatformTicketAction.mockResolvedValue({ status: 'ERROR', reason: 'REPLY_LIMIT' });
     card({ fromOrganization: true });
     expect(screen.getByTestId('ticket-priority')).toHaveTextContent('Prioritaria: de una entidad');
     await userEvent.type(screen.getByTestId('ticket-reply'), 'Una respuesta válida de largo.');
     await userEvent.click(screen.getByTestId('ticket-submit'));
-    expect(await screen.findByText(/ya tenía respuesta/)).toBeInTheDocument();
+    expect(await screen.findByText(/ya tiene el máximo de respuestas/)).toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId('ticket-submit')).toHaveFocus(), { timeout: 4000 });
     expect(screen.getByTestId('ticket-reply')).toHaveValue('Una respuesta válida de largo.');
   });

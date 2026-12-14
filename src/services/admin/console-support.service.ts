@@ -3,8 +3,7 @@ import { notifySigners } from '@/core/jobs/notify';
 import { closePrivacyRequest, PrivacyRequestError } from '@/core/privacy/privacy-requests';
 import { dataHmac } from '@/core/security/crypto';
 import { assertVerifiedSuperadmin, revalidateActor, type VerifiedSuperadminActor } from '@/core/security/verified-actor';
-import { answerTicketSchema, planTicketAnswer, type AnswerRejection, type InboxStatus } from '@/core/support/support-inbox-rules';
-import { isLocale, routing } from '@/i18n/routing';
+import { answerTicketSchema, type AnswerRejection, type InboxStatus } from '@/core/support/support-inbox-rules';
 import { inTransaction } from '@/lib/db';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { releaseAttempt, reserveAttempt } from '@/lib/rate-limit';
@@ -12,14 +11,16 @@ import { CONSOLE_DIRECT_EMAIL_PERSON_RULE, CONSOLE_DIRECT_EMAIL_RULE } from '@/l
 import { recordAudit, type RequestMeta, type SessionActor } from '@/repositories/tenant-guard';
 import { writeAudit } from '@/services/audit/audit.service';
 import { supportAttachmentSelect, supportAttachmentViews, type SupportAttachmentView } from '@/services/support/support-attachments.service';
+import { threadSelect, toThread, type ThreadMessage } from '@/repositories/support-thread.repository';
+import { answerInTx, queueReplyNoticeInTx } from '@/services/support/support-thread';
 import { authorizeConsoleSession } from './console-alerts.service';
 import { auditWho } from './global-rules.service';
 
 /**
  * Bandeja de soporte de KORUM en la consola (Sprint 5.3, prototipo `sa-sub-tickets`). El Super-Admin contesta las consultas dirigidas a la plataforma
  * (`target = SUPERADMIN`: pagos, cuenta, rectificación y otras) y las que las entidades escriben a KORUM desde su panel (`fromOrganization`, prioritarias).
- * Mismas reglas que la bandeja del centro: **una sola respuesta por consulta**, el estado solo avanza y el aviso por email **no copia la respuesta** (se lee en
- * la cuenta o en el panel). A diferencia de la bandeja del centro, KORUM sí ve el email de quien escribe: lo necesita para rectificar datos o escribirle.
+ * Mismas reglas que la bandeja del centro: **conversación corta** (Sprint 5.24a; con las entidades, una respuesta: sus mensajes nuevos son consultas nuevas),
+ * el estado solo avanza y el aviso por email **no copia la respuesta** (se lee en la cuenta o en el panel). A diferencia de la bandeja del centro, KORUM sí ve el email de quien escribe: lo necesita para rectificar datos o escribirle.
  * Las consultas dirigidas a un centro (`target = ORGANIZATION`) **no son de KORUM**: aquí no se listan ni se pueden contestar.
  */
 
@@ -32,12 +33,11 @@ export interface ConsoleTicket {
   subject: string;
   message: string;
   status: InboxStatus;
-  replyMessage: string | null;
+  messages: ThreadMessage[];
   senderEmail: string | null;
   createdAt: string;
-  repliedAt: string | null;
   resolvedAt: string | null;
-  /** ¿Hay una cuenta viva a la que avisar de la respuesta? Si no, la respuesta se guarda pero nadie recibe el aviso (y no hay segunda respuesta). */
+  /** ¿Hay una cuenta viva a la que avisar de la respuesta? Si no, la respuesta se guarda pero nadie recibe el aviso. */
   canNotify: boolean;
   /** Solo `RECTIFICATION`: el nombre actual de la cuenta, para poder compararlo con el correcto. */
   accountName: string | null;
@@ -67,10 +67,9 @@ const SELECT = {
   subject: true,
   message: true,
   status: true,
-  replyMessage: true,
+  messages: threadSelect,
   senderEmail: true,
   createdAt: true,
-  repliedAt: true,
   resolvedAt: true,
   organization: { select: { slug: true } },
   attachments: supportAttachmentSelect
@@ -116,12 +115,11 @@ export async function loadConsoleSupport(db: KorumPrismaClient, now: Date = new 
       subject: row.subject,
       message: row.message,
       status: row.status,
-      replyMessage: row.replyMessage,
+      messages: toThread(row.messages, { forSender: false }),
       senderEmail: row.senderEmail,
       canNotify: account !== undefined,
       accountName: row.topic === 'RECTIFICATION' ? (account?.name ?? null) : null,
       createdAt: row.createdAt.toISOString(),
-      repliedAt: row.repliedAt?.toISOString() ?? null,
       resolvedAt: row.resolvedAt?.toISOString() ?? null,
       attachments: supportAttachmentViews(row.attachments),
       rectification: request ? { requestId: request.id, status: request.status, dueAt: request.dueAt.toISOString(), overdue: (request.status === 'RECEIVED' || request.status === 'IN_PROGRESS') && request.dueAt < now } : null
@@ -141,45 +139,24 @@ export async function answerPlatformTicket(db: KorumPrismaClient, actor: Session
   return inTransaction(db, async (tx): Promise<PlatformAnswerOutcome> => {
     const ticket = await tx.supportTicket.findFirst({
       where: { ticketCode: input.ticketCode, ...platformTickets },
-      select: { id: true, status: true, replyMessage: true, senderEmail: true, message: true, fromOrganization: true, organizationId: true, organization: { select: { slug: true } } }
+      select: { id: true, status: true, senderEmail: true, message: true, fromOrganization: true, organizationId: true, organization: { select: { slug: true } } }
     });
     if (!ticket) return { status: 'REJECTED', reason: 'NOT_FOUND' };
     // Una consulta cuyo texto ya se borró (cuenta suprimida o plazo de conservación) no se contesta: nadie leería la respuesta.
     if (ticket.message === '') return { status: 'REJECTED', reason: 'PURGED' };
-    const plan = planTicketAnswer({ status: ticket.status, hasReply: ticket.replyMessage !== null }, { reply: input.reply, status: input.status });
-    if (!plan.ok) return { status: 'REJECTED', reason: plan.reason };
-
-    // Escritura condicional: dos sesiones a la vez no se pisan (la segunda ve el estado nuevo y se rechaza).
-    const resolving = plan.nextStatus === 'RESOLVED';
-    const { count } = await tx.supportTicket.updateMany({
-      where: { id: ticket.id, status: ticket.status, ...(plan.reply === null ? {} : { replyMessage: null }) },
-      data: { status: plan.nextStatus, updatedAt: now, ...(plan.reply === null ? {} : { replyMessage: plan.reply, repliedAt: now }), ...(resolving ? { resolvedAt: now } : {}) }
-    });
-    if (count !== 1) return { status: 'REJECTED', reason: 'CONFLICT' };
+    // Lo que escribe una entidad no es una conversación (decisión del promotor, 2026-12-13): KORUM le contesta una vez y ella escribe un mensaje nuevo. El tope se
+    // mira con la fila ya bloqueada, así que dos respuestas a la vez no pasan las dos.
+    const answered = await answerInTx(tx, ticket, { reply: input.reply, status: input.status }, now, ticket.fromOrganization ? 1 : undefined);
+    if (!answered.ok) return { status: 'REJECTED', reason: answered.reason };
     // Nunca el texto de la respuesta ni el email: solo qué se hizo.
-    await recordAudit(tx, actor, { action: 'support.platform_answered', organizationId: ticket.fromOrganization ? ticket.organizationId : null, targetType: 'SupportTicket', targetId: String(ticket.id), metadata: { ticketCode: input.ticketCode, replied: plan.reply !== null, from: ticket.status, to: plan.nextStatus } }, { required: true });
+    await recordAudit(tx, actor, { action: 'support.platform_answered', organizationId: ticket.fromOrganization ? ticket.organizationId : null, targetType: 'SupportTicket', targetId: String(ticket.id), metadata: { ticketCode: input.ticketCode, replied: answered.messageId !== null, from: ticket.status, to: answered.nextStatus } }, { required: true });
 
-    let outboxId: number | null = null;
-    if (plan.reply !== null && ticket.senderEmail) {
-      const recipient = await tx.user.findUnique({ where: { email: ticket.senderEmail }, select: { id: true, locale: true, gdprAnonymizedAt: true } });
-      if (recipient && !recipient.gdprAnonymizedAt) {
-        const mail = await tx.outboxMessage.create({
-          select: { id: true },
-          data: {
-            idempotencyKey: `support.replied:${input.ticketCode}`,
-            templateKey: 'support.replied',
-            locale: isLocale(recipient.locale) ? recipient.locale : routing.defaultLocale,
-            toAddress: ticket.senderEmail,
-            userId: recipient.id,
-            organizationId: ticket.organizationId,
-            // La respuesta a lo que escribe una entidad se lee en su panel (no sale en *Mi cuenta*); la de una familia, en su cuenta.
-            payloadJson: { ticketCode: input.ticketCode, organization: 'KORUM', ...(ticket.fromOrganization && ticket.organization ? { panelOrgSlug: ticket.organization.slug } : {}) }
-          }
-        });
-        outboxId = mail.id;
-      }
-    }
-    return { status: 'OK', ticketCode: input.ticketCode, resolved: resolving, outboxId };
+    // La respuesta a lo que escribe una entidad se lee en su panel (no sale en *Mi cuenta*); la de una familia, en su cuenta.
+    const outboxId =
+      answered.messageId === null
+        ? null
+        : await queueReplyNoticeInTx(tx, { ticketCode: input.ticketCode, messageId: answered.messageId, senderEmail: ticket.senderEmail, organizationId: ticket.organizationId, organizationName: 'KORUM', panelOrgSlug: ticket.fromOrganization ? (ticket.organization?.slug ?? null) : null });
+    return { status: 'OK', ticketCode: input.ticketCode, resolved: answered.nextStatus === 'RESOLVED', outboxId };
   });
 }
 

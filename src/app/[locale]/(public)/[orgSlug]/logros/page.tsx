@@ -77,7 +77,7 @@ export default async function AchievementsPage({ params }: PageProps) {
           }
         />
       ) : (
-        <AchievementGrid items={items} entityName={organization.name} />
+        <AchievementGrid items={items} entityName={organization.name} orgSlug={orgSlug} />
       )}
     </div>
   );

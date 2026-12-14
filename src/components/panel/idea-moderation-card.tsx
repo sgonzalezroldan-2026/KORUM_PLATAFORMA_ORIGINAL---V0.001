@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useId, useRef, useState, useTransition } from 'react';
 import { approveIdeaAction, rejectIdeaAction } from '@/app/[locale]/(dashboard)/panel/[orgSlug]/(gestion)/aprobaciones/actions';
 import { FormAlert } from '@/components/auth/auth-ui';
+import { useCategoryLabel } from '@/components/portal/use-category-label';
 import { IDEA_DESCRIPTION_MAX, IDEA_TITLE_MAX } from '@/core/ideas/idea-text';
 import { Link } from '@/i18n/navigation';
 import type { ModerationIdeaView } from '@/services/panel/approvals-data';
@@ -35,6 +36,7 @@ export function IdeaModerationCard({
   canModerate: boolean;
 }) {
   const t = useTranslations('panel.approvals');
+  const categoryLabel = useCategoryLabel();
   const format = useFormatter();
   const router = useRouter();
   const ids = {
@@ -147,7 +149,7 @@ export function IdeaModerationCard({
           <select id={ids.category} className={`${inputClass} min-h-11`} value={category} onChange={(event) => setCategory(event.target.value)}>
             {categoryOptions.map((option) => (
               <option key={option} value={option}>
-                {option}
+                {categoryLabel(option).text}
               </option>
             ))}
           </select>

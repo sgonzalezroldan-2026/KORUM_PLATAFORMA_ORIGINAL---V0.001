@@ -234,7 +234,9 @@
         "securityEvent": "What happened",
         "reason": "Reason",
         "failures": "Failed attempts",
-        "choice": "Choice"
+        "choice": "Choice",
+        "reportedAt": "Reported by you on",
+        "reportReason": "Your reason for reporting it"
       },
       "types": {
         "DONATION": "Donation",
@@ -331,7 +333,14 @@
           "text": "You can complain to the Spanish Data Protection Agency (www.aepd.es). We would be grateful if you wrote to us first at {privacyEmail}: we can almost always sort it out."
         }
       },
-      "refundChoice": "Refund my contribution"
+      "refundChoice": "Refund my contribution",
+      "hiddenReply": "Reply hidden by KORUM",
+      "reportReasons": {
+        "OFFENSIVE": "Offensive or disrespectful",
+        "PERSONAL_DATA": "Personal data that shouldn’t be there",
+        "SUSPICIOUS_LINK": "Suspicious link or request",
+        "OTHER": "Another reason"
+      }
     }
   },
   "email": {
@@ -876,10 +885,108 @@
         "subject": "{organization} has replied to your question {code}",
         "preheader": "You have a new reply.",
         "title": "You have a reply",
-        "body": "{organization} has replied to your question. For privacy we do not copy the message here: read it in your account.",
+        "body": "{organization} has replied to your message. For privacy we don’t copy it here: read it in your account, where you can keep writing.",
         "cta": "See the reply",
         "bodyPanel": "{organization} has replied to what you wrote. For privacy we do not copy the message here: read it in your organisation’s panel.",
         "ctaPanel": "See the reply"
+      },
+      "followUp": {
+        "cta": "Open Support",
+        "open": {
+          "subject": "A family has written again about message {code}",
+          "preheader": "There is a new message for {organization}.",
+          "title": "The family has written again",
+          "body": "A family has added a message to an open one. Reply from Support: we don’t copy the text here."
+        },
+        "reopened": {
+          "subject": "A family has reopened message {code}",
+          "preheader": "A message has been reopened for {organization}.",
+          "title": "The message is open again",
+          "body": "A family has reopened a message you had resolved and has written again. Reply from Support: we don’t copy the text here."
+        }
+      },
+      "imageRemoval": {
+        "subject": "Someone asks to remove an image ({code}): you have 72 hours",
+        "preheader": "Removal request for {organization}.",
+        "title": "An image removal has been requested",
+        "body": "Someone is asking for an image to be removed from your portal. You have until {deadline} to remove it; otherwise KORUM reviews it.",
+        "how": "Open Support to read the request and remove the image: the logo and home page banner in Settings; an initiative’s image in the Studio; before and after photos in Achievements; KORUM removes a business’s logo. Then mark the request as resolved.",
+        "deadline": "Deadline to remove it"
+      },
+      "replyHidden": {
+        "subject": "KORUM has hidden your reply to message {code}",
+        "preheader": "A family reported it and we reviewed it.",
+        "title": "We’ve hidden a reply",
+        "body": "A family reported one of your replies and, after reviewing it, KORUM has hidden it: the family no longer sees it.",
+        "contest": "If you disagree, write to KORUM from Support quoting the message code.",
+        "reasonLabel": "Reason",
+        "reasons": {
+          "OFFENSIVE": "Offensive or disrespectful",
+          "PERSONAL_DATA": "Personal data that shouldn’t be there",
+          "SUSPICIOUS_LINK": "Suspicious link or request",
+          "OTHER": "Another reason"
+        }
+      },
+      "reportDecided": {
+        "subject": "Your report about message {code}",
+        "hidden": {
+          "preheader": "We’ve hidden the reply.",
+          "title": "We’ve hidden the reply",
+          "body": "We reviewed the reply from {organization} that you reported and we’ve hidden it."
+        },
+        "kept": {
+          "preheader": "The reply stays visible.",
+          "title": "We’ve reviewed your report",
+          "body": "We reviewed the reply from {organization} that you reported and we’re not hiding it for now."
+        },
+        "restored": {
+          "preheader": "The reply is visible again.",
+          "title": "We’ve reviewed your report again",
+          "body": "We reviewed the reply from {organization} that you reported once more and we’re showing it again."
+        }
+      },
+      "imageRequestClosed": {
+        "subject": "Your image removal request ({code})",
+        "REMOVED": {
+          "preheader": "The image has been removed.",
+          "title": "Image removed",
+          "body": "The image you asked to remove from {organization} is gone. If you still see it, wait an hour and reload the page."
+        },
+        "NOT_FOUND": {
+          "preheader": "We couldn’t find the image.",
+          "title": "We couldn’t find the image",
+          "body": "We reviewed your request about {organization} and couldn’t find the image you describe. If it’s still online, write to us again saying which page."
+        },
+        "DECLARED": {
+          "preheader": "The organisation tells us it has removed it.",
+          "title": "Reply from the organisation",
+          "body": "{organization} tells us it has removed the image you asked about. Wait an hour and reload the page. If you can still see it, let us know from your message or write a new one."
+        }
+      },
+      "viewTicket": "See my message",
+      "imageRemovalKorum": {
+        "subject": "Someone asks to remove an image from an organisation ({code})",
+        "preheader": "Removal request at {organization}.",
+        "title": "Someone asks to remove an image",
+        "body": "Someone is asking for an image to be removed from the {organization} portal. The organisation has until {deadline}; if it doesn’t remove it, remove it from its page before {removeBy}: a stored copy can be seen for one more hour.",
+        "cta": "Open Support"
+      },
+      "replyRestored": {
+        "subject": "KORUM is showing your reply to message {code} again",
+        "preheader": "We reviewed it again.",
+        "title": "The reply is visible again",
+        "body": "After reviewing it again, KORUM is showing your reply: the family can see it."
+      },
+      "imageClosedByKorum": {
+        "subject": "KORUM has closed the image removal request ({code})",
+        "preheader": "There is nothing else for you to do.",
+        "title": "Request closed by KORUM",
+        "REMOVED": {
+          "body": "KORUM has dealt with the request to remove an image: the image is gone. There is nothing else for you to do."
+        },
+        "NOT_FOUND": {
+          "body": "KORUM has reviewed the request to remove an image and hasn’t found that image. There is nothing else for you to do; if it is still online, remove it and tell KORUM from Support."
+        }
       }
     },
     "idea": {
@@ -2126,6 +2233,31 @@
       "qrAttached": "The invoice’s tax QR code is attached to this email as an image.",
       "verify": "Check the invoice with the AEAT (Spanish Tax Agency)",
       "verifyTest": "Check the invoice in the AEAT (Spanish Tax Agency) test environment"
+    },
+    "image": {
+      "removedByKorum": {
+        "subject": "KORUM has removed an image from your portal",
+        "preheader": "Which one, and why.",
+        "title": "We’ve removed an image",
+        "body": "KORUM has removed an image that was published on your portal. It will disappear within an hour at most.",
+        "contest": "If you disagree, write to KORUM from Support.",
+        "imageLabel": "Image",
+        "reasonLabel": "Reason",
+        "images": {
+          "LOGO": "Logo",
+          "BANNER": "Home page banner",
+          "COVER": "Campaign cover",
+          "BEFORE": "“Before” photo",
+          "AFTER": "“After” photo",
+          "SPONSOR_LOGO": "Business logo"
+        },
+        "reasons": {
+          "FAMILY_REQUEST": "A family asked for it",
+          "PRIVACY": "Data or child protection",
+          "RIGHTS": "Image rights or copyright",
+          "UNSUITABLE": "Inappropriate content"
+        }
+      }
     }
   },
   "nav": {
@@ -3018,7 +3150,9 @@
       "signers": "Dual signature: {director} and {cosigner}.",
       "kyb": "Before the first campaign with payments you’ll upload the holder’s documents (tax ID, statutes or minutes, ID of the representative and account ownership).",
       "money": "Families’ money is held by PAYCOMET until each goal is reached. KORUM is the technology: it doesn’t hold your money.",
-      "signersSingle": "Single signature: {director}, under the organisation’s responsibility."
+      "signersSingle": "Single signature: {director}, under the organisation’s responsibility.",
+      "kybSchoolOwner": "Before the first paid sale or sponsorship you’ll upload the holder’s documents (tax ID, statutes or deeds, ID of the representative and account ownership).",
+      "moneySchoolOwner": "Money paid by families and businesses is held by PAYCOMET until it is paid out to you. KORUM is the technology: it doesn’t hold your money."
     },
     "fieldErrors": {
       "vertical": "Choose the kind of organisation.",
@@ -3098,7 +3232,8 @@
       },
       "privacy": "Privacy policy",
       "newTab": "opens in a new tab"
-    }
+    },
+    "legalIntroSchoolOwner": "This is the organisation with a tax ID that receives the money and signs. Before your first paid sale or sponsorship you’ll upload its documents."
   },
   "panel": {
     "headerSubtitle": "Organisation panel",
@@ -3108,7 +3243,8 @@
     "intro": "From here you’ll manage ideas, campaigns and payments, always with the signatures the organisation has chosen.",
     "wallet": {
       "title": "Organisation piggy bank",
-      "explain": "This is the identifier of your piggy bank on KORUM. Each campaign’s money is held by PAYCOMET until the goal is reached."
+      "explain": "This is the identifier of your piggy bank on KORUM. Each campaign’s money is held by PAYCOMET until the goal is reached.",
+      "explainSchool": "This identifies your pot in KORUM. The money from each sale is held by PAYCOMET until it is paid out."
     },
     "signers": {
       "title": "Dual signature ({ready} of {total} ready)",
@@ -3193,7 +3329,18 @@
       },
       "required": "required",
       "statusVisible": "Visible to families",
-      "statusLater": "Families will see it once the payout is done"
+      "statusLater": "Families will see it once the payout is done",
+      "remove": {
+        "button": {
+          "BEFORE": "Remove the “before” photo",
+          "AFTER": "Remove the “after” photo"
+        },
+        "confirm": "Remove the photo? It will disappear from the portal within an hour at most. To show it again you’ll have to upload it again.",
+        "yes": "Yes, remove it",
+        "no": "Cancel",
+        "done": "Photo removed.",
+        "failed": "We couldn’t remove the photo. Try again in a few seconds."
+      }
     },
     "nav": {
       "label": "Panel sections",
@@ -3342,15 +3489,23 @@
             "done": "Verified: you can publish campaigns with payments.",
             "todo": "The holder’s documents are still missing (tax ID, statutes or minutes, ID of the person representing the organisation and account ownership certificate) before you can publish the first campaign with payments.",
             "cta": "Go to the documents",
-            "review": "Sent: they are under review and we’ll let you know by email."
+            "review": "Sent: they are under review and we’ll let you know by email.",
+            "doneSchool": "Verified: you can publish paid sales.",
+            "todoSchool": "The holder’s documents are missing (tax ID, statutes or deeds, ID of the representative and account ownership certificate) to publish your first paid sale."
           },
           "studio": {
             "title": "Create the campaign",
             "done": "The campaign is created.",
             "todo": "In the editing Studio you will design the campaign, with its budget balanced to the cent, and publish it once the documents are verified.",
-            "cta": "Open the editing Studio"
+            "cta": "Open the editing Studio",
+            "doneSchool": "The initiative has been created.",
+            "todoSchool": "In the Editing Studio you’ll prepare your ticket or voucher sale and publish it once the documents are verified.",
+            "titleSchool": "Create the initiative"
           }
-        }
+        },
+        "titleSchool": "Your first initiative starts here",
+        "descriptionSchool": "Once the signatures and the holder’s documents are ready, you’ll prepare your first initiative in the Studio. In the meantime, here’s what is missing.",
+        "stepsLabelSchool": "Steps to your first initiative"
       },
       "newInitiative": "+ New initiative",
       "newTicketing": "+ New ticket sale",
@@ -3421,7 +3576,7 @@
         "achievementsEmpty": "There are no reached campaigns yet this year.",
         "transparency": {
           "retained": "The money from each campaign is held by PAYCOMET, a payment institution authorised by the Bank of Spain, until the goal is reached. KORUM is a technology platform: it is not a financial institution and does not hold funds.",
-          "refund": "If a campaign does not reach its goal, 100% of what was charged is returned to each person, to the original payment method.",
+          "refund": "If a campaign does not reach its goal, 100% of what was charged is returned to each person, to the original payment method. Before that, the organisation can ask donors to vote on a smaller project: only the money of those who vote for a project is used, and everyone else gets 100% back.",
           "independence": "KORUM never intermediates or charges commissions to works or equipment suppliers: the organisation chooses freely."
         },
         "generatedAt": "Report generated on {date}."
@@ -4070,6 +4225,11 @@
             "FORBIDDEN": "You don’t have permission to send these documents.",
             "generic": "They couldn’t be sent. Please try again in a few seconds."
           }
+        },
+        "introSchool": "They are used to check who receives the money before your first paid sale or sponsorship. They are kept private: only the signers and the verification team see them.",
+        "statusSchool": {
+          "PENDING": "You haven’t sent them yet. You can prepare sales in the meantime, but not take payments.",
+          "VERIFIED": "Verified: you can publish paid sales."
         }
       },
       "general": {
@@ -4713,14 +4873,16 @@
         "newTicketing": "+ New ticket sale",
         "tooManyDrafts": "You already have {max} open drafts. Publish or finish one before creating another.",
         "templatesTitle": "Ready-to-use templates",
-        "templatesHint": "They fill in the title and description. You enter the budget from your supplier’s quote: KORUM does not suggest prices.",
+        "templatesHint": "They fill in the title and the description. They are example texts for guidance only: check them and adapt them, because your organisation is responsible for what it publishes. You enter the budget from your own supplier’s quote: KORUM never suggests prices.",
         "useTemplate": "Use template",
         "existingTitle": "Your campaigns",
         "existingEmpty": "There are no campaigns yet. Start from a template or from scratch.",
         "edit": "Edit in Studio",
         "open": "Open",
         "newVouchers": "+ New voucher sale",
-        "forProfitSchool": "As a for-profit school, you can sell tickets and vouchers and take advertising sponsorships from local businesses. Budget campaigns (donations) are not available."
+        "forProfitSchool": "As a for-profit school, you can sell tickets and vouchers and take advertising sponsorships from local businesses. Budget campaigns (donations) are not available.",
+        "existingTitleSchool": "Your initiatives",
+        "existingEmptySchool": "There are no initiatives yet. Start from a template or from scratch."
       },
       "format": {
         "BUDGET": "Budget / works",
@@ -5986,7 +6148,7 @@
       "intro": "Here you answer the enquiries families send to your organisation and write to KORUM when you need help. Enquiries arrive without the family’s email: you reply from the platform and they read it in My account.",
       "families": {
         "title": "Families’ enquiries",
-        "intro": "Reply clearly and without personal details of other families. Each enquiry is answered once; if the family needs anything else they will write again.",
+        "intro": "Reply clearly and without other families’ personal data. While the message isn’t resolved, the family can write again and you can reply (up to 5 messages each).",
         "waiting": "{count, plural, one {# enquiry is waiting for a reply} other {# enquiries are waiting for a reply}}",
         "resolved": "{count, plural, one {Latest resolved enquiry (#)} other {Latest resolved enquiries (#)}}",
         "empty": {
@@ -6005,7 +6167,8 @@
         "PAYMENT": "A payment",
         "ACCOUNT": "Their account",
         "RECTIFICATION": "Correct personal data",
-        "OTHER": "Something else"
+        "OTHER": "Something else",
+        "IMAGE_REMOVAL": "Remove an image"
       },
       "line": "Topic: {topic} · {date}",
       "purged": "The text of this enquiry has already been deleted after its retention period.",
@@ -6028,13 +6191,14 @@
         "INVALID_INPUT": "Please check the text: it could not be sent.",
         "NOT_FOUND": "We cannot find this enquiry among your organisation’s. Please reload the page.",
         "ALREADY_RESOLVED": "This enquiry is already resolved and cannot be changed.",
-        "ALREADY_REPLIED": "This enquiry already has a reply. If the family needs anything else they will write again.",
         "NOTHING_TO_CHANGE": "The enquiry was already in that state.",
         "CONFLICT": "The other signer changed it at the same time. Please reload the page and try again.",
         "RATE_LIMITED": "You have written many times in a short time. Please try again in a while.",
         "CODE_EXHAUSTED": "We could not register the message. Please try again in a few seconds.",
         "REPLY_TOO_SHORT": "The reply needs at least {min} characters.",
-        "PURGED": "The text of this enquiry has already been deleted and it cannot be answered."
+        "PURGED": "The text of this enquiry has already been deleted and it cannot be answered.",
+        "REPLY_LIMIT": "You’ve already sent the 5 replies for this message. You can mark it as resolved.",
+        "IMAGE_NOT_CONFIRMED": "To close a removal request, tick that you have removed the image."
       },
       "korum": {
         "title": "Write to KORUM",
@@ -6088,12 +6252,29 @@
         }
       },
       "confirmResolve": {
-        "text": "Resolve without replying? The family will get no reply or notice, and the enquiry cannot be reopened.",
-        "textWithDraft": "You have a written reply that has not been sent and it will be discarded. If you resolve without replying, the family will get no reply or notice, and the enquiry cannot be reopened.",
+        "text": "Resolve without replying? The family will get no reply and no notice.",
+        "textWithDraft": "You have an unsent reply and it will be discarded. If you resolve without replying, the family will get no reply and no notice.",
         "yes": "Yes, resolve without replying",
-        "no": "Cancel"
+        "no": "Cancel",
+        "textAwaiting": "Close without replying to their latest message? The family will get no reply and no notice.",
+        "reopen": "They can reopen it for {days} days.",
+        "noReopen": "They have used all the messages this conversation allows: they won’t be able to reopen it.",
+        "textRemoval": "Resolve without replying? The family will only be told that the image has been removed.",
+        "textRemovalWithDraft": "You have an unsent reply and it will be discarded. If you resolve without replying, the family will only be told that the image has been removed.",
+        "textRemovalAwaiting": "Resolve without replying to their latest message? The family will only be told that the image has been removed."
       },
-      "sentNoNotice": "Reply sent to enquiry {code}. The family will see it in their account, but we have no email to notify them."
+      "sentNoNotice": "Reply sent to enquiry {code}. The family will see it in their account, but we have no email to notify them.",
+      "imageDeadline": "You have been asked to remove an image. Remove it before {date} (the logo and home page banner in Settings; an initiative’s image in the Studio; before and after photos in Achievements; KORUM removes a business’s logo) and mark the request as resolved; otherwise KORUM will review it.",
+      "awaiting": "The family has written again",
+      "theirMessage": "The family wrote ({date}):",
+      "hiddenByKorum": "KORUM has hidden this reply after a report: the family no longer sees it.",
+      "replyAgainLabel": "Your next reply",
+      "limit": "You’ve already sent the {max} replies for this message.",
+      "imageRemoved": {
+        "label": "We have removed the image",
+        "help": "Tick it to close the request. If you are not going to remove it, reply to the family and leave the message open: KORUM will review it."
+      },
+      "imageDeadlinePassed": "Someone is asking for an image to be removed and the 72-hour deadline passed on {date}. Remove it as soon as possible (the logo and cover, in Settings; an initiative’s image, in the Studio; before and after photos, in Achievements; a business’s logo is removed by KORUM) and mark the message as resolved. KORUM is reviewing it too."
     },
     "gate": {
       "metaTitle": "Box office and door",
@@ -6261,7 +6442,8 @@
     "welcomeCelebration": {
       "title": "Welcome to KORUM!",
       "body": "{name} now has its own space. From today, your community’s good ideas can add up and come true.",
-      "next": "Below are the steps left before you publish your first campaign. We’ll be with you at every one."
+      "next": "Below are the steps left before you publish your first campaign. We’ll be with you at every one.",
+      "nextSchool": "Below are the steps left before you publish your first event or voucher sale. We’ll be with you at each one."
     },
     "standing": {
       "reasons": {
@@ -6323,7 +6505,8 @@
           "inFlight": "A payment to KORUM from the panel is still being confirmed, or what was overpaid on one is still to be refunded."
         }
       }
-    }
+    },
+    "introSchool": "From here you’ll manage ideas, your events and sales and the payments, always with the signatures your organisation has chosen."
   },
   "gate": {
     "mode": "Check-in and stands",
@@ -6565,7 +6748,8 @@
       "VERIFACTU_SUBMISSION_FAILING": "Sending invoices to the AEAT is failing",
       "VERIFACTU_RECORD_REJECTED": "The AEAT did not accept an invoice record",
       "VERIFACTU_RECORD_WITH_ERRORS": "The AEAT registered an invoice with errors",
-      "AUDIT_CHAIN_BROKEN": "The daily audit check has found a problem"
+      "AUDIT_CHAIN_BROKEN": "The daily audit check has found a problem",
+      "IMAGE_REMOVAL_OVERDUE": "Image requested for removal, still unresolved"
     },
     "fundsTitle": "{count, plural, =0 {Activity Funds} one {Activity Funds · # organisation} other {Activity Funds · # organisations}}",
     "fundsNone": "No organisation has money in its Activity Fund.",
@@ -7056,6 +7240,9 @@
           "BACKLOG": "The daily reconciliation seals new audit entries every day, and the last run could not seal them all (because of the volume or an error; if it is an error, the server log says which). The rest are sealed in the following runs. If it stays open for several days, tell the technical team. It closes on its own once a run finishes sealing.",
           "UNCHECKED": "The daily reconciliation could not seal or check the audit chain (the server log says why). It may be a passing fault or an entry placed directly in the database to make the check fail: meanwhile, whatever comes after it is not checked. If it is still open the next day, check it with whoever administers the database. It closes on its own when a run finishes without faults."
         }
+      },
+      "imageRemoval": {
+        "open": "See removal requests"
       }
     },
     "jobs": {
@@ -7365,7 +7552,8 @@
         "negocio": "Business",
         "contacto": "Contact",
         "situacion": "Suspension and closure",
-        "meta-maxima": "Maximum goal"
+        "meta-maxima": "Maximum goal",
+        "imagenes": "Images"
       },
       "reauthLink": "Verify my identity again",
       "outcome": {
@@ -7943,6 +8131,40 @@
           "excessRefunded": "{amount} was collected when it could no longer be applied and has already been refunded in full.",
           "invoice": "Invoice {number}"
         }
+      },
+      "images": {
+        "title": "Published images",
+        "hint": "Removing an image takes it off the portal (within an hour at most) and notifies the signers. The organisation will have to upload it again if it wishes.",
+        "none": "This organisation has no published images.",
+        "named": "{kind}: {name}",
+        "kinds": {
+          "LOGO": "Logo",
+          "BANNER": "Home page banner",
+          "COVER": "Campaign cover",
+          "BEFORE": "“Before” photo",
+          "AFTER": "“After” photo",
+          "SPONSOR_LOGO": "Business logo"
+        },
+        "view": "View image",
+        "newTab": " (opens in a new tab)",
+        "notPublicYet": "Not visible on the portal yet.",
+        "reasonLabel": "Reason for removing it",
+        "reasonChoose": "Choose a reason",
+        "reasons": {
+          "FAMILY_REQUEST": "A family asked for it",
+          "PRIVACY": "Data or child protection",
+          "RIGHTS": "Image rights or copyright",
+          "UNSUITABLE": "Inappropriate content"
+        },
+        "remove": "Remove: {kind}",
+        "done": "Image removed and signers notified.",
+        "error": {
+          "INVALID_INPUT": "Couldn’t remove it: check the reason.",
+          "NOT_FOUND": "That image is no longer there. Reload the page.",
+          "REAUTH_REQUIRED": "To remove it you need to enter your verification code again.",
+          "FAILED": "Couldn’t remove it. Please try again."
+        },
+        "reauthLink": "Verify my identity again"
       }
     },
     "splits": {
@@ -8224,7 +8446,7 @@
       "metaTitle": "Support · Console",
       "back": "Back to the console",
       "title": "KORUM support",
-      "intro": "Enquiries addressed to the platform (payments, account, rectification and others) and what organisations write from their panel, those first. Each enquiry is answered once and its status only moves forward.",
+      "intro": "Messages to the platform (payments, account, rectification and others) and what organisations write from their panel, the latter first. An organisation gets one reply; with a family it’s a short conversation (up to 5 replies). Below, reports of an organisation’s replies and images waiting to be removed.",
       "waitingTitle": "{count, plural, =0 {Nothing waiting for an answer} one {# enquiry waiting} other {# enquiries waiting}}{priority, plural, =0 {} one { (# from an organisation)} other { (# from organisations)}}",
       "waitingNone": "There are no enquiries waiting.",
       "capped": "Showing the {shown} oldest of {total}. As you resolve some, the next ones will appear.",
@@ -8242,7 +8464,8 @@
         "ACCOUNT": "The account",
         "RECTIFICATION": "Correct personal data",
         "OTHER": "Another enquiry",
-        "DEBT_AGREEMENT": "Arrangement to pay a debt"
+        "DEBT_AGREEMENT": "Arrangement to pay a debt",
+        "IMAGE_REMOVAL": "Remove an image"
       },
       "from": "From {origin} · {date}",
       "sender": "Contact: {email}",
@@ -8250,7 +8473,7 @@
       "purged": "The text of this enquiry has already been deleted (account erased or retention period).",
       "replied": "Answered on {date}",
       "alreadyReplied": "This enquiry already has an answer: you can only change its status.",
-      "replyLabel": "Your answer (only one per enquiry)",
+      "replyLabel": "Your reply",
       "replyHint": "Between {min} and {max} characters. The person gets an email notice without the text and reads it in their account or panel.",
       "statusLabel": "Status",
       "statusKeep": "Do not change the status",
@@ -8268,12 +8491,12 @@
         "INVALID_INPUT": "Check the answer: it must be between {min} and {max} characters.",
         "NOT_FOUND": "This enquiry no longer exists or is not KORUM’s.",
         "ALREADY_RESOLVED": "This enquiry was already resolved.",
-        "ALREADY_REPLIED": "This enquiry already had an answer. Reload the page.",
         "NOTHING_TO_CHANGE": "There is nothing to change: the enquiry is already in that status.",
         "CONFLICT": "Someone else changed it at the same time. Reload the page and look at it again.",
         "PURGED": "The text of this enquiry has already been deleted: it cannot be answered.",
         "FORBIDDEN": "You do not have permission to do this.",
-        "FAILED": "Could not save. Please try again."
+        "FAILED": "Could not save. Please try again.",
+        "REPLY_LIMIT": "This message already has the maximum number of replies. Reload the page."
       },
       "rectification": {
         "title": "Personal data rectification request (GDPR)",
@@ -8309,14 +8532,14 @@
         "nameCurrent": "Current account name: {name}"
       },
       "noContact": "This person cannot be notified (they no longer have an account or contact address): your answer will be saved, but they will receive no notice.",
-      "statusResolvedHint": "A resolved enquiry can no longer be answered.",
+      "statusResolvedHint": "A resolved message can no longer be answered.",
       "doneNotNotified": "Enquiry {code} updated. No email notice was sent: that person no longer has an account or their address has been deleted.",
       "resolveConfirmTitle": "Confirm you want to close the enquiry",
-      "resolveConfirmWithReply": "Your answer will be sent and the enquiry will be resolved: it cannot be answered again.",
-      "resolveConfirmNoReply": "You are about to close the enquiry without answering: the person will receive no answer and it cannot be answered afterwards.",
+      "resolveConfirmWithReply": "Your reply will be sent and the message marked as resolved.",
+      "resolveConfirmNoReply": "You are about to close the message without replying: the person will get no reply.",
       "resolveConfirmYes": "Yes, close the enquiry",
       "resolveConfirmBack": "No, go back",
-      "resolveConfirmAlreadyReplied": "This enquiry already has an answer. It will be closed and cannot be answered again.",
+      "resolveConfirmAlreadyReplied": "This message already has a reply. It will be closed.",
       "withdrawal": {
         "title": "Mi Hucha withdrawal requested by email",
         "explain": "It will hardly ever be needed: each family cancels with one click. If someone writes to withdraw from their monthly contribution, look it up by their email, choose which one and the day their email arrived. If that day is within 14 days of their first payment, the handling fee is refunded; the donation stays in its campaign.",
@@ -8352,6 +8575,58 @@
         "image": "image",
         "purged": "Attachment {number}: deleted with the message text.",
         "hint": "Each opening is recorded in the organisation’s audit log. The link lasts 5 minutes."
+      },
+      "awaiting": "The family has written again",
+      "followedUp": "The family wrote on {date}",
+      "limit": "You’ve sent the {max} replies for this message: you can only change its status.",
+      "moderation": {
+        "line": "{code} · {entity} · {date}",
+        "question": "Question:",
+        "reply": "Organisation’s reply:",
+        "reason": "Reason for the report: {reason}",
+        "reasons": {
+          "OFFENSIVE": "offensive or disrespectful",
+          "PERSONAL_DATA": "personal data that shouldn’t be there",
+          "SUSPICIOUS_LINK": "suspicious link or request",
+          "OTHER": "another reason"
+        },
+        "removalsTitle": "Images to be removed ({count})",
+        "removalsIntro": "Unresolved requests to remove an image. The organisation has 72 hours; if it doesn’t remove it, remove it yourself from the organisation’s page before the deadline and record it here. A stored copy can still be seen for up to an hour.",
+        "removalsNone": "There are none.",
+        "deadlinePassed": "The 72-hour deadline passed on {date}.",
+        "openEntity": "Go to their images",
+        "markRemoved": "It’s been removed: close",
+        "markNotFound": "There’s no such image: close",
+        "reportsTitle": "Reported replies ({count})",
+        "reportsIntro": "Replies from an organisation that a family has reported. Hiding them notifies its signers and the person who reported.",
+        "reportsNone": "There are no reports waiting.",
+        "hide": "Hide the reply",
+        "keep": "Keep it visible",
+        "reviewedTitle": "Reported replies already decided ({count})",
+        "restore": "Show it again",
+        "done": {
+          "HIDE": "Reply hidden.",
+          "KEEP": "The reply stays.",
+          "RESTORE": "Reply visible again.",
+          "REMOVED": "Request closed: image removed.",
+          "NOT_FOUND": "Request closed: there was no image."
+        },
+        "outcome": {
+          "INVALID_INPUT": "Couldn’t save: check the request.",
+          "NOT_FOUND": "This no longer exists. Reload the page.",
+          "ALREADY_DECIDED": "This had already been decided. Reload the page.",
+          "FORBIDDEN": "You don’t have permission to do this.",
+          "FAILED": "Couldn’t save. Please try again."
+        },
+        "hiddenState": "Hidden",
+        "visibleState": "Visible",
+        "removeBy": "Remove it before {removeBy}. The 72-hour deadline is {date}.",
+        "removeNow": "Remove it now: the 72-hour deadline is {date}."
+      },
+      "reopenNote": {
+        "yes": "The family can reopen it for {days} days.",
+        "spent": "The family has already sent every message this conversation allows: they won’t be able to reopen it.",
+        "rectification": "A data correction can’t be reopened: for another one they write a new message."
       }
     },
     "settings": {
@@ -10219,7 +10494,7 @@
         },
         "renewal": "Annual renewal: email me the link to renew (30 days before my badge expires and on the day it expires). There are no automatic charges.",
         "summary": "{amount} in full to the initiative + {entityVat} organisation VAT + {fee} KORUM management ({pct}%) + {vat} VAT on the management fee",
-        "summarySchool": "{amount} in full to the school’s Activity Fund + {entityVat} organisation VAT + {fee} KORUM management ({pct}%) + {vat} VAT on the management fee",
+        "summarySchool": "{amount} in full to the school’s Activity Fund + {entityVat} school VAT + {fee} KORUM management ({pct}%) + {vat} VAT on the management fee",
         "errors": {
           "form": "Check the highlighted fields.",
           "required": "This field is required.",
@@ -10475,7 +10750,7 @@
         "donationInvoice": "KORUM’s management invoice, paid separately.",
         "donationThanks": "If {name} turns it on, your name in its thank-you list for 12 months.",
         "advertisingWhole": "Your sponsorship reaches the campaign you choose in full.",
-        "advertisingBadge": "Once {name} accepts you, your local partner badge (Bronze, Silver or Gold) for 12 months on this page.",
+        "advertisingBadge": "Once {name} accepts you, your business gets its local partner badge (Bronze, Silver or Gold) for 12 months on this page.",
         "advertisingPerk": "Your perk for families and a poster for your shop window.",
         "advertisingInvoice": "The invoice for your sponsorship, issued by {name}, and KORUM’s management invoice.",
         "advertisingWholeSchool": "Your sponsorship goes in full to {name}, for its activities."
@@ -10523,7 +10798,7 @@
         "amount": "Amount in full",
         "date": "Payment date",
         "whole": "100% of this amount ({amount}) reaches the initiative in full. KORUM’s management fee and its VAT are charged separately and appear on the invoice; the organisation’s VAT, if any, is invoiced by the organisation.",
-        "wholeSchool": "100% of this amount ({amount}) goes in full to the school’s Activity Fund. KORUM’s management fee and its VAT are charged separately and appear on the invoice; the organisation’s VAT is invoiced by the organisation.",
+        "wholeSchool": "100% of this amount ({amount}) goes in full to the school’s Activity Fund. KORUM’s management fee and its VAT are charged separately and appear on the invoice; the school’s VAT is invoiced by the school.",
         "notInvoice": "This receipt proves your sponsorship; it does not replace KORUM’s invoice and it is not a tax certificate.",
         "renewal": "Annual renewal: the organisation’s campaigns, according to its rule",
         "wholeRenewal": "100% of this amount ({amount}) is for the organisation: it goes to its campaigns according to its rule and, if there is none in time, to its activities. KORUM’s management fee and its VAT are charged separately and appear on the invoice; the organisation’s VAT is invoiced by the organisation.",
@@ -10763,7 +11038,7 @@
       },
       "support": {
         "title": "Write to us",
-        "intro": "A question about an initiative or an event is answered by the school; anything else, by the KORUM team. We will send you a code to follow it in My account.",
+        "intro": "A question about an initiative or an event, and a request to remove an image, are answered by the school; anything else, by the KORUM team. We will send you a code to follow it in My account.",
         "loginTitle": "Sign in to write to us",
         "loginText": "This way we know the message is yours and you can see the answer in My account. You sign in with a link or a code by email, no password.",
         "loginAction": "Sign in",
@@ -10773,7 +11048,9 @@
           "PAYMENT": "A payment, a refund or My Piggy Bank",
           "ACCOUNT": "My account or signing in",
           "RECTIFICATION": "Correct my personal data",
-          "OTHER": "Another question or a suggestion"
+          "OTHER": "Another question or a suggestion",
+          "PAYMENT_SCHOOL": "A payment or a refund",
+          "IMAGE_REMOVAL": "Ask for an image to be removed"
         },
         "rectificationHint": "Tell us which detail needs correcting and what the correct one is. To protect your account we will ask for a code by email, and we will open a correction request with a one-month deadline. You can change your account email yourself in My account › Privacy and access.",
         "subjectLabel": "Subject",
@@ -10797,7 +11074,14 @@
           "ORGANIZATION": "The school will answer you.",
           "SUPERADMIN": "The KORUM team will answer you."
         },
-        "limits": "Subject: at least {subjectMin} characters. Message: at least {messageMin} characters."
+        "limits": "Subject: at least {subjectMin} characters. Message: at least {messageMin} characters.",
+        "imageSubject": "Remove an image: {about}",
+        "imageHint": "Say which page the image is on and what it shows (no need for the child’s name). {entity} and KORUM read it; if {entity} doesn’t remove it, KORUM reviews it before 72 hours have passed.",
+        "privacy": {
+          "ORGANIZATION": "{entity} reads your message but never sees your email. Don’t write health information or children’s data.",
+          "SUPERADMIN": "We use your email and message only to reply to you.",
+          "link": "Privacy policy"
+        }
       }
     },
     "sponsorRenewal": {
@@ -11188,6 +11472,10 @@
         "pending": "It takes a few seconds. We will email you the result.",
         "documents": "See my documents"
       }
+    },
+    "imageRemoval": {
+      "link": "Ask for this image to be removed",
+      "about": " ({name})"
     }
   },
   "account": {
@@ -11336,7 +11624,7 @@
     },
     "erase": {
       "title": "Delete my account",
-      "deleted": "We will delete your name, your email, your sessions, your passkeys and your saved cards; remove your email from your purchases, tickets, signatures and ideas; and delete your support requests and the conversations about your ideas. This cannot be undone.",
+      "deleted": "We will delete your name, your email, your sessions, your passkeys and your saved cards; remove your email from your purchases, tickets, signatures and ideas; and delete your support requests and the conversations about your ideas (an image removal request that is still pending keeps its text, without your email, until it is resolved). This cannot be undone.",
       "kept": "By law we keep the amounts and dates of your contributions, with nothing that identifies you. And if you requested a tax certificate, KORUM keeps, on behalf of the organisation, your tax ID, your name and your province linked to that donation for 6 years from the end of the financial year, because the organisation must be able to prove it to the tax authorities (Form 182). After that they are deleted.",
       "signIn": "Only an irreversible code remains, which does not say who you are, so that the same idea cannot be signed twice. You can create another account with the same email, but it will start empty.",
       "understand": "I understand my account will be deleted forever",
@@ -11415,14 +11703,61 @@
         "PAYMENT": "Payment or My Piggy Bank",
         "ACCOUNT": "Account or sign-in",
         "RECTIFICATION": "Correct my data",
-        "OTHER": "Another question"
+        "OTHER": "Another question",
+        "IMAGE_REMOVAL": "Remove an image"
       },
       "line": "{topic} · to {to} · {date}",
       "toKorum": "KORUM",
-      "reply": "Answer:",
       "help": "Write a new question",
       "helpNone": "To write a question, open “FAQ and support” in your community portal.",
-      "viewMessage": "See what I wrote"
+      "viewMessage": "See what I wrote",
+      "threadLabel": "Conversation for message {code}",
+      "messageBy": "{who} · {date}",
+      "you": "You",
+      "hidden": "KORUM has hidden this reply.",
+      "reported": "You’ve reported this reply: KORUM will review it.",
+      "report": "Report this reply",
+      "done": {
+        "reopened": "Message reopened and sent.",
+        "sentToEntity": "Message sent to the organisation.",
+        "sentToKorum": "Message sent to KORUM.",
+        "reportSent": "Report sent. KORUM will review it and let you know by email."
+      },
+      "reopenSummary": "Reopen the message",
+      "writeSummary": "Write another message",
+      "reopenHint": "You can reopen it until {date}.",
+      "writeLabel": "Your message to {to}",
+      "writeHelp": "Don’t write health information or children’s data.",
+      "sending": "Sending…",
+      "reopenSend": "Reopen and send",
+      "send": "Send message",
+      "limit": "You’ve reached the maximum number of messages for this one. If you need something else, write a new message.",
+      "closed": "This message is closed. If you need something else, write a new one.",
+      "reportReason": "Reason for the report",
+      "reasons": {
+        "OFFENSIVE": "It is offensive or disrespectful",
+        "PERSONAL_DATA": "It contains personal data it shouldn’t",
+        "SUSPICIOUS_LINK": "It has a suspicious link or request",
+        "OTHER": "Another reason"
+      },
+      "reportHint": "KORUM will review your message and the reply. The organisation never sees your email; if KORUM hides it, they are told that a reply in this conversation was reported.",
+      "reportSend": "Send report",
+      "reportCancel": "Cancel",
+      "errors": {
+        "tooShort": "Write at least {min} characters.",
+        "login": "Your session has expired. Sign in again and resend it.",
+        "failed": "We couldn’t do it. Please try again in a few minutes.",
+        "INVALID_INPUT": "Check what you’ve written.",
+        "CLOSED": "This message is closed and takes no more replies.",
+        "LIMIT_REACHED": "You’ve reached the maximum number of messages for this one.",
+        "PURGED": "The text of this message has been deleted and it takes no more replies.",
+        "NOT_ALLOWED": "You can’t do this on this message.",
+        "RATE_LIMITED": "You’ve sent several messages in a row. Wait a while and try again.",
+        "NOT_FOUND": "We can’t find this message. Reload the page.",
+        "CONFLICT": "The message changed at the same time. Reload the page and try again.",
+        "ALREADY_REPORTED": "This reply has already been reported."
+      },
+      "reportReviewed": "You reported this reply: KORUM has already reviewed it."
     },
     "proposals": {
       "metaTitle": "My proposals and signatures",
@@ -12051,7 +12386,8 @@
         "exempt_slots_updated": "Organisation’s limit of 0% campaigns changed",
         "gateway_rates_updated": "Organisation’s PAYCOMET cost changed",
         "refund_fee_updated": "Organisation’s refund cost changed",
-        "debt_rules_updated": "Own debt thresholds of an organisation changed"
+        "debt_rules_updated": "Own debt thresholds of an organisation changed",
+        "image_removed_by_korum": "KORUM removed a published image"
       },
       "payment": {
         "chargeback": "A charge was returned to the person who paid (chargeback)",
@@ -12117,7 +12453,8 @@
       },
       "achievement": {
         "photo_published": "Achievement photo published",
-        "thanks_saved": "Thank-you message saved"
+        "thanks_saved": "Thank-you message saved",
+        "photo_removed": "The organisation removed an achievement photo"
       },
       "sponsor": {
         "entity_charge_pooled": "A local business paid to sponsor the school and is waiting for a decision before going to the Activity Fund",
@@ -12159,7 +12496,13 @@
         "ticket_answered": "The organisation answered an enquiry",
         "ticket_created": "Enquiry received",
         "attachment_uploaded": "Attachment uploaded to the priority inbox",
-        "attachment_opened": "Priority inbox attachment opened"
+        "attachment_opened": "Priority inbox attachment opened",
+        "ticket_follow_up": "The person wrote again on a message",
+        "reply_reported": "A reply was reported",
+        "reply_hidden": "KORUM hid a reported reply",
+        "reply_kept": "KORUM kept a reported reply",
+        "reply_restored": "KORUM showed a hidden reply again",
+        "image_request_closed": "KORUM closed an image removal request"
       },
       "settings": {
         "connection_tested": "Connection to a provider tested",
@@ -12741,7 +13084,15 @@
         },
         "support": {
           "received": "Enquiry received notice",
-          "replied": "Reply to an enquiry"
+          "replied": "Reply to an enquiry",
+          "followUp": "Notice that the family wrote again",
+          "imageRemoval": "Notice of an image removal request",
+          "imageRemovalKorum": "Notice to KORUM of an image removal request",
+          "imageClosedByKorum": "Notice of a removal request closed by KORUM",
+          "replyHidden": "Notice of a hidden reply",
+          "replyRestored": "Notice of a reply shown again",
+          "reportDecided": "Outcome of a report",
+          "imageRequestClosed": "Outcome of a removal request"
         },
         "platform": {
           "message": "Message from KORUM to the organisation"
@@ -12840,6 +13191,9 @@
         "gateway": {
           "covered": "KORUM covers the payment gateway",
           "uncovered": "The payment gateway is withheld again"
+        },
+        "image": {
+          "removedByKorum": "Notice of an image removed by KORUM"
         }
       },
       "payoutGapMismatch": "WARNING: less left the piggy bank than the amount for the project, the fee and the refund charge together. The ledger must be reviewed.",

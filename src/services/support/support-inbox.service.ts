@@ -1,5 +1,6 @@
+import { resolveAlert } from '@/core/jobs/ops-alerts';
 import { dataHmac } from '@/core/security/crypto';
-import { answerTicketSchema, entityMessageSchema, planTicketAnswer, type AnswerRejection } from '@/core/support/support-inbox-rules';
+import { answerTicketSchema, entityMessageSchema, type AnswerRejection } from '@/core/support/support-inbox-rules';
 import { isLocale, routing, type Locale } from '@/i18n/routing';
 import { inTransaction } from '@/lib/db';
 import type { KorumPrismaClient } from '@/lib/prisma';
@@ -10,12 +11,14 @@ import { writeAudit } from '@/services/audit/audit.service';
 import { requireSigner } from '@/services/panel/kyb.service';
 import { allocateTicketCode } from './ticket-code';
 import { attachToTicketInTx, SupportAttachmentError } from './support-attachments.service';
+import { answerInTx, queueReplyNoticeInTx, queueToSenderInTx, wipeErasedTicketInTx } from './support-thread';
 
 /**
  * Bandeja de soporte del centro (Sprint 4.4c, prototipo `id="sch-sub-support"` y `function submitSchoolTicketToSuperAdmin`). Las personas firmantes de
  * **su** entidad (con el segundo factor) contestan las consultas de las familias dirigidas al centro (`target = ORGANIZATION`) y escriben a KORUM por un
  * buzón propio. Nada de esto enseña ni acepta el email de la familia: quien contesta ve el código, el tema y el texto; el aviso «tienes una respuesta»
- * lo manda el servidor a la dirección que **él** lee de la consulta. La respuesta es una por consulta y el estado solo avanza (`support-inbox-rules`).
+ * lo manda el servidor a la dirección que **él** lee de la consulta. Desde el Sprint 5.24a es una conversación corta (`support-thread-rules`) y para quien
+ * contesta el estado solo avanza.
  *
  * Una consulta de una familia a KORUM (`PAYMENT`, `ACCOUNT`…) guarda también el `organizationId` del centro pero **no es del centro**: aquí no se lista
  * ni se puede contestar, y pedirla por su código responde igual que una inexistente. La consulta que escribe la propia entidad lleva `fromOrganization`.
@@ -39,7 +42,7 @@ export async function answerFamilyTicket(deps: InboxDeps, actor: SessionActor, o
     // Solo una consulta de las familias a este centro: una de KORUM, de otra entidad o inexistente responde lo mismo (y deja rastro).
     const ticket = await tx.supportTicket.findFirst({
       where: { ticketCode: input.ticketCode, organizationId, target: 'ORGANIZATION', fromOrganization: false },
-      select: { id: true, status: true, replyMessage: true, senderEmail: true, originLabel: true, message: true }
+      select: { id: true, status: true, senderEmail: true, originLabel: true, message: true, topic: true }
     });
     if (!ticket) {
       await recordAudit(tx, signer, { action: 'tenant.access_denied', organizationId, targetType: 'SupportTicket', targetId: '-', metadata: { reason: 'NOT_AN_ORGANIZATION_TICKET', attempted: 'support.ticket_answer' } });
@@ -47,16 +50,12 @@ export async function answerFamilyTicket(deps: InboxDeps, actor: SessionActor, o
     }
     // Una consulta cuyo texto ya se borró (cuenta suprimida o plazo de conservación) no se contesta: nadie leería la respuesta.
     if (ticket.message === '') return { status: 'REJECTED', reason: 'PURGED' };
-    const plan = planTicketAnswer({ status: ticket.status, hasReply: ticket.replyMessage !== null }, { reply: input.reply, status: input.status });
-    if (!plan.ok) return { status: 'REJECTED', reason: plan.reason };
-
-    // Escritura condicional: dos personas firmantes a la vez no se pisan (la segunda ve el estado nuevo y se rechaza).
-    const resolving = plan.nextStatus === 'RESOLVED';
-    const { count } = await tx.supportTicket.updateMany({
-      where: { id: ticket.id, status: ticket.status, ...(plan.reply === null ? {} : { replyMessage: null }) },
-      data: { status: plan.nextStatus, updatedAt: now, ...(plan.reply === null ? {} : { replyMessage: plan.reply, repliedAt: now }), ...(resolving ? { resolvedAt: now } : {}) }
-    });
-    if (count !== 1) return { status: 'REJECTED', reason: 'CONFLICT' };
+    // Una petición de retirar una imagen (`L-008`) solo se da por resuelta diciendo que se ha retirado: si no, la familia se queda sin revisión de KORUM a las 72 horas.
+    const removal = ticket.topic === 'IMAGE_REMOVAL' && input.status === 'RESOLVED';
+    if (removal && input.imageRemoved !== true) return { status: 'REJECTED', reason: 'IMAGE_NOT_CONFIRMED' };
+    const answered = await answerInTx(tx, ticket, { reply: input.reply, status: input.status }, now);
+    if (!answered.ok) return { status: 'REJECTED', reason: answered.reason };
+    if (removal) await resolveAlert(tx, `image-removal:${ticket.id}`, now);
     await writeAudit(tx, {
       actorType: 'USER',
       actorUserId: signer.userId,
@@ -64,31 +63,20 @@ export async function answerFamilyTicket(deps: InboxDeps, actor: SessionActor, o
       action: 'support.ticket_answered',
       targetType: 'SupportTicket',
       targetId: String(ticket.id),
-      // Nunca el texto de la respuesta ni el email: solo qué se hizo.
-      metadata: { ticketCode: input.ticketCode, replied: plan.reply !== null, from: ticket.status, to: plan.nextStatus }
+      // Nunca el texto de la respuesta ni el email: solo qué se hizo (y, en una retirada, que quien firma declaró haberla retirado).
+      metadata: { ticketCode: input.ticketCode, replied: answered.messageId !== null, from: ticket.status, to: answered.nextStatus, ...(removal ? { imageRemovedDeclared: true } : {}) }
     });
 
     // El aviso a la familia sale solo si hay respuesta nueva y la consulta aún tiene dirección (se borra con la cuenta y con la purga de conservación).
-    let outboxId: number | null = null;
-    if (plan.reply !== null && ticket.senderEmail) {
-      const recipient = await tx.user.findUnique({ where: { email: ticket.senderEmail }, select: { id: true, locale: true, gdprAnonymizedAt: true } });
-      if (recipient && !recipient.gdprAnonymizedAt) {
-        const mail = await tx.outboxMessage.create({
-          select: { id: true },
-          data: {
-            idempotencyKey: `support.replied:${input.ticketCode}`,
-            templateKey: 'support.replied',
-            locale: isLocale(recipient.locale) ? recipient.locale : routing.defaultLocale,
-            toAddress: ticket.senderEmail,
-            userId: recipient.id,
-            organizationId,
-            payloadJson: { ticketCode: input.ticketCode, organization: ticket.originLabel }
-          }
-        });
-        outboxId = mail.id;
-      }
-    }
-    return { status: 'OK', ticketCode: input.ticketCode, outboxId, resolved: resolving };
+    // Una retirada que se resuelve sin escribir se avisa igual: quien la pidió tiene que saber qué se ha decidido.
+    const outboxId =
+      answered.messageId !== null
+        ? await queueReplyNoticeInTx(tx, { ticketCode: input.ticketCode, messageId: answered.messageId, senderEmail: ticket.senderEmail, organizationId, organizationName: ticket.originLabel })
+        : removal
+          ? await queueToSenderInTx(tx, { senderEmail: ticket.senderEmail, organizationId, templateKey: 'support.imageRequestClosed', idempotencyKey: `support.imageRequestClosed:${input.ticketCode}:${now.getTime()}`, payload: { ticketCode: input.ticketCode, organization: ticket.originLabel, outcome: 'DECLARED' } })
+          : null;
+    if (removal) await wipeErasedTicketInTx(tx, ticket.id);
+    return { status: 'OK', ticketCode: input.ticketCode, outboxId, resolved: answered.nextStatus === 'RESOLVED' };
   });
 }
 

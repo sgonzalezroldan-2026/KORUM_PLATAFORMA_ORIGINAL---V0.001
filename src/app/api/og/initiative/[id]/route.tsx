@@ -142,8 +142,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         </div>
       </div>
     ),
-    // La URL lleva `v` (fecha de la última aportación): una versión nueva es una imagen nueva, así que puede cachearse mucho tiempo.
-    { ...OG_IMAGE_SIZE, headers: { 'Cache-Control': thumbnail ? 'public, max-age=600, s-maxage=3600, stale-while-revalidate=3600' : 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400' } }
+    // La URL lleva `v` (fecha de la última aportación), pero la tarjeta puede llevar el logotipo o la portada, que se pueden retirar: una hora (L-102, Sprint 5.24a).
+    { ...OG_IMAGE_SIZE, headers: { 'Cache-Control': thumbnail ? 'public, max-age=600, s-maxage=3600' : 'public, max-age=3600, s-maxage=3600' } }
     );
 
   if (!cover) return draw(null);

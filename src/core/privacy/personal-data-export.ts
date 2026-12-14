@@ -74,7 +74,8 @@ export interface PersonalDataExport {
     createdAt: string;
   }>;
   notifications: Array<{ template: string; status: string; createdAt: string; sentAt: string | null }>;
-  supportTickets: Array<{ ticketCode: string; subject: string; message: string; status: string; reply: string | null; createdAt: string }>;
+  /** Con su conversación (Sprint 5.24a). Una respuesta que KORUM ocultó sale sin su texto; una que la persona denunció, con cuándo y por qué. */
+  supportTickets: Array<{ ticketCode: string; subject: string; message: string; status: string; messages: Array<{ from: string; body: string; hidden: boolean; report: { at: string; reason: string } | null; createdAt: string }>; createdAt: string }>;
   /** Votos en una votación de proyecto (Sprint 4.4b): la campaña, la opción elegida o la devolución, y la fecha. Por su email o por las donaciones desde las que votó. */
   resizeVotes: Array<{ initiative: string; choice: string | null; wantsRefund: boolean; createdAt: string }>;
   /** Rastros de seguridad de los últimos 12 meses (tabla de plazos §3.10): qué pasó, cuándo y el motivo. Nunca la entidad, el recurso ni la red. */
@@ -110,7 +111,7 @@ export async function buildPersonalDataExport(db: Db, keyring: Keyring, requeste
     db.walletSubscription.findMany({ where: { userId }, orderBy: { id: 'asc' }, include: { organization: { select: { name: true } }, initiative: { select: { title: true } } } }),
     // Los emails de un email antiguo quedan unidos a la cuenta al cambiarlo (Sprint 5.10b): por la dirección solo los que no son de ninguna cuenta.
     db.outboxMessage.findMany({ where: { OR: [{ userId }, ...(verified ? [{ toAddress: user.email, userId: null }] : [])] }, orderBy: { id: 'asc' }, select: { templateKey: true, status: true, createdAt: true, sentAt: true } }),
-    db.supportTicket.findMany({ where: { OR: [{ senderUserId: userId }, ...(verified ? [{ senderUserId: null, senderEmail: user.email }] : [])] }, orderBy: { id: 'asc' } }),
+    db.supportTicket.findMany({ where: { OR: [{ senderUserId: userId }, ...(verified ? [{ senderUserId: null, senderEmail: user.email }] : [])] }, orderBy: { id: 'asc' }, include: { messages: { orderBy: { id: 'asc' } } } }),
     db.passkey.findMany({ where: { userId }, orderBy: { createdAt: 'asc' }, select: { name: true, createdAt: true, deviceType: true, backedUp: true } }),
     verified ? db.idea.findMany({ where: { authorCanonicalEmail: user.canonicalEmail }, orderBy: { id: 'asc' }, include: { messages: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] } } }) : Promise.resolve([]),
     db.legalAcceptance.findMany({ where: { userId }, orderBy: { id: 'asc' }, select: { document: true, locale: true, version: true, source: true, acceptedAt: true, organization: { select: { name: true } } } }),
@@ -204,7 +205,20 @@ export async function buildPersonalDataExport(db: Db, keyring: Keyring, requeste
       createdAt: row.createdAt.toISOString()
     })),
     notifications: messages.map((row) => ({ template: row.templateKey, status: row.status, createdAt: row.createdAt.toISOString(), sentAt: iso(row.sentAt) })),
-    supportTickets: support.map((row) => ({ ticketCode: row.ticketCode, subject: row.subject, message: row.message, status: row.status, reply: row.replyMessage, createdAt: row.createdAt.toISOString() })),
+    supportTickets: support.map((row) => ({
+      ticketCode: row.ticketCode,
+      subject: row.subject,
+      message: row.message,
+      status: row.status,
+      messages: row.messages.map((message) => ({
+        from: message.author === 'SENDER' ? (user.name ?? '') : row.target === 'SUPERADMIN' ? 'KORUM' : row.originLabel,
+        body: message.hiddenAt ? '' : message.body,
+        hidden: message.hiddenAt !== null,
+        report: message.reportedAt ? { at: message.reportedAt.toISOString(), reason: message.reportReason ?? 'OTHER' } : null,
+        createdAt: message.createdAt.toISOString()
+      })),
+      createdAt: row.createdAt.toISOString()
+    })),
     resizeVotes: votes.map((row) => {
       const options = Array.isArray(row.poll.optionsJson) ? (row.poll.optionsJson as unknown[]) : [];
       const option = row.optionIndex !== null ? options[row.optionIndex] : undefined;

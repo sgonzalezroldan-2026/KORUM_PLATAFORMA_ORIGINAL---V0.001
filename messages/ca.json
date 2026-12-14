@@ -234,7 +234,9 @@
         "securityEvent": "Què va passar",
         "reason": "Motiu",
         "failures": "Intents fallits",
-        "choice": "Elecció"
+        "choice": "Elecció",
+        "reportedAt": "Denunciada per tu el",
+        "reportReason": "Motiu de la teva denúncia"
       },
       "types": {
         "DONATION": "Donació",
@@ -331,7 +333,14 @@
           "text": "Pots reclamar davant l’Agència Espanyola de Protecció de Dades (www.aepd.es). T’agrairem que abans ens escriguis a {privacyEmail}: gairebé sempre ho podrem resoldre."
         }
       },
-      "refundChoice": "Que em retornéssiu la meva aportació"
+      "refundChoice": "Que em retornéssiu la meva aportació",
+      "hiddenReply": "Resposta amagada per KORUM",
+      "reportReasons": {
+        "OFFENSIVE": "Ofensiva o falta al respecte",
+        "PERSONAL_DATA": "Dades personals que no hi haurien de ser",
+        "SUSPICIOUS_LINK": "Enllaç o petició sospitosa",
+        "OTHER": "Un altre motiu"
+      }
     }
   },
   "email": {
@@ -876,10 +885,108 @@
         "subject": "{organization} ha contestat la teva consulta {code}",
         "preheader": "Tens una resposta nova.",
         "title": "Tens una resposta",
-        "body": "{organization} ha contestat la teva consulta. Per privacitat no copiem el missatge aquí: llegeix-lo al teu compte.",
+        "body": "{organization} ha respost la teva consulta. Per privacitat no en copiem el missatge aquí: llegeix-lo al teu compte, on pots continuar escrivint.",
         "cta": "Veure la resposta",
         "bodyPanel": "{organization} ha contestat el que vas escriure. Per privacitat no copiem el missatge aquí: llegeix-lo al panell de la teva entitat.",
         "ctaPanel": "Veure la resposta"
+      },
+      "followUp": {
+        "cta": "Obrir Suport",
+        "open": {
+          "subject": "Una família ha tornat a escriure sobre la consulta {code}",
+          "preheader": "Hi ha un missatge nou a {organization}.",
+          "title": "La família ha tornat a escriure",
+          "body": "Una família ha afegit un missatge a una consulta que ja estava oberta. Responeu des de Suport: no en copiem el text aquí."
+        },
+        "reopened": {
+          "subject": "Una família ha reobert la consulta {code}",
+          "preheader": "Hi ha una consulta reoberta a {organization}.",
+          "title": "La consulta torna a estar oberta",
+          "body": "Una família ha reobert una consulta que havíeu donat per resolta i ha tornat a escriure. Responeu des de Suport: no en copiem el text aquí."
+        }
+      },
+      "imageRemoval": {
+        "subject": "Demanen retirar una imatge ({code}): teniu 72 hores",
+        "preheader": "Petició de retirada a {organization}.",
+        "title": "Demanen retirar una imatge",
+        "body": "Algú demana que es retiri una imatge del vostre portal. Teniu fins al {deadline} per retirar-la; si no, la revisa KORUM.",
+        "how": "Obriu Suport per llegir la petició i retireu la imatge: el logotip i la portada, a Configuració; la imatge d’una iniciativa, a l’Estudi; les fotos d’abans i després, a Fites; el logotip d’un comerç el retira KORUM. Després marqueu la consulta com a resolta.",
+        "deadline": "Termini per retirar-la"
+      },
+      "replyHidden": {
+        "subject": "KORUM ha amagat la vostra resposta a la consulta {code}",
+        "preheader": "Una família la va denunciar i l’hem revisada.",
+        "title": "Hem amagat una resposta",
+        "body": "Una família va denunciar una resposta vostra i, després de revisar-la, KORUM l’ha amagada: la família ja no la veu.",
+        "contest": "Si no hi esteu d’acord, escriviu a KORUM des de Suport citant el codi de la consulta.",
+        "reasonLabel": "Motiu",
+        "reasons": {
+          "OFFENSIVE": "Ofensiva o falta al respecte",
+          "PERSONAL_DATA": "Dades personals que no hi haurien de ser",
+          "SUSPICIOUS_LINK": "Enllaç o petició sospitosa",
+          "OTHER": "Un altre motiu"
+        }
+      },
+      "reportDecided": {
+        "subject": "La teva denúncia sobre la consulta {code}",
+        "hidden": {
+          "preheader": "Hem amagat la resposta.",
+          "title": "Hem amagat la resposta",
+          "body": "Hem revisat la resposta de {organization} que vas denunciar i l’hem amagada."
+        },
+        "kept": {
+          "preheader": "La resposta continua visible.",
+          "title": "Hem revisat la teva denúncia",
+          "body": "Hem revisat la resposta de {organization} que vas denunciar i de moment no l’amaguem."
+        },
+        "restored": {
+          "preheader": "La resposta es torna a veure.",
+          "title": "Hem revisat de nou la teva denúncia",
+          "body": "Hem tornat a revisar la resposta de {organization} que vas denunciar i la tornem a mostrar."
+        }
+      },
+      "imageRequestClosed": {
+        "subject": "La teva petició de retirar una imatge ({code})",
+        "REMOVED": {
+          "preheader": "La imatge s’ha retirat.",
+          "title": "Imatge retirada",
+          "body": "La imatge que vas demanar retirar de {organization} ja no hi és. Si encara la veus, espera una hora i torna a carregar la pàgina."
+        },
+        "NOT_FOUND": {
+          "preheader": "No hem trobat la imatge.",
+          "title": "No hem trobat la imatge",
+          "body": "Hem revisat la teva petició sobre {organization} i no hem trobat la imatge que descrius. Si continua publicada, torna a escriure’ns indicant la pàgina."
+        },
+        "DECLARED": {
+          "preheader": "L’entitat ens indica que l’ha retirada.",
+          "title": "Resposta de l’entitat",
+          "body": "{organization} ens indica que ha retirat la imatge que vas demanar retirar. Espera una hora i torna a carregar la pàgina. Si encara la veus, digues-ho des de la teva consulta o escriu-ne una de nova."
+        }
+      },
+      "viewTicket": "Veure la meva consulta",
+      "imageRemovalKorum": {
+        "subject": "Demanen retirar una imatge en una entitat ({code})",
+        "preheader": "Petició de retirada a {organization}.",
+        "title": "Demanen retirar una imatge",
+        "body": "Algú demana que es retiri una imatge del portal de {organization}. L’entitat té fins al {deadline}; si no la retira, retira-la des de la seva fitxa abans del {removeBy}: una còpia desada es pot veure una hora més.",
+        "cta": "Obrir Suport"
+      },
+      "replyRestored": {
+        "subject": "KORUM torna a mostrar la vostra resposta a la consulta {code}",
+        "preheader": "L’hem revisada de nou.",
+        "title": "La resposta es torna a veure",
+        "body": "Després de revisar-la de nou, KORUM torna a mostrar la vostra resposta: la família ja la veu."
+      },
+      "imageClosedByKorum": {
+        "subject": "KORUM ha tancat la petició de retirar una imatge ({code})",
+        "preheader": "Ja no heu de fer res.",
+        "title": "Petició tancada per KORUM",
+        "REMOVED": {
+          "body": "KORUM ha atès la petició de retirar una imatge: la imatge ja no hi és. No heu de fer res més."
+        },
+        "NOT_FOUND": {
+          "body": "KORUM ha revisat la petició de retirar una imatge i no ha trobat aquesta imatge. No heu de fer res més; si continua publicada, retireu-la i aviseu KORUM des de Suport."
+        }
       }
     },
     "idea": {
@@ -2126,6 +2233,31 @@
       "qrAttached": "El QR tributari de la factura va adjunt a aquest correu com a imatge.",
       "verify": "Comprovar la factura a l’AEAT",
       "verifyTest": "Comprovar la factura a l’entorn de proves de l’AEAT"
+    },
+    "image": {
+      "removedByKorum": {
+        "subject": "KORUM ha retirat una imatge del vostre portal",
+        "preheader": "Us expliquem quina i per què.",
+        "title": "Hem retirat una imatge",
+        "body": "KORUM ha retirat una imatge que hi havia publicada al vostre portal. Deixarà de veure’s en una hora com a màxim.",
+        "contest": "Si no hi esteu d’acord, escriviu a KORUM des de Suport.",
+        "imageLabel": "Imatge",
+        "reasonLabel": "Motiu",
+        "images": {
+          "LOGO": "Logotip",
+          "BANNER": "Bàner de la portada",
+          "COVER": "Portada de campanya",
+          "BEFORE": "Foto d’abans",
+          "AFTER": "Foto de després",
+          "SPONSOR_LOGO": "Logotip de comerç"
+        },
+        "reasons": {
+          "FAMILY_REQUEST": "Ho ha demanat una família",
+          "PRIVACY": "Protecció de dades o de menors",
+          "RIGHTS": "Drets d’imatge o d’autor",
+          "UNSUITABLE": "Contingut inadequat"
+        }
+      }
     }
   },
   "nav": {
@@ -3018,7 +3150,9 @@
       "signers": "Doble signatura: {director} i {cosigner}.",
       "kyb": "Abans de la primera campanya amb cobrament pujareu els documents del titular (CIF, estatuts o acta, DNI de qui representa i titularitat del compte).",
       "money": "Els diners de les famílies queden retinguts a PAYCOMET fins a assolir cada meta. KORUM és la tecnologia: no guarda els vostres diners.",
-      "signersSingle": "Signatura única: {director}, sota la responsabilitat de l’entitat."
+      "signersSingle": "Signatura única: {director}, sota la responsabilitat de l’entitat.",
+      "kybSchoolOwner": "Abans de la primera venda o patrocini amb cobrament pujareu els documents del titular (CIF, estatuts o escriptures, DNI de qui representa i titularitat del compte).",
+      "moneySchoolOwner": "Els diners que paguin les famílies i els comerços queden retinguts a PAYCOMET fins que se us liquiden. KORUM és la tecnologia: no guarda els vostres diners."
     },
     "fieldErrors": {
       "vertical": "Tria el tipus d’entitat.",
@@ -3098,7 +3232,8 @@
       },
       "privacy": "Política de privacitat",
       "newTab": "s’obre en una altra pestanya"
-    }
+    },
+    "legalIntroSchoolOwner": "És l’entitat amb CIF que rep els diners i signa. Abans de la vostra primera venda o patrocini amb cobrament en pujareu els documents."
   },
   "panel": {
     "headerSubtitle": "Panell de l’entitat",
@@ -3108,7 +3243,8 @@
     "intro": "Des d’aquí gestionareu les idees, les campanyes i els pagaments, sempre amb les signatures que hagi decidit l’entitat.",
     "wallet": {
       "title": "Guardiola de l’entitat",
-      "explain": "És l’identificador de la vostra guardiola a KORUM. Els diners de cada campanya queden retinguts a PAYCOMET fins a assolir la meta."
+      "explain": "És l’identificador de la vostra guardiola a KORUM. Els diners de cada campanya queden retinguts a PAYCOMET fins a assolir la meta.",
+      "explainSchool": "És l’identificador de la vostra guardiola a KORUM. Els diners de cada venda queden retinguts a PAYCOMET fins que es liquiden."
     },
     "signers": {
       "title": "Doble signatura ({ready} de {total} a punt)",
@@ -3193,7 +3329,18 @@
       },
       "required": "obligatori",
       "statusVisible": "Visible per a les famílies",
-      "statusLater": "Les famílies la veuran quan acabi la liquidació"
+      "statusLater": "Les famílies la veuran quan acabi la liquidació",
+      "remove": {
+        "button": {
+          "BEFORE": "Retirar la foto d’abans",
+          "AFTER": "Retirar la foto de després"
+        },
+        "confirm": "Retirar la foto? Deixarà de veure’s al portal en una hora com a màxim. Per tornar-la a mostrar l’haureu de pujar de nou.",
+        "yes": "Sí, retirar-la",
+        "no": "Cancel·lar",
+        "done": "Foto retirada.",
+        "failed": "No hem pogut retirar la foto. Torneu-ho a provar d’aquí a uns segons."
+      }
     },
     "nav": {
       "label": "Seccions del panell",
@@ -3342,15 +3489,23 @@
             "done": "Verificats: podeu publicar campanyes amb cobrament.",
             "todo": "Falten els documents del titular (CIF, estatuts o acta, DNI de qui representa l’entitat i certificat de titularitat del compte) per publicar la primera campanya amb cobrament.",
             "cta": "Anar als documents",
-            "review": "Enviats: estan en revisió i us avisarem per correu."
+            "review": "Enviats: estan en revisió i us avisarem per correu.",
+            "doneSchool": "Verificats: podeu publicar vendes amb cobrament.",
+            "todoSchool": "Falten els documents del titular (CIF, estatuts o escriptures, DNI de qui representa l’entitat i certificat de titularitat del compte) per publicar la primera venda amb cobrament."
           },
           "studio": {
             "title": "Crear la campanya",
             "done": "La campanya està creada.",
             "todo": "Des de l’Estudi d’edició dissenyareu la campanya, amb el seu pressupost quadrat al cèntim, i la publicareu quan els documents estiguin verificats.",
-            "cta": "Obrir l’Estudi d’edició"
+            "cta": "Obrir l’Estudi d’edició",
+            "doneSchool": "La iniciativa està creada.",
+            "todoSchool": "Des de l’Estudi d’edició preparareu la vostra taquilla o venda de vals i la publicareu quan els documents estiguin verificats.",
+            "titleSchool": "Crear la iniciativa"
           }
-        }
+        },
+        "titleSchool": "La vostra primera iniciativa comença aquí",
+        "descriptionSchool": "Quan les signatures i els documents del titular estiguin a punt, preparareu la primera iniciativa a l’Estudi. Mentrestant, això és el que falta.",
+        "stepsLabelSchool": "Passos fins a la primera iniciativa"
       },
       "newInitiative": "+ Nova iniciativa",
       "newTicketing": "+ Nova taquilla",
@@ -3421,7 +3576,7 @@
         "achievementsEmpty": "Encara no hi ha campanyes assolides en aquest curs.",
         "transparency": {
           "retained": "Els diners de cada campanya queden retinguts a PAYCOMET, entitat de pagament autoritzada pel Banc d’Espanya, fins a assolir la meta. KORUM és una plataforma tecnològica: no és una entitat financera ni custodia fons.",
-          "refund": "Si una campanya no assoleix la meta, es retorna el 100 % del cobrat a cada persona, al mitjà de pagament original.",
+          "refund": "Si una campanya no assoleix la meta, es retorna el 100 % del cobrat a cada persona, al mitjà de pagament original. Abans, l’entitat pot proposar a qui va donar que voti un projecte més petit: només es fa servir el que van aportar els qui voten un projecte i a la resta se’ls retorna el 100 %.",
           "independence": "KORUM mai no intermedia ni cobra comissions a proveïdors d’obres o equipament: l’entitat tria lliurement."
         },
         "generatedAt": "Informe generat el {date}."
@@ -4070,6 +4225,11 @@
             "FORBIDDEN": "No teniu permís per enviar aquests documents.",
             "generic": "No s’han pogut enviar. Torneu-ho a provar d’aquí a uns segons."
           }
+        },
+        "introSchool": "Serveixen per comprovar qui rep els diners abans de la vostra primera venda o patrocini amb cobrament. Es guarden en privat: només els veuen les persones signants i l’equip de verificació.",
+        "statusSchool": {
+          "PENDING": "Encara no els heu enviat. Mentrestant podeu preparar vendes, però no cobrar.",
+          "VERIFIED": "Verificats: podeu publicar vendes amb cobrament."
         }
       },
       "general": {
@@ -4713,14 +4873,16 @@
         "newTicketing": "+ Nova taquilla",
         "tooManyDrafts": "Ja teniu {max} esborranys oberts. Publiqueu o acabeu-ne algun abans de crear-ne un altre.",
         "templatesTitle": "Plantilles a punt per fer servir",
-        "templatesHint": "Omplen el títol i la descripció. El pressupost el poseu vosaltres amb el del vostre proveïdor: KORUM no proposa preus.",
+        "templatesHint": "Omplen el títol i la descripció. Són textos d’exemple, orientatius: reviseu-los i adapteu-los, perquè l’entitat respon del que publica. El pressupost el poseu vosaltres amb el pressupost del vostre proveïdor: KORUM no proposa preus.",
         "useTemplate": "Fer servir la plantilla",
         "existingTitle": "Les vostres campanyes",
         "existingEmpty": "Encara no hi ha cap campanya. Comenceu amb una plantilla o en blanc.",
         "edit": "Editar a l’Estudi",
         "open": "Obrir",
         "newVouchers": "+ Nova venda de vals",
-        "forProfitSchool": "Com a escola amb ànim de lucre, podeu vendre entrades i vals i rebre el patrocini amb publicitat dels comerços. Les campanyes amb pressupost (donacions) no estan disponibles."
+        "forProfitSchool": "Com a escola amb ànim de lucre, podeu vendre entrades i vals i rebre el patrocini amb publicitat dels comerços. Les campanyes amb pressupost (donacions) no estan disponibles.",
+        "existingTitleSchool": "Les vostres iniciatives",
+        "existingEmptySchool": "Encara no hi ha cap iniciativa. Comenceu amb una plantilla o en blanc."
       },
       "format": {
         "BUDGET": "Pressupost / obra",
@@ -5986,7 +6148,7 @@
       "intro": "Aquí contesteu les consultes que les famílies adrecen a la vostra entitat i escriviu a KORUM quan necessiteu ajuda. Les consultes arriben sense l’email de la família: contesteu des de la plataforma i la família llegeix la resposta a El meu compte.",
       "families": {
         "title": "Consultes de les famílies",
-        "intro": "Contesteu amb claredat i sense dades personals d’altres famílies. Cada consulta es contesta una vegada; si la família necessita res més, tornarà a escriure.",
+        "intro": "Responeu amb claredat i sense dades personals d’altres famílies. Mentre la consulta no estigui resolta, la família pot tornar a escriure i vosaltres respondre (fins a 5 missatges cada part).",
         "waiting": "{count, plural, one {# consulta espera resposta} other {# consultes esperen resposta}}",
         "resolved": "{count, plural, one {Darrera consulta resolta (#)} other {Darreres consultes resoltes (#)}}",
         "empty": {
@@ -6005,7 +6167,8 @@
         "PAYMENT": "Un pagament",
         "ACCOUNT": "El seu compte",
         "RECTIFICATION": "Corregir dades personals",
-        "OTHER": "Una altra cosa"
+        "OTHER": "Una altra cosa",
+        "IMAGE_REMOVAL": "Retirar una imatge"
       },
       "line": "Tema: {topic} · {date}",
       "purged": "El text d’aquesta consulta ja s’ha esborrat pel termini de conservació.",
@@ -6028,13 +6191,14 @@
         "INVALID_INPUT": "Reviseu el text: no s’ha pogut enviar.",
         "NOT_FOUND": "No trobem aquesta consulta entre les de la vostra entitat. Recarregueu la pàgina.",
         "ALREADY_RESOLVED": "Aquesta consulta ja és resolta i no es pot canviar.",
-        "ALREADY_REPLIED": "Aquesta consulta ja té resposta. Si la família necessita res més, tornarà a escriure.",
         "NOTHING_TO_CHANGE": "La consulta ja era en aquest estat.",
         "CONFLICT": "L’altra persona signant ho ha canviat alhora. Recarregueu la pàgina i proveu-ho de nou.",
         "RATE_LIMITED": "Heu escrit moltes vegades en poc temps. Proveu-ho d’aquí a una estona.",
         "CODE_EXHAUSTED": "No hem pogut registrar el missatge. Proveu-ho de nou d’aquí a uns segons.",
         "REPLY_TOO_SHORT": "La resposta necessita almenys {min} caràcters.",
-        "PURGED": "El text d’aquesta consulta ja s’ha esborrat i no es pot contestar."
+        "PURGED": "El text d’aquesta consulta ja s’ha esborrat i no es pot contestar.",
+        "REPLY_LIMIT": "Ja heu enviat les 5 respostes d’aquesta consulta. Podeu marcar-la com a resolta.",
+        "IMAGE_NOT_CONFIRMED": "Per resoldre una petició de retirada, marqueu que heu retirat la imatge."
       },
       "korum": {
         "title": "Escriure a KORUM",
@@ -6088,12 +6252,29 @@
         }
       },
       "confirmResolve": {
-        "text": "Voleu resoldre-la sense respondre? La família no rebrà resposta ni avís i la consulta no es podrà tornar a obrir.",
-        "textWithDraft": "Teniu una resposta escrita sense enviar i es descartarà. Si la resoleu sense respondre, la família no rebrà resposta ni avís i la consulta no es podrà tornar a obrir.",
+        "text": "Resoldre sense respondre? La família no rebrà cap resposta ni avís.",
+        "textWithDraft": "Teniu una resposta escrita sense enviar i es descartarà. Si resoleu sense respondre, la família no rebrà cap resposta ni avís.",
         "yes": "Sí, resoldre sense respondre",
-        "no": "Cancel·lar"
+        "no": "Cancel·lar",
+        "textAwaiting": "Voleu resoldre sense respondre al seu últim missatge? La família no rebrà resposta ni avís.",
+        "reopen": "Pot reobrir la consulta durant {days} dies.",
+        "noReopen": "Ja ha enviat tots els missatges que admet aquesta consulta: no la podrà reobrir.",
+        "textRemoval": "Voleu resoldre sense respondre? La família només rebrà l’avís que la imatge s’ha retirat.",
+        "textRemovalWithDraft": "Teniu una resposta escrita sense enviar i es descartarà. Si resoleu sense respondre, la família només rebrà l’avís que la imatge s’ha retirat.",
+        "textRemovalAwaiting": "Voleu resoldre sense respondre el seu darrer missatge? La família només rebrà l’avís que la imatge s’ha retirat."
       },
-      "sentNoNotice": "Resposta enviada a la consulta {code}. La família la veurà al seu compte, però no tenim el seu email per avisar-la."
+      "sentNoNotice": "Resposta enviada a la consulta {code}. La família la veurà al seu compte, però no tenim el seu email per avisar-la.",
+      "imageDeadline": "Demanen retirar una imatge. Retireu-la abans del {date} (el logotip i la portada, a Configuració; la imatge d’una iniciativa, a l’Estudi; les fotos d’abans i després, a Fites; el logotip d’un comerç el retira KORUM) i marqueu la consulta com a resolta; si no, la revisa KORUM.",
+      "awaiting": "La família ha tornat a escriure",
+      "theirMessage": "La família va escriure ({date}):",
+      "hiddenByKorum": "KORUM ha amagat aquesta resposta arran d’una denúncia: la família ja no la veu.",
+      "replyAgainLabel": "La vostra resposta següent",
+      "limit": "Ja heu enviat les {max} respostes d’aquesta consulta.",
+      "imageRemoved": {
+        "label": "Hem retirat la imatge",
+        "help": "Marqueu-ho per donar la consulta per resolta. Si no la retirareu, responeu a la família i deixeu la consulta oberta: KORUM la revisarà."
+      },
+      "imageDeadlinePassed": "Demanen retirar una imatge i el termini de 72 hores va vèncer el {date}. Retireu-la com més aviat millor (el logotip i la portada, a Configuració; la imatge d’una iniciativa, a l’Estudi; les fotos d’abans i després, a Fites; el logotip d’un comerç el retira KORUM) i marqueu la consulta com a resolta. També la revisa KORUM."
     },
     "gate": {
       "metaTitle": "Taquilla i porteria",
@@ -6261,7 +6442,8 @@
     "welcomeCelebration": {
       "title": "Benvinguts a KORUM!",
       "body": "{name} ja té el seu espai. Des d’avui, les bones idees de la vostra comunitat poden sumar i fer-se realitat.",
-      "next": "Aquí sota teniu els passos que falten per publicar la primera campanya. Us acompanyem en cadascun."
+      "next": "Aquí sota teniu els passos que falten per publicar la primera campanya. Us acompanyem en cadascun.",
+      "nextSchool": "A sota teniu els passos que falten per publicar el vostre primer esdeveniment o venda de vals. Us acompanyem en cadascun."
     },
     "standing": {
       "reasons": {
@@ -6323,7 +6505,8 @@
           "inFlight": "Un pagament a KORUM des del tauler encara s’està confirmant, o falta retornar el que en va sobrar."
         }
       }
-    }
+    },
+    "introSchool": "Des d’aquí gestionareu les idees, els vostres esdeveniments i vendes i els pagaments, sempre amb les signatures que hagi decidit l’entitat."
   },
   "gate": {
     "mode": "Porteria i punts",
@@ -6565,7 +6748,8 @@
       "VERIFACTU_SUBMISSION_FAILING": "L’enviament de factures a l’AEAT falla",
       "VERIFACTU_RECORD_REJECTED": "L’AEAT no ha acceptat el registre d’una factura",
       "VERIFACTU_RECORD_WITH_ERRORS": "L’AEAT ha registrat una factura amb errors",
-      "AUDIT_CHAIN_BROKEN": "La comprovació diària de l’auditoria ha trobat un problema"
+      "AUDIT_CHAIN_BROKEN": "La comprovació diària de l’auditoria ha trobat un problema",
+      "IMAGE_REMOVAL_OVERDUE": "Imatge demanada per retirar, encara sense resoldre"
     },
     "fundsTitle": "{count, plural, =0 {Fons d’activitats} one {Fons d’activitats · # entitat} other {Fons d’activitats · # entitats}}",
     "fundsNone": "Cap entitat no té diners al seu Fons d’activitats.",
@@ -7056,6 +7240,9 @@
           "BACKLOG": "La conciliació diària segella cada dia les anotacions noves de l’auditoria i l’última no les ha pogut segellar totes (pel volum o per un error; si és un error, el registre del servidor diu quin). Les que falten se segellen a les següents. Si continua oberta uns quants dies, avisa l’equip tècnic. Es tanca sola quan una execució acaba de segellar.",
           "UNCHECKED": "La conciliació diària no ha pogut segellar o comprovar la cadena de l’auditoria (el registre del servidor diu per què). Pot ser una fallada passatgera o una anotació posada directament a la base de dades perquè la comprovació falli: mentrestant, el que vingui darrere no es comprova. Si continua oberta l’endemà, comprova-ho amb qui administra la base de dades. Es tanca sola quan una execució acaba sense fallades."
         }
+      },
+      "imageRemoval": {
+        "open": "Veure les peticions de retirada"
       }
     },
     "jobs": {
@@ -7365,7 +7552,8 @@
         "negocio": "Negoci",
         "contacto": "Contacte",
         "situacion": "Suspensió i tancament",
-        "meta-maxima": "Meta màxima"
+        "meta-maxima": "Meta màxima",
+        "imagenes": "Imatges"
       },
       "reauthLink": "Torna a verificar la meva identitat",
       "outcome": {
@@ -7943,6 +8131,40 @@
           "excessRefunded": "{amount} es van cobrar quan ja no es podien aplicar i ja s’han retornat sencers.",
           "invoice": "Factura {number}"
         }
+      },
+      "images": {
+        "title": "Imatges publicades",
+        "hint": "Retirar una imatge la treu del portal (en una hora com a màxim) i avisa les persones signants. L’entitat l’haurà de tornar a pujar si vol.",
+        "none": "Aquesta entitat no té imatges publicades.",
+        "named": "{kind}: {name}",
+        "kinds": {
+          "LOGO": "Logotip",
+          "BANNER": "Bàner de la portada",
+          "COVER": "Portada de campanya",
+          "BEFORE": "Foto d’abans",
+          "AFTER": "Foto de després",
+          "SPONSOR_LOGO": "Logotip de comerç"
+        },
+        "view": "Veure la imatge",
+        "newTab": " (s’obre en una pestanya nova)",
+        "notPublicYet": "Encara no es veu al portal.",
+        "reasonLabel": "Motiu per retirar-la",
+        "reasonChoose": "Tria un motiu",
+        "reasons": {
+          "FAMILY_REQUEST": "Ho ha demanat una família",
+          "PRIVACY": "Protecció de dades o de menors",
+          "RIGHTS": "Drets d’imatge o d’autor",
+          "UNSUITABLE": "Contingut inadequat"
+        },
+        "remove": "Retirar: {kind}",
+        "done": "Imatge retirada i persones signants avisades.",
+        "error": {
+          "INVALID_INPUT": "No s’ha pogut retirar: revisa el motiu.",
+          "NOT_FOUND": "Aquesta imatge ja no hi és. Torna a carregar la pàgina.",
+          "REAUTH_REQUIRED": "Per retirar-la cal que tornis a posar el teu codi de verificació.",
+          "FAILED": "No s’ha pogut retirar. Torna-ho a provar."
+        },
+        "reauthLink": "Tornar a verificar la meva identitat"
       }
     },
     "splits": {
@@ -8224,7 +8446,7 @@
       "metaTitle": "Suport · Consola",
       "back": "Tornar a la consola",
       "title": "Suport de KORUM",
-      "intro": "Les consultes adreçades a la plataforma (pagaments, compte, rectificació i d’altres) i el que escriuen les entitats des del seu panell, aquestes primer. Es respon una vegada per consulta i l’estat només avança.",
+      "intro": "Les consultes adreçades a la plataforma (pagaments, compte, rectificació i altres) i el que escriuen les entitats des del seu tauler, aquestes primer. A una entitat se li respon una vegada; amb una família és una conversa curta (fins a 5 respostes). A sota, les denúncies de respostes d’un centre i les imatges pendents de retirar.",
       "waitingTitle": "{count, plural, =0 {Res pendent de respondre} one {# consulta pendent} other {# consultes pendents}}{priority, plural, =0 {} one { (# d’una entitat)} other { (# d’entitats)}}",
       "waitingNone": "No hi ha consultes pendents.",
       "capped": "Es mostren les {shown} més antigues de {total}. En resoldre’n algunes apareixeran les següents.",
@@ -8242,7 +8464,8 @@
         "ACCOUNT": "El compte",
         "RECTIFICATION": "Corregir dades personals",
         "OTHER": "Una altra consulta",
-        "DEBT_AGREEMENT": "Acord per pagar un deute"
+        "DEBT_AGREEMENT": "Acord per pagar un deute",
+        "IMAGE_REMOVAL": "Retirar una imatge"
       },
       "from": "De {origin} · {date}",
       "sender": "Contacte: {email}",
@@ -8250,7 +8473,7 @@
       "purged": "El text d’aquesta consulta ja s’ha esborrat (compte suprimit o termini de conservació).",
       "replied": "Resposta el {date}",
       "alreadyReplied": "Aquesta consulta ja té resposta: només en pots canviar l’estat.",
-      "replyLabel": "La teva resposta (una de sola per consulta)",
+      "replyLabel": "La teva resposta",
       "replyHint": "Entre {min} i {max} caràcters. La persona rep un avís per email sense el text i el llegeix al seu compte o al seu panell.",
       "statusLabel": "Estat",
       "statusKeep": "No canviar l’estat",
@@ -8268,12 +8491,12 @@
         "INVALID_INPUT": "Revisa la resposta: ha de tenir entre {min} i {max} caràcters.",
         "NOT_FOUND": "Aquesta consulta ja no existeix o no és de KORUM.",
         "ALREADY_RESOLVED": "Aquesta consulta ja estava resolta.",
-        "ALREADY_REPLIED": "Aquesta consulta ja tenia resposta. Recarrega la pàgina.",
         "NOTHING_TO_CHANGE": "No hi ha res a canviar: la consulta ja és en aquest estat.",
         "CONFLICT": "Una altra persona l’ha canviada alhora. Recarrega la pàgina i torna-la a mirar.",
         "PURGED": "El text d’aquesta consulta ja s’ha esborrat: no es pot respondre.",
         "FORBIDDEN": "No tens permís per fer això.",
-        "FAILED": "No s’ha pogut desar. Torna-ho a provar."
+        "FAILED": "No s’ha pogut desar. Torna-ho a provar.",
+        "REPLY_LIMIT": "Aquesta consulta ja té el màxim de respostes. Torna a carregar la pàgina."
       },
       "rectification": {
         "title": "Sol·licitud de rectificació de dades (RGPD)",
@@ -8312,11 +8535,11 @@
       "statusResolvedHint": "Una consulta resolta ja no es pot respondre.",
       "doneNotNotified": "Consulta {code} actualitzada. No s’ha avisat per email: aquesta persona ja no té compte o la seva adreça s’ha esborrat.",
       "resolveConfirmTitle": "Confirma que vols tancar la consulta",
-      "resolveConfirmWithReply": "S’enviarà la teva resposta i la consulta quedarà resolta: no es podrà tornar a respondre.",
-      "resolveConfirmNoReply": "Tancaràs la consulta sense respondre: la persona no rebrà cap resposta i no es podrà respondre després.",
+      "resolveConfirmWithReply": "S’enviarà la teva resposta i la consulta quedarà resolta.",
+      "resolveConfirmNoReply": "Tancaràs la consulta sense respondre: la persona no rebrà cap resposta.",
       "resolveConfirmYes": "Sí, tancar la consulta",
       "resolveConfirmBack": "No, tornar",
-      "resolveConfirmAlreadyReplied": "Aquesta consulta ja té resposta. Es tancarà i no es podrà tornar a respondre.",
+      "resolveConfirmAlreadyReplied": "Aquesta consulta ja té resposta. Es tancarà.",
       "withdrawal": {
         "title": "Desistiment de la Guardiola demanat per correu",
         "explain": "Gairebé mai no caldrà: cada família cancel·la amb un clic. Si algú escriu per desistir de la seva aportació mensual, busca-la pel seu correu, tria quina i el dia en què va arribar el correu. Si aquell dia és dins dels 14 dies des del primer pagament, se li retorna la gestió; la donació continua a la seva campanya.",
@@ -8352,6 +8575,58 @@
         "image": "imatge",
         "purged": "Adjunt {number}: esborrat amb el text del missatge.",
         "hint": "Cada obertura queda a l’auditoria de l’entitat. L’enllaç dura 5 minuts."
+      },
+      "awaiting": "La família ha tornat a escriure",
+      "followedUp": "La família va escriure el {date}",
+      "limit": "Ja has enviat les {max} respostes d’aquesta consulta: només en pots canviar l’estat.",
+      "moderation": {
+        "line": "{code} · {entity} · {date}",
+        "question": "Consulta:",
+        "reply": "Resposta del centre:",
+        "reason": "Motiu de la denúncia: {reason}",
+        "reasons": {
+          "OFFENSIVE": "ofensiva o falta al respecte",
+          "PERSONAL_DATA": "dades personals que no hi haurien de ser",
+          "SUSPICIOUS_LINK": "enllaç o petició sospitosa",
+          "OTHER": "un altre motiu"
+        },
+        "removalsTitle": "Imatges per retirar ({count})",
+        "removalsIntro": "Peticions de retirar una imatge sense resoldre. El centre té 72 hores; si no la retira, retira-la tu des de la fitxa de l’entitat abans que vencin i marca-ho aquí. Una còpia desada es pot continuar veient fins a una hora.",
+        "removalsNone": "No n’hi ha cap.",
+        "deadlinePassed": "El termini de 72 hores va vèncer el {date}.",
+        "openEntity": "Anar a les seves imatges",
+        "markRemoved": "Ja està retirada: tancar",
+        "markNotFound": "No hi ha cap imatge: tancar",
+        "reportsTitle": "Respostes denunciades ({count})",
+        "reportsIntro": "Respostes d’un centre que una família ha denunciat. Amagar-les avisa les persones signants i qui les va denunciar.",
+        "reportsNone": "No hi ha denúncies pendents.",
+        "hide": "Amagar la resposta",
+        "keep": "Mantenir-la visible",
+        "reviewedTitle": "Respostes denunciades ja decidides ({count})",
+        "restore": "Tornar-la a mostrar",
+        "done": {
+          "HIDE": "Resposta amagada.",
+          "KEEP": "La resposta es manté.",
+          "RESTORE": "Resposta visible de nou.",
+          "REMOVED": "Petició tancada: imatge retirada.",
+          "NOT_FOUND": "Petició tancada: no hi havia cap imatge."
+        },
+        "outcome": {
+          "INVALID_INPUT": "No s’ha pogut desar: revisa la petició.",
+          "NOT_FOUND": "Això ja no existeix. Torna a carregar la pàgina.",
+          "ALREADY_DECIDED": "Ja estava decidit. Torna a carregar la pàgina.",
+          "FORBIDDEN": "No tens permís per fer això.",
+          "FAILED": "No s’ha pogut desar. Torna-ho a provar."
+        },
+        "hiddenState": "Oculta",
+        "visibleState": "A la vista",
+        "removeBy": "Retira-la abans del {removeBy}. El termini de 72 hores venç el {date}.",
+        "removeNow": "Retira-la ja: el termini de 72 hores venç el {date}."
+      },
+      "reopenNote": {
+        "yes": "La família la pot reobrir durant {days} dies.",
+        "spent": "La família ja ha enviat tots els missatges que admet aquesta consulta: no la podrà reobrir.",
+        "rectification": "Una correcció de dades no es reobre: per a una altra s’escriu una consulta nova."
       }
     },
     "settings": {
@@ -10219,7 +10494,7 @@
         },
         "renewal": "Renovació anual: envia’m per correu l’enllaç per renovar (30 dies abans que venci el meu distintiu i el dia que venç). No hi ha cobraments automàtics.",
         "summary": "{amount} íntegres a la iniciativa + {entityVat} d’IVA de l’entitat + {fee} de gestió de KORUM ({pct} %) + {vat} d’IVA de la gestió",
-        "summarySchool": "{amount} íntegres al Fons d’activitats de l’escola + {entityVat} d’IVA de l’entitat + {fee} de gestió de KORUM ({pct} %) + {vat} d’IVA de la gestió",
+        "summarySchool": "{amount} íntegres al Fons d’activitats de l’escola + {entityVat} d’IVA de l’escola + {fee} de gestió de KORUM ({pct} %) + {vat} d’IVA de la gestió",
         "errors": {
           "form": "Revisa les dades marcades.",
           "required": "Aquesta dada és obligatòria.",
@@ -10475,7 +10750,7 @@
         "donationInvoice": "La factura de la gestió de KORUM, que es paga a part.",
         "donationThanks": "Si {name} ho activa, el teu nom a la seva llista d’agraïments durant 12 mesos.",
         "advertisingWhole": "El teu patrocini arriba íntegre a la campanya que triïs.",
-        "advertisingBadge": "Quan {name} t’admet, el teu distintiu de comerç amic (Bronze, Plata o Or) durant 12 mesos en aquesta pàgina.",
+        "advertisingBadge": "Quan {name} t’admet, el teu negoci té el seu distintiu de comerç amic (Bronze, Plata o Or) durant 12 mesos en aquesta pàgina.",
         "advertisingPerk": "El teu avantatge per a les famílies i un cartell per al teu aparador.",
         "advertisingInvoice": "La factura del teu patrocini, que t’emet {name}, i la de la gestió de KORUM.",
         "advertisingWholeSchool": "El teu patrocini arriba íntegre a {name}, per a les seves activitats."
@@ -10523,7 +10798,7 @@
         "amount": "Import íntegre",
         "date": "Data del pagament",
         "whole": "El 100 % d’aquest import ({amount}) arriba íntegre a la iniciativa. La gestió de KORUM i el seu IVA es cobren a part i consten a la factura; l’IVA de l’entitat, si n’hi ha, el factura l’entitat.",
-        "wholeSchool": "El 100 % d’aquest import ({amount}) arriba íntegre al Fons d’activitats de l’escola. La gestió de KORUM i el seu IVA es cobren a part i consten a la factura; l’IVA de l’entitat el factura l’entitat.",
+        "wholeSchool": "El 100 % d’aquest import ({amount}) arriba íntegre al Fons d’activitats de l’escola. La gestió de KORUM i el seu IVA es cobren a part i consten a la factura; l’IVA de l’escola el factura l’escola.",
         "notInvoice": "Aquest justificant acredita el teu patrocini; no substitueix la factura de KORUM ni és un certificat fiscal.",
         "renewal": "Renovació anual: campanyes de l’entitat segons la seva regla",
         "wholeRenewal": "El 100 % d’aquest import ({amount}) és per a l’entitat: va a les seves campanyes segons la seva regla i, si no n’hi ha cap a temps, a les seves activitats. La gestió de KORUM i el seu IVA es cobren a part i consten a la factura; l’IVA de l’entitat el factura l’entitat.",
@@ -10763,7 +11038,7 @@
       },
       "support": {
         "title": "Escriu-nos",
-        "intro": "Una consulta sobre una iniciativa o un esdeveniment la contesta el centre; la resta, l’equip de KORUM. T’enviarem un codi per seguir-la al teu compte.",
+        "intro": "Una consulta sobre una iniciativa o un esdeveniment, i la petició de retirar una imatge, les contesta el centre; la resta, l’equip de KORUM. T’enviarem un codi per seguir-la al teu compte.",
         "loginTitle": "Inicia la sessió per escriure’ns",
         "loginText": "Així sabem que el missatge és teu i pots veure la resposta al teu compte. Entres amb un enllaç o un codi per correu, sense contrasenya.",
         "loginAction": "Inicia la sessió",
@@ -10773,7 +11048,9 @@
           "PAYMENT": "Un pagament, una devolució o la Guardiola",
           "ACCOUNT": "El meu compte o l’accés",
           "RECTIFICATION": "Corregir les meves dades personals",
-          "OTHER": "Una altra consulta o un suggeriment"
+          "OTHER": "Una altra consulta o un suggeriment",
+          "PAYMENT_SCHOOL": "Un pagament o una devolució",
+          "IMAGE_REMOVAL": "Demanar que es retiri una imatge"
         },
         "rectificationHint": "Explica’ns quina dada cal corregir i quina és la correcta. Per protegir el teu compte et demanarem un codi per correu, i obrirem una sol·licitud de rectificació amb termini d’un mes. El correu del teu compte el pots canviar tu mateix a El meu compte › Privacitat i accés.",
         "subjectLabel": "Assumpte",
@@ -10797,7 +11074,14 @@
           "ORGANIZATION": "Et contestarà el centre.",
           "SUPERADMIN": "Et contestarà l’equip de KORUM."
         },
-        "limits": "Assumpte: mínim {subjectMin} caràcters. Missatge: mínim {messageMin} caràcters."
+        "limits": "Assumpte: mínim {subjectMin} caràcters. Missatge: mínim {messageMin} caràcters.",
+        "imageSubject": "Retirar una imatge: {about}",
+        "imageHint": "Digues a quina pàgina és la imatge i què s’hi veu (no cal el nom del menor). La llegeixen {entity} i KORUM; si {entity} no la retira, KORUM la revisa abans que passin 72 hores.",
+        "privacy": {
+          "ORGANIZATION": "{entity} llegeix la teva consulta, però no veu el teu correu. No escriguis dades de salut ni dades de menors.",
+          "SUPERADMIN": "Fem servir el teu correu i el teu missatge només per respondre’t.",
+          "link": "Política de privacitat"
+        }
       }
     },
     "sponsorRenewal": {
@@ -11188,6 +11472,10 @@
         "pending": "Triga uns segons. T’enviarem un correu amb el resultat.",
         "documents": "Veure els meus documents"
       }
+    },
+    "imageRemoval": {
+      "link": "Demanar que es retiri aquesta imatge",
+      "about": " ({name})"
     }
   },
   "account": {
@@ -11336,7 +11624,7 @@
     },
     "erase": {
       "title": "Suprimir el meu compte",
-      "deleted": "Esborrarem el teu nom, el teu correu, les teves sessions, les teves claus d’accés i les teves targetes desades; traurem el teu correu de les teves compres, entrades, signatures i idees, i esborrarem les teves consultes i les converses de les teves idees. No es pot desfer.",
+      "deleted": "Esborrarem el teu nom, el teu correu, les teves sessions, les teves claus d’accés i les teves targetes desades; traurem el teu correu de les teves compres, entrades, signatures i idees, i esborrarem les teves consultes i les converses de les teves idees (una petició de retirar una imatge que encara estigui pendent conserva el text, sense el teu correu, fins que es resolgui). No es pot desfer.",
       "kept": "Per llei conservem, sense res que t’identifiqui, els imports i les dates de les teves aportacions. I si vas demanar un certificat fiscal, KORUM conserva per compte de l’entitat el teu NIF, el teu nom i la teva província units a aquest donatiu durant 6 anys des del tancament de l’exercici, perquè l’entitat l’ha de poder acreditar davant d’Hisenda (Model 182). Després s’esborren.",
       "signIn": "Només queda un codi irreversible, que no diu qui ets, perquè la mateixa idea no es pugui signar dues vegades. Podràs crear un altre compte amb el mateix correu, però començarà buit.",
       "understand": "Entenc que el meu compte s’esborra per sempre",
@@ -11415,14 +11703,61 @@
         "PAYMENT": "Pagament o Guardiola",
         "ACCOUNT": "Compte o accés",
         "RECTIFICATION": "Corregir les meves dades",
-        "OTHER": "Una altra consulta"
+        "OTHER": "Una altra consulta",
+        "IMAGE_REMOVAL": "Retirar una imatge"
       },
       "line": "{topic} · per a {to} · {date}",
       "toKorum": "KORUM",
-      "reply": "Resposta:",
       "help": "Escriure una consulta nova",
       "helpNone": "Per escriure una consulta, entra a «FAQ i suport» del portal de la teva comunitat.",
-      "viewMessage": "Veure el que vaig escriure"
+      "viewMessage": "Veure el que vaig escriure",
+      "threadLabel": "Conversa de la consulta {code}",
+      "messageBy": "{who} · {date}",
+      "you": "Tu",
+      "hidden": "KORUM ha amagat aquesta resposta.",
+      "reported": "Has denunciat aquesta resposta: KORUM la revisarà.",
+      "report": "Denunciar aquesta resposta",
+      "done": {
+        "reopened": "Consulta reoberta i missatge enviat.",
+        "sentToEntity": "Missatge enviat al centre.",
+        "sentToKorum": "Missatge enviat a KORUM.",
+        "reportSent": "Denúncia enviada. KORUM la revisarà i t’avisarà per correu."
+      },
+      "reopenSummary": "Reobrir la consulta",
+      "writeSummary": "Escriure un altre missatge",
+      "reopenHint": "La pots reobrir fins al {date}.",
+      "writeLabel": "El teu missatge per a {to}",
+      "writeHelp": "No escriguis dades de salut ni dades de menors.",
+      "sending": "Enviant…",
+      "reopenSend": "Reobrir i enviar",
+      "send": "Enviar missatge",
+      "limit": "Has arribat al màxim de missatges d’aquesta consulta. Si necessites res més, escriu una consulta nova.",
+      "closed": "Aquesta consulta està tancada. Si necessites res més, escriu una consulta nova.",
+      "reportReason": "Motiu de la denúncia",
+      "reasons": {
+        "OFFENSIVE": "És ofensiva o falta al respecte",
+        "PERSONAL_DATA": "Conté dades personals que no hauria de contenir",
+        "SUSPICIOUS_LINK": "Porta un enllaç o una petició sospitosa",
+        "OTHER": "Un altre motiu"
+      },
+      "reportHint": "KORUM revisarà la teva consulta i la resposta. El centre no veu el teu correu; si KORUM l’amaga, se li avisa que es va denunciar una resposta d’aquesta consulta.",
+      "reportSend": "Enviar denúncia",
+      "reportCancel": "Cancel·lar",
+      "errors": {
+        "tooShort": "Escriu almenys {min} caràcters.",
+        "login": "La sessió ha caducat. Torna a entrar i envia-ho de nou.",
+        "failed": "No ho hem pogut fer. Torna-ho a provar d’aquí a uns minuts.",
+        "INVALID_INPUT": "Revisa el que has escrit.",
+        "CLOSED": "Aquesta consulta ja està tancada i no admet més missatges.",
+        "LIMIT_REACHED": "Has arribat al màxim de missatges d’aquesta consulta.",
+        "PURGED": "El text d’aquesta consulta ja s’ha esborrat i no admet missatges.",
+        "NOT_ALLOWED": "En aquesta consulta no pots fer això.",
+        "RATE_LIMITED": "Has enviat diversos missatges seguits. Espera una estona i torna-ho a provar.",
+        "NOT_FOUND": "No trobem aquesta consulta. Torna a carregar la pàgina.",
+        "CONFLICT": "La consulta ha canviat alhora. Torna a carregar la pàgina i prova-ho de nou.",
+        "ALREADY_REPORTED": "Aquesta resposta ja està denunciada."
+      },
+      "reportReviewed": "Has denunciat aquesta resposta: KORUM ja l’ha revisada."
     },
     "proposals": {
       "metaTitle": "Les meves propostes i signatures",
@@ -12051,7 +12386,8 @@
         "exempt_slots_updated": "Límit de campanyes al 0 % de l’entitat canviat",
         "gateway_rates_updated": "Cost de PAYCOMET de l’entitat canviat",
         "refund_fee_updated": "Cost per devolució de l’entitat canviat",
-        "debt_rules_updated": "Llindars propis de deute d’una entitat canviats"
+        "debt_rules_updated": "Llindars propis de deute d’una entitat canviats",
+        "image_removed_by_korum": "KORUM va retirar una imatge publicada"
       },
       "payment": {
         "chargeback": "Un cobrament va ser retornat a qui va pagar (retrocessió)",
@@ -12117,7 +12453,8 @@
       },
       "achievement": {
         "photo_published": "Foto d’èxits publicada",
-        "thanks_saved": "Missatge d’agraïment desat"
+        "thanks_saved": "Missatge d’agraïment desat",
+        "photo_removed": "L’entitat va retirar una foto d’assoliments"
       },
       "sponsor": {
         "entity_charge_pooled": "Un comerç va pagar el patrocini de l’escola i espera la decisió per passar al Fons d’activitats",
@@ -12159,7 +12496,13 @@
         "ticket_answered": "L’entitat va respondre una consulta",
         "ticket_created": "Consulta rebuda",
         "attachment_uploaded": "Adjunt pujat a la bústia prioritària",
-        "attachment_opened": "Adjunt de la bústia prioritària obert"
+        "attachment_opened": "Adjunt de la bústia prioritària obert",
+        "ticket_follow_up": "La persona va tornar a escriure en una consulta",
+        "reply_reported": "Es va denunciar una resposta",
+        "reply_hidden": "KORUM va amagar una resposta denunciada",
+        "reply_kept": "KORUM va mantenir una resposta denunciada",
+        "reply_restored": "KORUM va tornar a mostrar una resposta amagada",
+        "image_request_closed": "KORUM va tancar una petició de retirar una imatge"
       },
       "settings": {
         "connection_tested": "Connexió amb un proveïdor provada",
@@ -12741,7 +13084,15 @@
         },
         "support": {
           "received": "Justificant d’una consulta",
-          "replied": "Resposta a una consulta"
+          "replied": "Resposta a una consulta",
+          "followUp": "Avís que la família va tornar a escriure",
+          "imageRemoval": "Avís d’una petició de retirar una imatge",
+          "imageRemovalKorum": "Avís a KORUM d’una petició de retirar una imatge",
+          "imageClosedByKorum": "Avís d’una petició de retirada tancada per KORUM",
+          "replyHidden": "Avís de resposta amagada",
+          "replyRestored": "Avís d’una resposta que es torna a mostrar",
+          "reportDecided": "Resultat d’una denúncia",
+          "imageRequestClosed": "Resultat d’una petició de retirada"
         },
         "platform": {
           "message": "Missatge de KORUM a l’entitat"
@@ -12840,6 +13191,9 @@
         "gateway": {
           "covered": "KORUM cobreix la passarel·la de pagament",
           "uncovered": "La passarel·la de pagament torna a retenir-se"
+        },
+        "image": {
+          "removedByKorum": "Avís d’imatge retirada per KORUM"
         }
       },
       "payoutGapMismatch": "ATENCIÓ: de la guardiola va sortir menys que l’import per al projecte, la comissió i el càrrec per les devolucions junts. Cal revisar el llibre major.",

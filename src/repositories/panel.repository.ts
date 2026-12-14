@@ -1,4 +1,5 @@
 import { liveExemptionLots } from '@/core/finance/exemption-lots';
+import { isForProfitSchool } from '@/core/onboarding/for-profit-school';
 import { lastValidDayOf } from '@/core/finance/exemption-rules';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { listInitiatives } from './initiative.repository';
@@ -19,6 +20,7 @@ const OVERVIEW_VIEW = {
   slug: true,
   name: true,
   vertical: true,
+  legalForm: true,
   walletId: true,
   contactPhone: true,
   phone: true,
@@ -76,8 +78,11 @@ export async function getPanelOverview(db: KorumPrismaClient, actor: SessionActo
   const exemptionLots: ExemptionLotDisplay[] = lots.map((lot) => ({ kind: lot.kind, remainingCents: lot.remainingCents, lastDay: lastValidDayOf(lot.expiresAt) }));
   const expiredLots: ExemptionLotDisplay[] = gone.map((lot) => ({ kind: lot.kind, remainingCents: lot.expiredAt === null ? lot.remainingCents : lot.expiredCents, lastDay: lastValidDayOf(lot.expiresAt) }));
   // El domicilio fiscal no sale de aquí: la cabecera y el cuadro de mandos solo saben si falta (decisión 183, aviso de la entidad sin domicilio).
-  const { fiscalAddress, ...withoutAddress } = organization;
-  const shown = { ...withoutAddress, fiscalAddressMissing: !fiscalAddress?.trim(), exemptRemainingCents: Math.max(0, organization.exemptRemainingCents - dueOf('DEFAULT')), medalGrantAvailableCents: Math.max(0, organization.medalGrantAvailableCents - dueOf('MEDAL')) };
+  const { fiscalAddress, legalForm, ...withoutAddress } = organization;
+  // Un colegio con ánimo de lucro no publica campañas con presupuesto (decisión 242): sin cupos ni «Campañas vencidas», salvo que ya tuviera alguna que acabar (decisión 245).
+  const forProfitSchool = isForProfitSchool(legalForm);
+  const hideBudgetSections = forProfitSchool && (await db.initiative.count({ where: { organizationId, format: 'BUDGET', status: { notIn: ['BUDGETING', 'CANCELLED'] } } })) === 0;
+  const shown = { ...withoutAddress, forProfitSchool, hideBudgetSections, fiscalAddressMissing: !fiscalAddress?.trim(), exemptRemainingCents: Math.max(0, organization.exemptRemainingCents - dueOf('DEFAULT')), medalGrantAvailableCents: Math.max(0, organization.medalGrantAvailableCents - dueOf('MEDAL')) };
   // Primera firma (dirección) antes que la segunda (cofirmante): es el orden en que se firma y en que lo cuenta la pantalla.
   const byRole = (role: string) => (role === 'DIRECTOR' ? 0 : 1);
   return { organization: { ...shown, exemptionLots, expiredLots }, signers: [...signers].sort((a, b) => byRole(a.role) - byRole(b.role)), tiers };

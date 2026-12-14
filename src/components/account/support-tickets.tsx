@@ -1,4 +1,7 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
+import { planFollowUp, reopenDeadline } from '@/core/support/support-thread-rules';
+import { toThread } from '@/repositories/support-thread.repository';
+import { SupportThread, type FollowUpKind } from './support-thread';
 
 export interface AccountTicket {
   ticketCode: string;
@@ -7,17 +10,27 @@ export interface AccountTicket {
   subject: string;
   message: string;
   status: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED';
-  replyMessage: string | null;
+  messages: Parameters<typeof toThread>[0];
   createdAt: Date;
+  resolvedAt: Date | null;
   originLabel: string;
-  organization?: { slug: string } | null;
+  organization?: { slug: string; archivedAt: Date | null } | null;
+}
+
+/** Qué puede hacer la persona con la conversación ahora mismo (lo vuelve a comprobar el servidor al enviar). */
+function followUpOf(ticket: AccountTicket, now: Date): FollowUpKind {
+  // Vaciada (plazo de conservación o cierre de la entidad) o de un centro que ya no está: nadie la lee.
+  if (ticket.message === '' || (ticket.target === 'ORGANIZATION' && ticket.organization?.archivedAt)) return { kind: 'none' };
+  const plan = planFollowUp({ topic: ticket.topic, status: ticket.status, resolvedAt: ticket.resolvedAt, senderMessages: ticket.messages.filter((row) => row.author === 'SENDER').length, purged: false, fromOrganization: false }, now);
+  if (plan.ok) return plan.reopened ? { kind: 'reopen', until: reopenDeadline(ticket.resolvedAt!).toISOString() } : { kind: 'open' };
+  return { kind: plan.reason === 'LIMIT_REACHED' ? 'limit' : 'closed' };
 }
 
 /**
- * «Mis consultas» (Sprint 3.9): las consultas de soporte de la persona con su estado en texto y la respuesta cuando la hay. La respuesta la
- * escribe el centro o la consola de KORUM (Sprints 4 y 5); aquí solo se lee. Las solicitudes de rectificación aparecen además en «Mis solicitudes».
+ * «Mis consultas» (Sprint 3.9): las consultas de soporte de la persona con su estado en texto y su conversación (Sprint 5.24a): las respuestas del centro o de KORUM,
+ * seguir escribiendo o reabrirla, y denunciar una respuesta del centro. Las solicitudes de rectificación aparecen además en «Mis solicitudes».
  */
-export async function SupportTickets({ tickets, helpHref }: { tickets: AccountTicket[]; helpHref: string | null }) {
+export async function SupportTickets({ tickets, helpHref, now = new Date() }: { tickets: AccountTicket[]; helpHref: string | null; now?: Date }) {
   const [t, format] = await Promise.all([getTranslations('account.support'), getFormatter()]);
 
   return (
@@ -46,12 +59,7 @@ export async function SupportTickets({ tickets, helpHref }: { tickets: AccountTi
                   <p className="whitespace-pre-line wrap-break-word rounded-xl border border-stone-200 bg-stone-50 p-3">{ticket.message}</p>
                 </details>
               ) : null}
-              {ticket.replyMessage ? (
-                <p className="mt-1 whitespace-pre-line wrap-break-word rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-emerald-950">
-                  <span className="font-extrabold">{`${t('reply')} `}</span>
-                  {ticket.replyMessage}
-                </p>
-              ) : null}
+              <SupportThread ticketCode={ticket.ticketCode} to={ticket.target === 'ORGANIZATION' ? ticket.originLabel : t('toKorum')} target={ticket.target} messages={toThread(ticket.messages, { forSender: true })} followUp={followUpOf(ticket, now)} />
             </li>
           ))}
         </ul>

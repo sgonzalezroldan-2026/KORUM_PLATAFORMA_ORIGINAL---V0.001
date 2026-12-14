@@ -80,7 +80,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
         </div>
       </div>
     ),
-    // La URL lleva `v` (huella de lo dibujado): una versión nueva es una imagen nueva, así que puede cachearse mucho tiempo.
-    { ...OG_IMAGE_SIZE, headers: { 'Cache-Control': 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400' } }
+    // La URL lleva `v` (huella de lo dibujado), pero la tarjeta puede llevar el logotipo de la entidad, que se puede retirar: una hora (L-102, Sprint 5.24a).
+    { ...OG_IMAGE_SIZE, headers: { 'Cache-Control': 'public, max-age=3600, s-maxage=3600' } }
   );
 }

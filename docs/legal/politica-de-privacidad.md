@@ -1,6 +1,6 @@
 # Política de privacidad
 
-> **Documento:** `privacidad` · **Versión:** 2026-12-12.1 · **Estado:** VALIDADO por el promotor (2026-11-18; las condiciones aceptadas de los §3.3, §3.9 y §8, el 2026-11-21, Sprint 5.10a; el cambio de email desde *Mi cuenta* del §10, el 2026-11-21, decisión 91, Sprint 5.10b; sin el proveedor de facturación del §6, que KORUM no usa porque envía ella misma sus facturas a la Agencia Tributaria, el 2026-12-12, decisión 247, Sprint 5.23: no es un cambio importante, quita un destinatario) · **Idioma:** castellano (catalán e inglés, en la SESIÓN I1)
+> **Documento:** `privacidad` · **Versión:** 2026-12-14 · **Estado:** VALIDADO por el promotor (2026-11-18; las condiciones aceptadas de los §3.3, §3.9 y §8, el 2026-11-21, Sprint 5.10a; el cambio de email desde *Mi cuenta* del §10, el 2026-11-21, decisión 91, Sprint 5.10b; sin el proveedor de facturación del §6, que KORUM no usa porque envía ella misma sus facturas a la Agencia Tributaria, el 2026-12-12, decisión 247, Sprint 5.23: no es un cambio importante, quita un destinatario; lo que KORUM lee al pedir retirar una imagen o denunciar una respuesta, del §3.5, con su base legal, el 2026-12-14, Sprint 5.24a) · **Idioma:** castellano (catalán e inglés, en la SESIÓN I1)
 > **A quién va dirigido:** todas las personas que usan KORUM: familias, socios, comercios, firmantes de entidades y voluntarios.
 > **Se publica en:** `/privacidad` (Sprint 5.10a). Los plazos de conservación se resumen aquí; la tabla completa, que manda, es [tabla-de-plazos.md](tabla-de-plazos.md) (documento interno). Las notas de este recuadro no forman parte del texto publicado.
 
@@ -90,6 +90,8 @@ Tus ideas se muestran con un código (por ejemplo, `#FAM-1234`), nunca con tu no
 Guardamos tu email, el asunto y el mensaje para contestarte. Una consulta sobre una campaña o un evento la contesta la entidad: **la lee, pero no ve tu email ni tu nombre** (solo un código). No escribas en ella datos de salud ni datos de menores.
 
 Base legal: atender lo que nos pides (art. 6.1.b). Si la consulta va a la entidad, es ella la responsable y KORUM la trata por su cuenta.
+
+Si pides retirar una imagen, o denuncias una respuesta de la entidad, KORUM lee también tu consulta y esa respuesta, para revisarlas y, si hace falta, retirar la imagen u ocultar la respuesta. KORUM no ve tu email ahí. Base legal de esa revisión: el interés legítimo en proteger a las personas y a los menores (art. 6.1.f).
 
 ### 3.6 En entradas, vales y votaciones
 

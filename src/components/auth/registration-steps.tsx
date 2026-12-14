@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { formatCents } from '@/core/finance/money';
 import { PROVINCES } from '@/core/onboarding/provinces';
+import { isForProfitSchool } from '@/core/onboarding/for-profit-school';
 import { CONTENT_LOCALES, LEGAL_FORMS_BY_VERTICAL, VERTICALS } from '@/core/onboarding/registration-rules';
 import type { Locale } from '@/i18n/routing';
 import { FirstLayer, FirstLayerLink } from '@/components/legal/first-layer';
@@ -89,7 +90,7 @@ export function CommunityStep({ draft, errors, update, appHost }: StepProps & { 
       </div>
 
       <h3 className="font-corp text-lg font-extrabold text-varsity-navy">{t('legalTitle')}</h3>
-      <p className="text-sm text-ink-soft">{t('legalIntro')}</p>
+      <p className="text-sm text-ink-soft">{ownerLocked ? t('legalIntroSchoolOwner') : t('legalIntro')}</p>
       <div className="mobile-stack grid gap-4 md:grid-cols-2">
         <Field label={t('fields.legalName')} hint={t('hints.legalName')} value={draft.legalName} error={errors.legalName} onChange={(event) => update({ legalName: event.target.value })} required maxLength={120} />
         <SelectField
@@ -249,6 +250,8 @@ export type ExemptTerms = { months: string; capPct: string; cap: string };
 export function ActivationStep({ draft, errors, update, exemptLimitCents, exemptTerms, groupCount, legalContact }: StepProps & { exemptLimitCents: number; exemptTerms: ExemptTerms; groupCount: number; legalContact: LegalContact }) {
   const t = useTranslations('registration');
   const locale = useLocale() as Locale;
+  // Un colegio con ánimo de lucro no publica campañas con presupuesto: no tiene importe sin comisión ni habla de metas (Sprint 5.24a, N133).
+  const forProfit = isForProfitSchool(draft.legalForm);
   return (
     <div className="flex flex-col gap-5">
       <section aria-labelledby="activation-summary" className="korum-trust-vault flex flex-col gap-3 p-5">
@@ -256,12 +259,12 @@ export function ActivationStep({ draft, errors, update, exemptLimitCents, exempt
           {t('activation.title', { name: draft.name })}
         </h3>
         <ul className="flex list-disc flex-col gap-2 ps-5">
-          <li>{t.rich('activation.exempt', { amount: formatCents(exemptLimitCents, locale), months: exemptTerms.months, capPct: exemptTerms.capPct, cap: exemptTerms.cap, strong: (chunks) => <strong className="font-corp tabular-nums text-varsity-emerald">{chunks}</strong> })}</li>
+          {forProfit ? null : <li>{t.rich('activation.exempt', { amount: formatCents(exemptLimitCents, locale), months: exemptTerms.months, capPct: exemptTerms.capPct, cap: exemptTerms.cap, strong: (chunks) => <strong className="font-corp tabular-nums text-varsity-emerald">{chunks}</strong> })}</li>}
           <li>{t('activation.groups', { count: groupCount, vertical: t(`vertical.${draft.vertical}`) })}</li>
           <li>{draft.signatureMode === 'SINGLE' ? t('activation.signersSingle', { director: draft.director.roleLabel }) : t('activation.signers', { director: draft.director.roleLabel, cosigner: draft.cosigner.roleLabel })}</li>
-          <li>{t('activation.kyb')}</li>
+          <li>{forProfit ? t('activation.kybSchoolOwner') : t('activation.kyb')}</li>
         </ul>
-        <p className="text-sm text-ink-soft">{t('activation.money')}</p>
+        <p className="text-sm text-ink-soft">{forProfit ? t('activation.moneySchoolOwner') : t('activation.money')}</p>
       </section>
       <CheckboxField label={t('fields.representationDeclared', { legalName: draft.legalName })} checked={draft.representationDeclared} error={errors.representationDeclared} onChange={(event) => update({ representationDeclared: event.target.checked })} required />
       {/* Primera capa del alta (primeras capas §4): al crear la entidad se aceptan sus condiciones y el contrato de encargo, junto al botón. */}

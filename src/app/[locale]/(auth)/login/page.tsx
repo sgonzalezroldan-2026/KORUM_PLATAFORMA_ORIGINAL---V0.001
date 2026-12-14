@@ -26,7 +26,8 @@ export default async function LoginPage({ params, searchParams }: Params) {
   const t = await getTranslations({ locale, namespace: 'auth.login' });
   const query = await searchParams;
   const next = safeNextPath(typeof query.next === 'string' ? query.next : null);
-  const continueUrl = `${localizedPath(locale, '/acceso/continuar')}${next ? `?next=${encodeURIComponent(next)}` : ''}`;
+  const nextQuery = next ? `?next=${encodeURIComponent(next)}` : '';
+  const continueUrl = `${localizedPath(locale, '/acceso/continuar')}${nextQuery}`;
   const error = typeof query.error === 'string' ? query.error.slice(0, 64) : null;
 
   return (
@@ -36,7 +37,7 @@ export default async function LoginPage({ params, searchParams }: Params) {
           {t('title')}
         </h1>
         <p className="text-ink-soft">{t('subtitle')}</p>
-        <LoginForm continueUrl={continueUrl} loginUrl={localizedPath(locale, '/login')} initialError={error} firstLayer={<AccountFirstLayer locale={locale} testId="login-first-layer" />} />
+        <LoginForm continueUrl={continueUrl} loginUrl={`${localizedPath(locale, '/login')}${nextQuery}`} initialError={error} firstLayer={<AccountFirstLayer locale={locale} testId="login-first-layer" />} />
       </section>
       <p className="text-center text-ink-soft">
         {t('noAccount')}{' '}

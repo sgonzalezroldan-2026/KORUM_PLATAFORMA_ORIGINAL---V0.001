@@ -1,5 +1,6 @@
 import { useFormatter, useTranslations } from 'next-intl';
 import { CurrencyText } from '@/components/ui/currency-text';
+import { ImageRemovalLink } from './image-removal-link';
 import type { InitiativeDetailData } from '@/core/public/view-model';
 import { Link } from '@/i18n/navigation';
 import { checkoutPath, portalPath } from '@/lib/seo/portal-routes';
@@ -99,6 +100,11 @@ export function InitiativeDetail({ orgSlug, entityName, vertical, detail, shareU
               // Imagen representativa de la campaña (Sprint 4.4c): decorativa, el título va justo debajo; es la primera imagen de la página (carga con prioridad).
               // eslint-disable-next-line @next/next/no-img-element -- imagen pública servida por /api/files/public, ya reducida a 1.600 px
               <img src={`/api/files/public/${card.coverFileId}`} alt="" width={1200} height={675} fetchPriority="high" decoding="async" className="aspect-video max-h-80 w-full object-cover" data-testid="initiative-detail-cover" />
+            ) : null}
+            {card.coverFileId ? (
+              <div className="px-6 pt-2">
+                <ImageRemovalLink orgSlug={orgSlug} about={card.title} />
+              </div>
             ) : null}
           <div className="space-y-4 p-6">
             <div className="flex flex-wrap gap-2">

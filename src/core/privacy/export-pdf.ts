@@ -77,7 +77,17 @@ function layout(data: PersonalDataFile, t: ExportTranslator, locale: ExportLocal
   section('savedCards', data.savedCards.map((row) => [['card', `${row.brand ?? ''} ${row.last4 ? `•••• ${row.last4}` : ''}`.trim()], ['expires', row.expires ?? ''], ['date', date(row.createdAt)], ['revoked', date(row.revokedAt)]]));
   section('passkeys', data.passkeys.map((row) => [['name', row.name ?? ''], ['date', date(row.createdAt)], ['synced', yesNo(row.synced)]]));
   section('notifications', data.notifications.map((row) => [['date', date(row.createdAt)], ['template', row.template], ['status', translated('emailStatuses', row.status)], ['completedAt', date(row.sentAt)]]));
-  section('supportTickets', data.supportTickets.map((row) => [['date', date(row.createdAt)], ['serial', row.ticketCode], ['subject', row.subject], ['message', row.message], ['reply', row.reply ?? ''], ['status', row.status]]));
+  section(
+    'supportTickets',
+    data.supportTickets.flatMap((row) => [
+      [['date', date(row.createdAt)], ['serial', row.ticketCode], ['subject', row.subject], ['message', row.message], ['status', row.status]] as Array<[string, string]>,
+      ...row.messages.map((message) => {
+        const fields: Array<[string, string]> = [['date', date(message.createdAt)], ['sender', message.from], ['message', message.hidden ? t('hiddenReply') : message.body]];
+        if (message.report) fields.push(['reportedAt', date(message.report.at)], ['reportReason', translated('reportReasons', message.report.reason)]);
+        return fields;
+      })
+    ])
+  );
   section('resizeVotes', data.resizeVotes.map((row) => [['date', date(row.createdAt)], ['initiative', row.initiative], ['choice', row.wantsRefund ? t('refundChoice') : (row.choice ?? '')]]));
   section('securityTraces', data.securityTraces.map((row) => [['date', date(row.occurredAt)], ['securityEvent', t(row.action === 'auth.sign_in_failed_repeatedly' ? 'securityEvents.signInFailed' : 'securityEvents.accessDenied')], ['reason', row.reason ?? ''], ['failures', row.failures === null ? '' : String(row.failures)]]));
   section('monthlyPledges', data.monthlyPledges.map((row) => [['organization', row.organization ?? ''], ['monthly', money(row.monthlyAmountCents)], ['pledgeFee', money(row.feePerMonthCents)], ['progress', `${row.executedMonths}/${row.totalMonths}`], ['pledgeCampaign', row.preferredInitiative ?? ''], ['nextCharge', row.nextChargeAt ? date(row.nextChargeAt) : ''], ['status', translated('pledgeStatuses', row.status)]]));

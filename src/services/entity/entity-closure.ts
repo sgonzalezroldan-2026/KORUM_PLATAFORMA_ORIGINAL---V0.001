@@ -98,7 +98,8 @@ export async function closeOrganizationInTx(tx: Db, organizationId: string, now:
   await tx.ideaMessage.deleteMany({ where: { idea: { organizationId } } });
   await tx.idea.updateMany({ where: { organizationId, NOT: { description: '' } }, data: { description: '' } });
   // Solo las consultas de las familias **a la entidad**: las dirigidas a KORUM son de KORUM y siguen su plazo (pueden ser quejas sobre la propia entidad).
-  const { count: tickets } = await tx.supportTicket.updateMany({ where: { organizationId, fromOrganization: false, target: 'ORGANIZATION' }, data: { senderEmail: null, senderUserId: null, subject: '', message: '', replyMessage: null } });
+  await tx.supportMessage.deleteMany({ where: { ticket: { organizationId, fromOrganization: false, target: 'ORGANIZATION' } } });
+  const { count: tickets } = await tx.supportTicket.updateMany({ where: { organizationId, fromOrganization: false, target: 'ORGANIZATION' }, data: { senderEmail: null, senderUserId: null, subject: '', message: '' } });
 
   await tx.initiative.updateMany({ where: { organizationId }, data: { coverFileId: null, beforeFileId: null, afterFileId: null } });
   await tx.sponsor.updateMany({ where: { organizationId }, data: { logoFileId: null, promo: '' } });

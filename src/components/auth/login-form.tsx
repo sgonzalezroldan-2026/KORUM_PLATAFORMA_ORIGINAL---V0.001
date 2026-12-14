@@ -69,7 +69,8 @@ export function LoginForm({ continueUrl, loginUrl, initialError, firstLayer }: {
     setCode('');
     if (options.focusHeading !== false) focusPainted(() => headingRef.current);
   };
-  const finish = () => router.push(continueUrl);
+  // Un destino con ancla se carga como página entera: la navegación interna de la aplicación deja la página arriba.
+  const finish = () => (continueUrl.includes('%23') ? window.location.assign(continueUrl) : router.push(continueUrl));
 
   async function run(action: () => Promise<{ error: { code?: string; status?: number } | null } | void>) {
     setBusy(true);

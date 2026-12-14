@@ -245,7 +245,7 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'resize.tallied',
     'resize.vote_option',
     'resize.vote_refund',
-    'achievement.photo_published',
+    'achievement.photo_published', 'achievement.photo_removed',
     'achievement.thanks_saved'
   ],
   ideas: ['idea.approved', 'idea.converted', 'idea.rejected', 'idea.replied', 'idea.signature_revalidated'],
@@ -282,7 +282,7 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'organization.category_rule_set',
     'organization.groups_updated',
     'organization.image_published',
-    'organization.image_removed',
+    'organization.image_removed', 'organization.image_removed_by_korum',
     'organization.settings_updated',
     // Domicilio fiscal de la entidad (Sprint 5.20b, decisión 183): consta que cambió, nunca el valor.
     'organization.fiscal_address_updated',
@@ -341,7 +341,7 @@ const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'privacy.request_opened'
   ],
   // Los adjuntos del buzón prioritario (Sprint 5.20c3d, decisión 226): subirlos y abrirlos.
-  support: ['support.attachment_opened', 'support.attachment_uploaded', 'support.direct_email_sent', 'support.korum_message_created', 'support.platform_answered', 'support.ticket_answered', 'support.ticket_created'],
+  support: ['support.attachment_opened', 'support.attachment_uploaded', 'support.direct_email_sent', 'support.korum_message_created', 'support.platform_answered', 'support.ticket_answered', 'support.ticket_created', 'support.ticket_follow_up', 'support.reply_reported', 'support.reply_hidden', 'support.reply_kept', 'support.reply_restored', 'support.image_request_closed'],
   platform: [
     'settings.connection_tested',
     'settings.secret.deleted',
@@ -439,7 +439,7 @@ export const ENTITY_VISIBLE_ACTIONS: readonly string[] = AUDIT_CATEGORIES.filter
 export const ENTITY_CATEGORIES: readonly AuditCategory[] = AUDIT_CATEGORIES.filter((category) => BY_CATEGORY[category].some((action) => ENTITY_VISIBLE_ACTIONS.includes(action)));
 
 /** Acciones de una familia que la entidad ve, pero nunca con su autora: la bandeja de soporte del centro contesta sin saber quién escribe, y un voto es de quien donó. */
-export const ANONYMOUS_AUTHOR_ACTIONS: ReadonlySet<string> = new Set(['support.ticket_created', 'resize.vote_option', 'resize.vote_refund', 'resize.link_resent']);
+export const ANONYMOUS_AUTHOR_ACTIONS: ReadonlySet<string> = new Set(['support.ticket_created', 'support.ticket_follow_up', 'support.reply_reported', 'resize.vote_option', 'resize.vote_refund', 'resize.link_resent']);
 
 /**
  * Lecturas que también puede hacer el Super-Admin (abrir un documento del titular o una factura, descargar un justificante, un expediente, el Modelo 182 o el kit de medallas).

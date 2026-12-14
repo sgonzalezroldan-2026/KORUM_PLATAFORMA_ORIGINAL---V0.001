@@ -16,6 +16,7 @@ import { dispatchOutboxSoon } from '@/lib/panel/outbox-soon';
 import { getPrisma } from '@/lib/prisma';
 import { TenantAccessError } from '@/repositories/tenant-guard';
 import { answerPlatformTicket, closeRectificationRequest, rectifyAccountName, sendDirectEmailToOrganization } from '@/services/admin/console-support.service';
+import { closeImageRequest, moderateSupportReply, type ModerationOutcome } from '@/services/admin/support-moderation.service';
 
 /**
  * Acciones de la bandeja de soporte de KORUM y del email directo a una entidad (Sprint 5.3). Contestar pide el Super-Admin con su segundo factor de esta sesión (no mueve
@@ -36,6 +37,31 @@ export async function answerPlatformTicketAction(payload: unknown): Promise<Plat
     if (error instanceof TenantAccessError) return { status: 'ERROR', reason: 'FORBIDDEN' };
     throw error;
   }
+}
+
+export type ModerationActionResult = { status: 'DONE' } | { status: 'ERROR'; reason: 'INVALID_INPUT' | 'NOT_FOUND' | 'ALREADY_DECIDED' | 'FORBIDDEN' };
+
+async function runModeration(operation: (db: ReturnType<typeof getPrisma>) => Promise<ModerationOutcome>): Promise<ModerationActionResult> {
+  try {
+    const db = getPrisma();
+    const outcome = await operation(db);
+    if (outcome.status === 'REJECTED') return { status: 'ERROR', reason: outcome.reason };
+    if (outcome.outboxIds.length > 0) dispatchOutboxSoon(db, outcome.outboxIds, 'outbox-after-support-moderation');
+    return { status: 'DONE' };
+  } catch (error) {
+    if (error instanceof TenantAccessError) return { status: 'ERROR', reason: 'FORBIDDEN' };
+    throw error;
+  }
+}
+
+/** Ocultar, mantener o volver a enseñar una respuesta de un centro denunciada (Sprint 5.24a). */
+export async function moderateSupportReplyAction(payload: unknown): Promise<ModerationActionResult> {
+  return runModeration(async (db) => moderateSupportReply(db, await getSessionActor(), payload));
+}
+
+/** Cerrar una petición de retirar una imagen y avisar a la familia y a quienes firman (Sprint 5.24a). */
+export async function closeImageRequestAction(payload: unknown): Promise<ModerationActionResult> {
+  return runModeration(async (db) => closeImageRequest(db, await getSessionActor(), payload));
 }
 
 export type RectificationActionResult = { status: 'CLOSED' | 'NOT_FOUND' | 'ALREADY_CLOSED' | 'INVALID' | 'REAUTH_REQUIRED' };

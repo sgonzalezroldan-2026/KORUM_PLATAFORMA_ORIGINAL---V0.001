@@ -5,6 +5,7 @@ import {
   purgeErasedNonDeclarableDonorData,
   purgeExpiredDonorData,
   purgeExpiredModel182Filings,
+  purgeExpiredPublicationRecords,
   purgeExpiredSessions,
   purgeExpiredWebhooks,
   purgeGateDeviceLabels,
@@ -28,7 +29,7 @@ import {
   purgeResolvedOpsAlerts,
   purgeUnverifiedSignups
 } from '@/core/privacy/retention-cleanup';
-import { purgeInvoiceRecipients, purgeSponsorBilling, purgeSponsorContacts } from '@/core/privacy/retention-sponsors';
+import { purgeInvoiceRecipients, purgeSponsorBilling, purgeSponsorContacts, retireExpiredSponsorLogos } from '@/core/privacy/retention-sponsors';
 import { unlinkExpiredActors, unlinkExpiredAuditRows, unlinkExpiredContributions, unlinkExpiredHandovers, unlinkExpiredPollCreators, unlinkOldSecurityTraces } from '@/core/privacy/retention-unlink';
 import { purgeStaleDirectUploads } from '@/services/storage/direct-upload.service';
 import type { JobHandler } from '../job-types';
@@ -65,6 +66,7 @@ export const dataRetentionPurgeHandler: JobHandler = async ({ db, now, batchSize
   await step('donorData', () => purgeExpiredDonorData(db, now, batchSize));
   await step('erasedDonorData', () => purgeErasedNonDeclarableDonorData(db, batchSize));
   await step('model182Filings', () => purgeExpiredModel182Filings(db, now, batchSize));
+  await step('publicationRecords', () => purgeExpiredPublicationRecords(db, now, batchSize));
   await step('ideaSignatures', () => anonymizeOldIdeaSignatures(db, now, batchSize));
   await step('ideaChats', () => purgeOldIdeaChats(db, now, batchSize));
   await step('ideaDescriptions', () => emptyOldIdeaDescriptions(db, now, batchSize));
@@ -81,6 +83,7 @@ export const dataRetentionPurgeHandler: JobHandler = async ({ db, now, batchSize
   // Sprint 5.16c (tabla de plazos §3.8, `L-039`): contacto y datos de facturación de los comercios cobrados.
   await step('sponsorContacts', () => purgeSponsorContacts(db, now, batchSize));
   await step('sponsorBilling', () => purgeSponsorBilling(db, now, batchSize));
+  await step('sponsorLogos', () => retireExpiredSponsorLogos(db, now, batchSize));
   await step('invoiceRecipients', () => purgeInvoiceRecipients(db, now, batchSize));
   await step('unactivatedInvitees', () => purgeUnactivatedInvitees(db, now, batchSize));
   await step('unverifiedSignups', () => purgeUnverifiedSignups(db, now, batchSize));

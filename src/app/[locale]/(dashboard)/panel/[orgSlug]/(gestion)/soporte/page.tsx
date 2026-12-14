@@ -31,6 +31,8 @@ export default async function SupportPage({ params, searchParams }: { params: Pr
     getTranslations({ locale, namespace: 'panel.support' }),
     getFormatter({ locale })
   ]);
+  // La hora con la que se decide si el plazo de una retirada ya venció.
+  const now = new Date().toISOString();
   const canAct = !actor.isSuperadmin && actor.memberships.some((membership) => membership.organizationId === organization.id && (membership.role === 'DIRECTOR' || membership.role === 'COSIGNER'));
 
   return (
@@ -55,7 +57,7 @@ export default async function SupportPage({ params, searchParams }: { params: Pr
               {view.families.waitingCount > view.families.waiting.length ? <p className="text-sm font-semibold text-ink-soft">{t('families.waitingMore', { shown: view.families.waiting.length })}</p> : null}
               <ul className="flex flex-col gap-3" data-testid="support-waiting">
                 {view.families.waiting.map((ticket) => (
-                  <SupportTicketCard key={ticket.ticketCode} orgSlug={organization.slug} ticket={ticket} canAct={canAct} />
+                  <SupportTicketCard key={ticket.ticketCode} orgSlug={organization.slug} ticket={ticket} canAct={canAct} now={now} />
                 ))}
               </ul>
             </>
@@ -65,7 +67,7 @@ export default async function SupportPage({ params, searchParams }: { params: Pr
               <summary className="min-h-11 cursor-pointer py-2 font-extrabold text-varsity-navy">{t('families.resolved', { count: view.families.resolved.length })}</summary>
               <ul className="mt-3 flex flex-col gap-3">
                 {view.families.resolved.map((ticket) => (
-                  <SupportTicketCard key={ticket.ticketCode} orgSlug={organization.slug} ticket={ticket} canAct={false} />
+                  <SupportTicketCard key={ticket.ticketCode} orgSlug={organization.slug} ticket={ticket} canAct={false} now={now} />
                 ))}
               </ul>
             </details>
@@ -102,12 +104,12 @@ export default async function SupportPage({ params, searchParams }: { params: Pr
                     <span className="rounded-full border-2 border-stone-300 px-3 py-0.5 text-sm font-bold">{t(`status.${ticket.status}`)}</span>
                   </p>
                   <p className="text-sm text-ink-soft">{t('line', { topic: t(`korum.topics.${ticket.topic === 'RECTIFICATION' ? 'OTHER' : ticket.topic}`), date: format.dateTime(new Date(ticket.createdAt), { dateStyle: 'medium', timeZone: 'Europe/Madrid' }) })}</p>
-                  {ticket.replyMessage ? (
-                    <p className="mt-1 whitespace-pre-line wrap-break-word rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-emerald-950">
+                  {ticket.messages.map((message) => (
+                    <p key={message.id} className="mt-1 whitespace-pre-line wrap-break-word rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-emerald-950">
                       <span className="font-extrabold">{`${t('korum.replyFrom')} `}</span>
-                      {ticket.replyMessage}
+                      {message.body}
                     </p>
-                  ) : null}
+                  ))}
                 </li>
               ))}
             </ul>

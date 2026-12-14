@@ -74,3 +74,23 @@ export async function purgeInvoiceRecipients(db: Db, now: Date, limit: number): 
     })
   ).count;
 }
+
+/**
+ * El logotipo de un comercio cuyo distintivo acabó (Sprint 5.24a, `L-102`): deja de estar publicado y la limpieza diaria lo borra del almacén. Una renovación
+ * comparte el fichero con el año anterior, así que solo se retira cuando ninguna fila que lo usa sigue vigente, pendiente o dentro del plazo para renovar.
+ */
+export async function retireExpiredSponsorLogos(db: Db, now: Date, limit: number): Promise<number> {
+  const cutoff = daysBefore(now, RETENTION.sponsorLogoDaysAfterBadge);
+  const files = await db.fileAsset.findMany({
+    where: { purpose: 'SPONSOR_LOGO', deletedAt: null, sponsorLogos: { some: {}, every: { expiresAt: { lt: cutoff }, status: { not: 'PENDING' } } } },
+    take: limit,
+    select: { id: true }
+  });
+  if (files.length === 0) return 0;
+  const ids = files.map((file) => file.id);
+  // Primero el fichero: si el segundo paso fallara, queda retirado igual y la referencia muerta no se sirve (`publicFileId`). Al revés, el fichero quedaría
+  // publicado sin ninguna fila que lo busque.
+  const { count } = await db.fileAsset.updateMany({ where: { id: { in: ids }, deletedAt: null }, data: { deletedAt: now } });
+  await db.sponsor.updateMany({ where: { logoFileId: { in: ids } }, data: { logoFileId: null } });
+  return count;
+}

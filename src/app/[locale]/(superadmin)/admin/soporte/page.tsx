@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { PledgeWithdrawalTool } from '@/components/admin/pledge-withdrawal-tool';
+import { SupportModeration } from '@/components/admin/support-moderation';
 import { SupportTicketCard } from '@/components/admin/support-ticket-card';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
@@ -18,8 +19,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: L
 
 /**
  * Bandeja de soporte de KORUM (Sprint 5.3, prototipo `sa-sub-tickets`): las consultas dirigidas a la plataforma (pagos, cuenta, rectificación y otras) y lo que las
- * entidades escriben a KORUM desde su panel, estas primero. Se contesta una vez por consulta y el estado solo avanza (`OPEN → IN_PROGRESS → RESOLVED`). Las consultas
- * dirigidas a un centro no son de KORUM y no salen aquí.
+ * entidades escriben a KORUM desde su panel, estas primero. El estado solo avanza (`OPEN → IN_PROGRESS → RESOLVED`; una familia puede reabrirla 14 días). De las
+ * consultas dirigidas a un centro solo salen las respuestas denunciadas y las peticiones de retirar una imagen sin resolver (Sprint 5.24a).
  */
 export default async function AdminSupportPage({ params }: { params: Promise<{ locale: Locale }> }) {
   const { locale } = await params;
@@ -69,6 +70,8 @@ export default async function AdminSupportPage({ params }: { params: Promise<{ l
           </ol>
         )}
       </section>
+
+      <SupportModeration view={view.moderation} />
 
       {/* Desistimiento de Mi Hucha pedido por email (Sprint 5.15, decisión 107). */}
       <section aria-labelledby="withdrawal-title" className="korum-trust-vault flex flex-col gap-3 p-5">

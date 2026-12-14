@@ -139,6 +139,11 @@ export async function OpsAlerts({ alerts, openTotal, locale }: { alerts: Console
               <Link href="/admin/deudas#abiertas" className="inline-flex min-h-11 w-fit items-center font-bold text-varsity-navy underline" data-testid="alert-debt-link">
                 {t('alerts.debt.open')}
               </Link>
+            ) : alert.type === 'IMAGE_REMOVAL_OVERDUE' ? (
+              // Se cierra sola al resolver la petición (Sprint 5.24a, `L-008`): desde Soporte KORUM retira la imagen y la da por atendida.
+              <Link href="/admin/soporte#removals-title" className="inline-flex min-h-11 w-fit items-center font-bold text-varsity-navy underline" data-testid="alert-image-removal-link">
+                {t('alerts.imageRemoval.open')}
+              </Link>
             ) : alert.type === 'ENTITY_DEBT_PAYMENT_CHARGEBACK' ? (
               // El banco devolvió un pago de deuda: la deuda ya ha vuelto sola. Si con ese pago se levantó una suspensión, decide el Super-Admin si vuelve; después la cierra.
               <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">

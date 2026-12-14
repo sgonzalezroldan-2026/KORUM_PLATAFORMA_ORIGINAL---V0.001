@@ -438,6 +438,21 @@ enum SupportTopic {
   OTHER
   /// La entidad pide a KORUM un acuerdo sobre lo que debe (fraccionar, rebajar o ampliar el plazo), desde su panel (Sprint 5.20c2, decisión 195).
   DEBT_AGREEMENT
+  /// Una familia pide retirar una imagen en la que aparece su hijo o su hija (Sprint 5.24a, `L-008`): la contesta el centro y tiene 72 horas.
+  IMAGE_REMOVAL
+}
+
+enum SupportMessageAuthor {
+  SENDER
+  ANSWERER
+}
+
+/// Por qué una familia denuncia una respuesta del centro (`L-121`): lista cerrada, sin texto libre.
+enum SupportReportReason {
+  OFFENSIVE
+  PERSONAL_DATA
+  SUSPICIOUS_LINK
+  OTHER
 }
 
 enum InvoiceVerifactuStatus {
@@ -686,6 +701,9 @@ enum OpsAlertType {
   VERIFACTU_RECORD_WITH_ERRORS
   /// La cadena de huellas de la auditoría no cuadra (Sprint 5.11a): una fila sellada cambió o falta (crítica; solo la cierra una persona), o una conciliación no llegó a sellarlo todo (aviso; se cierra sola).
   AUDIT_CHAIN_BROKEN
+  /// Una petición de retirar una imagen en la que aparece un menor lleva más de 72 horas sin resolver (Sprint 5.24a, `L-008`): KORUM la retira desde la ficha de la
+  /// entidad. Se cierra sola al resolverse la consulta.
+  IMAGE_REMOVAL_OVERDUE
 }
 
 enum OpsAlertSeverity {
@@ -2807,24 +2825,45 @@ model SupportTicket {
   subject           String
   message           String
   status            SupportTicketStatus       @default(OPEN)
-  replyMessage      String?
   /// La escribe la propia entidad desde su panel (buzón prioritario hacia KORUM, Sprint 4.4c): no es de la entidad aunque guarde su `organizationId`.
   /// Las de las familias (`false`) con `target = ORGANIZATION` son las que la entidad contesta.
   fromOrganization  Boolean                   @default(false)
-  /// Cuándo contestó el centro (una sola respuesta por consulta: otra se pide con una consulta nueva) y cuándo se cerró; el plazo de conservación
-  /// (CUMPLIMIENTO §6) cuenta desde el cierre, no desde el último cambio de la fila. `RESOLVED` ⇔ `resolvedAt` con valor (`CHECK` en la migración).
-  repliedAt         DateTime?
+  /// Cuándo se cerró la última vez; el plazo de conservación (CUMPLIMIENTO §6) cuenta desde ese cierre, no desde el último cambio de la fila. Al reabrirla (hasta 14
+  /// días después, Sprint 5.24a) se vacía. `RESOLVED` ⇔ `resolvedAt` con valor (`CHECK` en la migración). Las respuestas viven en `SupportMessage`.
   resolvedAt        DateTime?
+  /// Cuándo la reabrió la familia por última vez (Sprint 5.24a): las 72 horas de una petición de retirar una imagen cuentan desde ahí.
+  reopenedAt        DateTime?
   createdAt         DateTime                  @default(now())
   updatedAt         DateTime                  @updatedAt
   organization      Organization?             @relation(fields: [organizationId], references: [id], onDelete: SetNull)
   sender            User?                     @relation("SupportTicketSender", fields: [senderUserId], references: [id], onDelete: SetNull)
   attachments       SupportTicketAttachment[]
   chargebackReviews ChargebackCaseReview[]
+  messages          SupportMessage[]
 
   @@index([senderEmail, createdAt])
   @@index([senderUserId, createdAt])
   @@index([organizationId, target, fromOrganization, status])
+}
+
+/// Mensaje de la conversación de una consulta (Sprint 5.24a, SESIÓN D1): la consulta original está en `SupportTicket.message` y aquí van las respuestas de quien
+/// contesta (`ANSWERER`: el centro o KORUM, según `target`) y lo que la familia escribe después (`SENDER`), hasta 5 por lado. Quién contestó queda en la auditoría,
+/// no aquí. Una respuesta del centro se puede denunciar y KORUM la puede ocultar (`L-121`). Se vacían con la consulta (supresión, purga y cierre de la entidad).
+model SupportMessage {
+  id               Int                  @id @default(autoincrement())
+  ticketId         Int
+  author           SupportMessageAuthor
+  body             String
+  createdAt        DateTime             @default(now())
+  reportedAt       DateTime?
+  reportReason     SupportReportReason?
+  /// Cuándo KORUM decidió sobre la denuncia (ocultar o mantener). Sin valor con `reportedAt`, la denuncia espera.
+  reportResolvedAt DateTime?
+  hiddenAt         DateTime?
+  ticket           SupportTicket        @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId, id])
+  @@index([reportedAt, reportResolvedAt])
 }
 
 /// Adjunto de un mensaje del buzón prioritario de la entidad a KORUM (Sprint 5.20c3d, decisión 226): PDF o imagen, hasta 3 por mensaje. No cambia ni se borra; al
@@ -2860,6 +2899,8 @@ model FileAsset {
   /// Fecha hasta la que hay que conservarlo por ley (facturas, KYB). El borrado lo hace DATA_RETENTION_PURGE.
   retainUntil    DateTime?
   deletedAt      DateTime?
+  /// Sprint 5.24a (`L-102`): cuándo se confirmó que un fichero público retirado ya no está en el almacén. Vacío con `deletedAt`: la limpieza diaria lo reintenta.
+  storageRemovedAt DateTime?
   createdAt      DateTime       @default(now())
 
   organization             Organization?            @relation("OrgFiles", fields: [organizationId], references: [id], onDelete: Restrict)

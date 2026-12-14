@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ShareModal, type ShareTarget } from '@/components/portal/share-modal';
 import { Link } from '@/i18n/navigation';
 import { BeforeAfter } from './before-after';
+import { ImageRemovalLink } from '@/components/portal/image-removal-link';
 
 export interface AchievementCardData {
   id: number;
@@ -29,7 +30,7 @@ export interface AchievementCardData {
  * Logros conseguidos (`function renderFamilyAchievements` del prototipo, QA-F09): para cada mejora terminada, el comparador Antes / Después, el
  * agradecimiento del centro y «Compartir logro» (WhatsApp, email, copiar). El importe es el total que sumó la comunidad, nunca el de una persona.
  */
-export function AchievementGrid({ items, entityName }: { items: AchievementCardData[]; entityName: string }) {
+export function AchievementGrid({ items, entityName, orgSlug }: { items: AchievementCardData[]; entityName: string; orgSlug: string }) {
   const t = useTranslations('portal.achievements');
   const [target, setTarget] = useState<ShareTarget | null>(null);
 
@@ -68,6 +69,7 @@ export function AchievementGrid({ items, entityName }: { items: AchievementCardD
                 </p>
               ) : null}
               {item.photosExpected || item.beforeSrc || item.afterSrc ? <BeforeAfter title={item.title} beforeSrc={item.beforeSrc} afterSrc={item.afterSrc} /> : null}
+              {item.beforeSrc || item.afterSrc ? <ImageRemovalLink orgSlug={orgSlug} about={item.title} /> : null}
               <Link href={item.href} className="mt-auto inline-flex min-h-11 items-center font-bold text-varsity-navy underline underline-offset-4">
                 {t('viewInitiative')}
               </Link>

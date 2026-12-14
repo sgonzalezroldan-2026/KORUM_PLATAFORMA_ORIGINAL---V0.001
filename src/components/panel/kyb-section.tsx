@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { submitKybAction } from '@/app/[locale]/(dashboard)/panel/[orgSlug]/(gestion)/ajustes/actions';
 import { FormAlert } from '@/components/auth/auth-ui';
+import { isForProfitSchool } from '@/core/onboarding/for-profit-school';
 import { canEditKyb } from '@/core/panel/entity-settings-rules';
 import type { EntitySettingsData } from '@/services/panel/entity-settings-data';
 import { useApprovalsNotice } from './approvals-notice';
@@ -33,6 +34,7 @@ export function KybSection({ orgSlug, kyb, canEdit, maxBytes, legalFormLabel }: 
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const editable = canEdit && canEditKyb(kyb.status);
+  const forProfit = isForProfitSchool(kyb.legalForm);
   const date = kyb.submittedAt ? format.dateTime(new Date(kyb.submittedAt), { dateStyle: 'long', timeZone: 'Europe/Madrid' }) : '';
   const missing = [...kyb.readiness.missing.map((kind) => t(`documents.kinds.${kind}.title`)), ...(kyb.readiness.missingTaxId ? [t('submit.missingCif')] : []), ...(kyb.readiness.missingFiscalAddress ? [t('submit.missingFiscalAddress')] : [])];
 
@@ -57,7 +59,7 @@ export function KybSection({ orgSlug, kyb, canEdit, maxBytes, legalFormLabel }: 
       <div className={`flex flex-col gap-1 rounded-2xl border-2 p-4 ${STATUS_TONE[kyb.status]}`} data-testid="kyb-status">
         <p className="font-corp font-extrabold">
           <span aria-hidden="true">{`${STATUS_ICON[kyb.status]} `}</span>
-          {t(`status.${kyb.status}`, { date })}
+          {forProfit && (kyb.status === 'PENDING' || kyb.status === 'VERIFIED') ? t(`statusSchool.${kyb.status}`) : t(`status.${kyb.status}`, { date })}
         </p>
         {kyb.status === 'SUBMITTED' || kyb.status === 'VERIFIED' ? <p className="text-sm">{t(`locked.${kyb.status}`)}</p> : null}
       </div>

@@ -89,7 +89,7 @@ describe('bandeja de soporte del centro', () => {
     expect(await db.auditLog.count({ where: { organizationId: organization.id, action: 'tenant.access_denied' } })).toBeGreaterThanOrEqual(2);
   });
 
-  it('contestar guarda la respuesta una sola vez, pasa la consulta a «en curso», avisa a la familia sin copiar el texto y no deja el texto en la auditoría', async () => {
+  it('contestar guarda la respuesta en la conversación, pasa la consulta a «en curso», avisa a la familia sin copiar el texto y no deja el texto en la auditoría', async () => {
     const { organization, director, cosigner, directorUser } = await team();
     const family = await createUser(db, { locale: 'ca' });
     const row = await ticket(organization.id, { senderEmail: family.email });
@@ -97,24 +97,25 @@ describe('bandeja de soporte del centro', () => {
 
     const answered = await answerFamilyTicket({ db }, director, organization.id, { ticketCode: row.ticketCode, reply: 'Los toldos se instalan en las vacaciones de Navidad.' }, now);
     expect(answered).toMatchObject({ status: 'OK', ticketCode: row.ticketCode, resolved: false });
-    const stored = await db.supportTicket.findUniqueOrThrow({ where: { id: row.id } });
-    expect(stored).toMatchObject({ status: 'IN_PROGRESS', replyMessage: 'Los toldos se instalan en las vacaciones de Navidad.', repliedAt: now, resolvedAt: null, senderEmail: family.email });
-    const mail = await db.outboxMessage.findUniqueOrThrow({ where: { idempotencyKey: `support.replied:${row.ticketCode}` } });
+    const stored = await db.supportTicket.findUniqueOrThrow({ where: { id: row.id }, include: { messages: true } });
+    expect(stored).toMatchObject({ status: 'IN_PROGRESS', resolvedAt: null, senderEmail: family.email, messages: [{ author: 'ANSWERER', body: 'Los toldos se instalan en las vacaciones de Navidad.', createdAt: now }] });
+    const mail = await db.outboxMessage.findUniqueOrThrow({ where: { idempotencyKey: `support.replied:${row.ticketCode}:${stored.messages[0]!.id}` } });
     expect(mail).toMatchObject({ templateKey: 'support.replied', toAddress: family.email, userId: family.id, organizationId: organization.id, locale: 'ca' });
     expect(JSON.stringify(mail.payloadJson)).not.toContain('toldos se instalan');
     const audit = await db.auditLog.findFirstOrThrow({ where: { action: 'support.ticket_answered', targetId: String(row.id) } });
     expect(audit).toMatchObject({ organizationId: organization.id, actorUserId: directorUser.id });
     expect(JSON.stringify(audit.metadataJson)).not.toMatch(/toldos|@/);
 
-    // Una segunda respuesta, aunque venga de la otra persona firmante, no se acepta; el estado se puede resolver.
-    expect(await answerFamilyTicket({ db }, cosigner, organization.id, { ticketCode: row.ticketCode, reply: 'Una respuesta distinta.' })).toEqual({ status: 'REJECTED', reason: 'ALREADY_REPLIED' });
+    // La conversación sigue (5 respuestas como mucho), también desde la otra persona firmante, y cada una avisa una vez.
+    for (let index = 2; index <= 5; index += 1) expect(await answerFamilyTicket({ db }, cosigner, organization.id, { ticketCode: row.ticketCode, reply: `Respuesta número ${index}.` })).toMatchObject({ status: 'OK' });
+    expect(await answerFamilyTicket({ db }, director, organization.id, { ticketCode: row.ticketCode, reply: 'Una sexta respuesta.' })).toEqual({ status: 'REJECTED', reason: 'REPLY_LIMIT' });
     expect(await answerFamilyTicket({ db }, cosigner, organization.id, { ticketCode: row.ticketCode, status: 'IN_PROGRESS' })).toEqual({ status: 'REJECTED', reason: 'NOTHING_TO_CHANGE' });
     const later = new Date(now.getTime() + 3_600_000);
     expect(await answerFamilyTicket({ db }, cosigner, organization.id, { ticketCode: row.ticketCode, status: 'RESOLVED' }, later)).toMatchObject({ status: 'OK', resolved: true, outboxId: null });
-    expect(await db.supportTicket.findUniqueOrThrow({ where: { id: row.id } })).toMatchObject({ status: 'RESOLVED', resolvedAt: later, replyMessage: 'Los toldos se instalan en las vacaciones de Navidad.' });
+    expect(await db.supportTicket.findUniqueOrThrow({ where: { id: row.id } })).toMatchObject({ status: 'RESOLVED', resolvedAt: later });
     // Resuelta: ya no se toca, ni para contestar ni para cambiar el estado.
     expect(await answerFamilyTicket({ db }, director, organization.id, { ticketCode: row.ticketCode, status: 'IN_PROGRESS' })).toEqual({ status: 'REJECTED', reason: 'ALREADY_RESOLVED' });
-    expect(await db.outboxMessage.count({ where: { templateKey: 'support.replied', organizationId: organization.id } })).toBe(1);
+    expect(await db.outboxMessage.count({ where: { templateKey: 'support.replied', organizationId: organization.id } })).toBe(5);
     const view = await loadSupportInbox(db, director, organization.id);
     expect(view.families.waiting).toEqual([]);
     expect(view.families.resolved.map((item) => item.ticketCode)).toEqual([row.ticketCode]);
@@ -125,15 +126,15 @@ describe('bandeja de soporte del centro', () => {
     const family = await createUser(db);
     const plain = await ticket(organization.id, { senderEmail: family.email });
     expect(await answerFamilyTicket({ db }, director, organization.id, { ticketCode: plain.ticketCode, status: 'RESOLVED' })).toMatchObject({ status: 'OK', resolved: true, outboxId: null });
-    expect(await db.supportTicket.findUniqueOrThrow({ where: { id: plain.id } })).toMatchObject({ status: 'RESOLVED', replyMessage: null, repliedAt: null });
+    expect(await db.supportTicket.findUniqueOrThrow({ where: { id: plain.id }, include: { messages: true } })).toMatchObject({ status: 'RESOLVED', messages: [] });
 
     const both = await ticket(organization.id, { senderEmail: family.email });
     expect(await answerFamilyTicket({ db }, director, organization.id, { ticketCode: both.ticketCode, reply: 'Hecho, gracias por avisar.', status: 'RESOLVED' })).toMatchObject({ status: 'OK', resolved: true });
-    expect(await db.outboxMessage.count({ where: { idempotencyKey: `support.replied:${both.ticketCode}` } })).toBe(1);
+    expect(await db.outboxMessage.count({ where: { idempotencyKey: { startsWith: `support.replied:${both.ticketCode}:` } } })).toBe(1);
 
     const orphan = await ticket(organization.id, { senderEmail: null });
     expect(await answerFamilyTicket({ db }, director, organization.id, { ticketCode: orphan.ticketCode, reply: 'Hecho, gracias por avisar.' })).toMatchObject({ status: 'OK', outboxId: null });
-    expect(await db.outboxMessage.count({ where: { idempotencyKey: `support.replied:${orphan.ticketCode}` } })).toBe(0);
+    expect(await db.outboxMessage.count({ where: { idempotencyKey: { startsWith: `support.replied:${orphan.ticketCode}:` } } })).toBe(0);
   });
 
   it('una consulta ya vaciada (cuenta suprimida o plazo de conservación) no se contesta, y «Mis consultas» no enseña lo que se escribió en nombre de la entidad', async () => {
@@ -142,7 +143,7 @@ describe('bandeja de soporte del centro', () => {
     const purged = await ticket(organization.id, { senderEmail: null, message: '', subject: '' });
     expect(await answerFamilyTicket({ db }, director, organization.id, { ticketCode: purged.ticketCode, reply: 'Una respuesta que nadie leerá.' })).toEqual({ status: 'REJECTED', reason: 'PURGED' });
     expect(await answerFamilyTicket({ db }, director, organization.id, { ticketCode: purged.ticketCode, status: 'RESOLVED' })).toEqual({ status: 'REJECTED', reason: 'PURGED' });
-    expect(await db.supportTicket.findUniqueOrThrow({ where: { id: purged.id } })).toMatchObject({ status: 'OPEN', replyMessage: null });
+    expect(await db.supportTicket.findUniqueOrThrow({ where: { id: purged.id }, include: { _count: { select: { messages: true } } } })).toMatchObject({ status: 'OPEN', _count: { messages: 0 } });
 
     const own = await ticket(organization.id, { senderEmail: person.email, target: 'SUPERADMIN', fromOrganization: true, subject: 'Pregunta de la entidad' });
     const mine = await ticket(null, { senderEmail: person.email, target: 'SUPERADMIN', topic: 'PAYMENT', subject: 'Mi pregunta personal' });
@@ -159,7 +160,7 @@ describe('bandeja de soporte del centro', () => {
     const own = await ticket(organization.id, { target: 'SUPERADMIN', fromOrganization: true });
     for (const row of [foreign, toKorum, own]) {
       expect(await answerFamilyTicket({ db }, director, organization.id, { ticketCode: row.ticketCode, reply: 'Intento de contestar lo que no es mío.' })).toEqual({ status: 'REJECTED', reason: 'NOT_FOUND' });
-      expect(await db.supportTicket.findUniqueOrThrow({ where: { id: row.id } })).toMatchObject({ status: 'OPEN', replyMessage: null });
+      expect(await db.supportTicket.findUniqueOrThrow({ where: { id: row.id }, include: { _count: { select: { messages: true } } } })).toMatchObject({ status: 'OPEN', _count: { messages: 0 } });
     }
     expect(await db.auditLog.count({ where: { organizationId: organization.id, action: 'tenant.access_denied', targetType: 'SupportTicket' } })).toBe(3);
     // El mismo código inexistente responde igual.
@@ -178,10 +179,10 @@ describe('bandeja de soporte del centro', () => {
     await expect(answerFamilyTicket({ db }, { kind: 'user', userId: admin.id, isSuperadmin: true, memberships: [], secondFactor: true }, organization.id, payload)).rejects.toBeInstanceOf(TenantAccessError);
     expect(await answerFamilyTicket({ db }, director, organization.id, { ...payload, organizationId: other.organization.id })).toEqual({ status: 'REJECTED', reason: 'INVALID_INPUT' });
     expect(await answerFamilyTicket({ db }, director, organization.id, { ticketCode: row.ticketCode })).toEqual({ status: 'REJECTED', reason: 'INVALID_INPUT' });
-    expect(await db.supportTicket.findUniqueOrThrow({ where: { id: row.id } })).toMatchObject({ status: 'OPEN', replyMessage: null });
+    expect(await db.supportTicket.findUniqueOrThrow({ where: { id: row.id }, include: { _count: { select: { messages: true } } } })).toMatchObject({ status: 'OPEN', _count: { messages: 0 } });
   });
 
-  it('dos personas firmantes contestando a la vez: una respuesta y un solo aviso', async () => {
+  it('dos personas firmantes contestando a la vez no se pisan: cada respuesta guardada avisa una sola vez', async () => {
     const { organization, director, cosigner } = await team();
     const family = await createUser(db);
     const row = await ticket(organization.id, { senderEmail: family.email });
@@ -189,10 +190,12 @@ describe('bandeja de soporte del centro', () => {
       answerFamilyTicket({ db }, director, organization.id, { ticketCode: row.ticketCode, reply: 'Respuesta de la dirección.' }),
       answerFamilyTicket({ db }, cosigner, organization.id, { ticketCode: row.ticketCode, reply: 'Respuesta de la cofirma.' })
     ]);
-    expect(results.filter((result) => result.status === 'OK')).toHaveLength(1);
-    expect(results.filter((result) => result.status === 'REJECTED').map((result) => (result as { reason: string }).reason)[0]).toMatch(/ALREADY_REPLIED|CONFLICT/);
-    expect(await db.outboxMessage.count({ where: { idempotencyKey: `support.replied:${row.ticketCode}` } })).toBe(1);
-    expect((await db.supportTicket.findUniqueOrThrow({ where: { id: row.id } })).replyMessage).toMatch(/Respuesta de la (dirección|cofirma)\./);
+    // La que llega tarde se rechaza (vio otro estado) o, si leyó ya lo nuevo, añade la suya a la conversación.
+    const accepted = results.filter((result) => result.status === 'OK').length;
+    expect(accepted).toBeGreaterThanOrEqual(1);
+    for (const result of results) if (result.status === 'REJECTED') expect(result.reason).toBe('CONFLICT');
+    expect(await db.supportMessage.count({ where: { ticketId: row.id } })).toBe(accepted);
+    expect(await db.outboxMessage.count({ where: { idempotencyKey: { startsWith: `support.replied:${row.ticketCode}:` } } })).toBe(accepted);
   });
 
   it('la entidad escribe a KORUM: consulta prioritaria con su código, acuse al correo de quien firma, fuera de la bandeja de las familias y con un tope por entidad', async () => {
@@ -239,13 +242,15 @@ describe('bandeja de soporte del centro', () => {
     const { organization } = await team();
     const now = new Date('2026-11-12T10:00:00.000Z');
     const DAY = 86_400_000;
-    const closedLongAgo = await ticket(organization.id, { senderEmail: 'vieja@pruebas.example', replyMessage: 'Hecho', status: 'RESOLVED', resolvedAt: new Date(now.getTime() - 800 * DAY) });
-    const closedRecently = await ticket(organization.id, { senderEmail: 'reciente@pruebas.example', replyMessage: 'Hecho', status: 'RESOLVED', resolvedAt: new Date(now.getTime() - 30 * DAY) });
+    const closedLongAgo = await ticket(organization.id, { senderEmail: 'vieja@pruebas.example', messages: { create: { author: 'ANSWERER', body: 'Hecho' } }, status: 'RESOLVED', resolvedAt: new Date(now.getTime() - 800 * DAY) });
+    const closedRecently = await ticket(organization.id, { senderEmail: 'reciente@pruebas.example', messages: { create: { author: 'ANSWERER', body: 'Hecho' } }, status: 'RESOLVED', resolvedAt: new Date(now.getTime() - 30 * DAY) });
     // Una fila antigua retocada ayer sigue contando desde su cierre.
     await db.supportTicket.update({ where: { id: closedLongAgo.id }, data: { updatedAt: new Date(now.getTime() - DAY) } });
     await purgeResolvedSupportTickets(db, now, 500);
-    expect(await db.supportTicket.findUniqueOrThrow({ where: { id: closedLongAgo.id } })).toMatchObject({ senderEmail: null, message: '', replyMessage: null, status: 'RESOLVED' });
-    expect(await db.supportTicket.findUniqueOrThrow({ where: { id: closedRecently.id } })).toMatchObject({ senderEmail: 'reciente@pruebas.example', replyMessage: 'Hecho' });
+    expect(await db.supportTicket.findUniqueOrThrow({ where: { id: closedLongAgo.id } })).toMatchObject({ senderEmail: null, message: '', status: 'RESOLVED' });
+    expect(await db.supportMessage.count({ where: { ticketId: closedLongAgo.id } })).toBe(0);
+    expect(await db.supportTicket.findUniqueOrThrow({ where: { id: closedRecently.id } })).toMatchObject({ senderEmail: 'reciente@pruebas.example' });
+    expect(await db.supportMessage.count({ where: { ticketId: closedRecently.id } })).toBe(1);
   });
 });
 

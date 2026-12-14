@@ -70,6 +70,29 @@ export async function purgeExpiredModel182Filings(db: Db, now: Date, limit: numb
   return (await db.model182Filing.deleteMany({ where: { id: { in: rows.map((row) => row.id) } } })).count;
 }
 
+/**
+ * Las condiciones económicas aceptadas al publicar y los textos anteriores de una campaña (tabla de plazos §3.1; N145, Sprint 5.24a): 6 años desde el cierre del
+ * ejercicio en que se aceptaron o se sustituyeron. La iniciativa se conserva (la clave es `ON DELETE RESTRICT`, y aquí solo se borran las filas hijas); la base
+ * solo deja borrarlas entonces.
+ */
+export async function purgeExpiredPublicationRecords(db: Db, now: Date, limit: number): Promise<number> {
+  const cutoff = publicationCutoff(now);
+  const [acceptances, texts] = await Promise.all([
+    db.tariffAcceptance.findMany({ where: { acceptedAt: { lt: cutoff } }, take: limit, select: { id: true } }),
+    db.initiativeTextVersion.findMany({ where: { replacedAt: { lt: cutoff } }, take: limit, select: { id: true } })
+  ]);
+  let count = 0;
+  if (acceptances.length > 0) count += (await db.tariffAcceptance.deleteMany({ where: { id: { in: acceptances.map((row) => row.id) } } })).count;
+  if (texts.length > 0) count += (await db.initiativeTextVersion.deleteMany({ where: { id: { in: texts.map((row) => row.id) } } })).count;
+  return count;
+}
+
+/**
+ * Lo aceptado al publicar y los textos anteriores vencen con el ejercicio en la hora de España, pero la base de datos mide el plazo en UTC y no deja borrar antes:
+ * entre las 23:00 y las 00:00 UTC del 31 de diciembre vale su corte, el más prudente de los dos, y la tarea no falla.
+ */
+export const publicationCutoff = (now: Date): Date => new Date(Math.min(fiscalCutoff(now, RETENTION.fiscalYears).getTime(), Date.UTC(now.getUTCFullYear() - RETENTION.fiscalYears, 0, 1)));
+
 /** Firmas de ideas cerradas hace más de un año: dejan de apuntar a una persona, un dispositivo o una red. El recuento de votos no cambia. */
 export async function anonymizeOldIdeaSignatures(db: Db, now: Date, limit: number): Promise<number> {
   const cutoff = daysBefore(now, RETENTION.ideaSignatureDaysAfterIdea);
@@ -109,15 +132,17 @@ export async function purgeOldIdeaChats(db: Db, now: Date, limit: number): Promi
 }
 
 /**
- * Consultas de soporte resueltas hace más de dos años (desde `resolvedAt`, el cierre; Sprint 4.4c), o abiertas hace más de dos años sin resolverse nunca: dejan de tener email, texto y adjuntos. Queda la
- * fila (código, tema y fechas) para las estadísticas.
+ * Consultas de soporte resueltas hace más de dos años (desde `resolvedAt`, el cierre; Sprint 4.4c), o abiertas hace más de dos años sin resolverse nunca y sin ningún mensaje desde entonces: dejan de tener email, texto, conversación y
+ * adjuntos. Queda la fila (código, tema y fechas) para las estadísticas. Reabrir una consulta vacía `resolvedAt`, así que el plazo cuenta desde la última vez que
+ * se resolvió (Sprint 5.24a).
  */
 export async function purgeResolvedSupportTickets(db: Db, now: Date, limit: number): Promise<number> {
+  const cutoff = daysBefore(now, RETENTION.supportTicketDaysAfterResolved);
   const rows = await db.supportTicket.findMany({
     where: {
       AND: [
-        { OR: [{ status: 'RESOLVED', resolvedAt: { lt: daysBefore(now, RETENTION.supportTicketDaysAfterResolved) } }, { status: { not: 'RESOLVED' }, createdAt: { lt: daysBefore(now, RETENTION.supportTicketDaysAfterResolved) } }] },
-        { OR: [{ senderEmail: { not: null } }, { NOT: { message: '' } }, { replyMessage: { not: null } }, { attachments: { some: { file: { retainUntil: null, deletedAt: null } } } }] }
+        { OR: [{ status: 'RESOLVED', resolvedAt: { lt: cutoff } }, { status: { not: 'RESOLVED' }, createdAt: { lt: cutoff }, messages: { none: { createdAt: { gte: cutoff } } } }] },
+        { OR: [{ senderEmail: { not: null } }, { NOT: { message: '' } }, { messages: { some: {} } }, { attachments: { some: { file: { retainUntil: null, deletedAt: null } } } }] }
       ]
     },
     take: limit,
@@ -127,7 +152,8 @@ export async function purgeResolvedSupportTickets(db: Db, now: Date, limit: numb
   // Sus adjuntos (Sprint 5.20c3d) se marcan antes para que la purga de ficheros los borre en su siguiente pasada: si algo falla entre los dos pasos, el mensaje
   // sigue con texto y vuelve a entrar.
   await db.fileAsset.updateMany({ where: { supportAttachment: { ticketId: { in: rows.map((row) => row.id) } }, retainUntil: null, deletedAt: null }, data: { retainUntil: now } });
-  const { count } = await db.supportTicket.updateMany({ where: { id: { in: rows.map((row) => row.id) } }, data: { senderEmail: null, message: '', subject: '', replyMessage: null } });
+  await db.supportMessage.deleteMany({ where: { ticketId: { in: rows.map((row) => row.id) } } });
+  const { count } = await db.supportTicket.updateMany({ where: { id: { in: rows.map((row) => row.id) } }, data: { senderEmail: null, message: '', subject: '' } });
   return count;
 }
 

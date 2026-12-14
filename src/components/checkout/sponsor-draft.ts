@@ -52,7 +52,7 @@ export function suggestedTier(offer: SponsorOffer): number {
 }
 
 export function initialSponsorDraft(offer: SponsorOffer): SponsorDraft {
-  return { tierCents: suggestedTier(offer), matchingPool: false, businessName: '', contactPerson: '', phone: '', email: '', address: '', website: '', billingName: '', billingAddress: '', sector: '', promo: '', promoCode: '', autoRenew: true, provinceCode: '' };
+  return { tierCents: suggestedTier(offer), matchingPool: false, businessName: '', contactPerson: '', phone: '', email: '', address: '', website: '', billingName: '', billingAddress: '', sector: '', promo: '', promoCode: '', autoRenew: false, provinceCode: '' };
 }
 
 const storageKey = (initiativeId: number) => `korum:sponsor:${initiativeId}`;
@@ -91,7 +91,7 @@ export function loadSponsorDraft(initiativeId: number, offer: SponsorOffer): Spo
     sector: text('sector', 80),
     promo: text('promo', 140),
     promoCode: text('promoCode', 30),
-    autoRenew: value.autoRenew !== false,
+    autoRenew: value.autoRenew === true,
     provinceCode: typeof value.provinceCode === 'string' && /^\d{2}$/.test(value.provinceCode) ? value.provinceCode : ''
   };
 }

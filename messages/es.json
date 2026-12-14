@@ -234,7 +234,9 @@
         "securityEvent": "Qué pasó",
         "reason": "Motivo",
         "failures": "Intentos fallidos",
-        "choice": "Elección"
+        "choice": "Elección",
+        "reportedAt": "Denunciada por ti el",
+        "reportReason": "Motivo de tu denuncia"
       },
       "types": {
         "DONATION": "Donación",
@@ -331,7 +333,14 @@
           "text": "Puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es). Te agradecemos que antes nos escribas a {privacyEmail}: casi siempre podremos resolverlo."
         }
       },
-      "refundChoice": "Que me devolvierais mi aportación"
+      "refundChoice": "Que me devolvierais mi aportación",
+      "hiddenReply": "Respuesta ocultada por KORUM",
+      "reportReasons": {
+        "OFFENSIVE": "Ofensiva o falta al respeto",
+        "PERSONAL_DATA": "Datos personales que no debería",
+        "SUSPICIOUS_LINK": "Enlace o petición sospechosa",
+        "OTHER": "Otro motivo"
+      }
     }
   },
   "email": {
@@ -876,10 +885,108 @@
         "subject": "{organization} ha contestado tu consulta {code}",
         "preheader": "Tienes una respuesta nueva.",
         "title": "Tienes una respuesta",
-        "body": "{organization} ha contestado tu consulta. Por privacidad no copiamos el mensaje aquí: léelo en tu cuenta.",
+        "body": "{organization} ha contestado tu consulta. Por privacidad no copiamos el mensaje aquí: léelo en tu cuenta, donde puedes seguir escribiendo.",
         "cta": "Ver la respuesta",
         "bodyPanel": "{organization} ha contestado lo que escribiste. Por privacidad no copiamos el mensaje aquí: léelo en el panel de tu entidad.",
         "ctaPanel": "Ver la respuesta"
+      },
+      "followUp": {
+        "cta": "Abrir Soporte",
+        "open": {
+          "subject": "Una familia ha vuelto a escribir sobre la consulta {code}",
+          "preheader": "Hay un mensaje nuevo en {organization}.",
+          "title": "La familia ha vuelto a escribir",
+          "body": "Una familia ha añadido un mensaje a una consulta que ya estaba abierta. Contestad desde Soporte: no copiamos el texto aquí."
+        },
+        "reopened": {
+          "subject": "Una familia ha reabierto la consulta {code}",
+          "preheader": "Hay una consulta reabierta en {organization}.",
+          "title": "La consulta vuelve a estar abierta",
+          "body": "Una familia ha reabierto una consulta que habíais dado por resuelta y ha vuelto a escribir. Contestad desde Soporte: no copiamos el texto aquí."
+        }
+      },
+      "imageRemoval": {
+        "subject": "Piden retirar una imagen ({code}): tenéis 72 horas",
+        "preheader": "Petición de retirada en {organization}.",
+        "title": "Piden retirar una imagen",
+        "body": "Alguien pide que se retire una imagen de vuestro portal. Tenéis hasta el {deadline} para retirarla; si no, KORUM la revisa.",
+        "how": "Abrid Soporte para leer la petición y retirad la imagen: el logotipo y la portada, en Ajustes; la imagen de una iniciativa, en el Estudio; las fotos de antes y después, en Logros; el logotipo de un comercio lo retira KORUM. Después marcad la consulta como resuelta.",
+        "deadline": "Plazo para retirarla"
+      },
+      "replyHidden": {
+        "subject": "KORUM ha ocultado vuestra respuesta a la consulta {code}",
+        "preheader": "Una familia la denunció y la hemos revisado.",
+        "title": "Hemos ocultado una respuesta",
+        "body": "Una familia denunció una respuesta vuestra y, tras revisarla, KORUM la ha ocultado: la familia ya no la ve.",
+        "contest": "Si no estáis de acuerdo, escribid a KORUM desde Soporte citando el código de la consulta.",
+        "reasonLabel": "Motivo",
+        "reasons": {
+          "OFFENSIVE": "Ofensiva o falta al respeto",
+          "PERSONAL_DATA": "Datos personales que no deberían estar",
+          "SUSPICIOUS_LINK": "Enlace o petición sospechosa",
+          "OTHER": "Otro motivo"
+        }
+      },
+      "reportDecided": {
+        "subject": "Tu denuncia sobre la consulta {code}",
+        "hidden": {
+          "preheader": "Hemos ocultado la respuesta.",
+          "title": "Hemos ocultado la respuesta",
+          "body": "Hemos revisado la respuesta de {organization} que denunciaste y la hemos ocultado."
+        },
+        "kept": {
+          "preheader": "La respuesta sigue visible.",
+          "title": "Hemos revisado tu denuncia",
+          "body": "Hemos revisado la respuesta de {organization} que denunciaste y de momento no la ocultamos."
+        },
+        "restored": {
+          "preheader": "La respuesta vuelve a verse.",
+          "title": "Hemos revisado de nuevo tu denuncia",
+          "body": "Hemos vuelto a revisar la respuesta de {organization} que denunciaste y la mostramos de nuevo."
+        }
+      },
+      "imageRequestClosed": {
+        "subject": "Tu petición de retirar una imagen ({code})",
+        "REMOVED": {
+          "preheader": "La imagen se ha retirado.",
+          "title": "Imagen retirada",
+          "body": "La imagen que pediste retirar de {organization} ya no está. Si aún la ves, espera una hora y vuelve a cargar la página."
+        },
+        "NOT_FOUND": {
+          "preheader": "No hemos encontrado la imagen.",
+          "title": "No hemos encontrado la imagen",
+          "body": "Hemos revisado tu petición sobre {organization} y no hemos encontrado la imagen que describes. Si sigue publicada, escríbenos otra vez indicando la página."
+        },
+        "DECLARED": {
+          "preheader": "La entidad nos indica que la ha retirado.",
+          "title": "Respuesta de la entidad",
+          "body": "{organization} nos indica que ha retirado la imagen que pediste retirar. Espera una hora y vuelve a cargar la página. Si la sigues viendo, dínoslo desde tu consulta o escribe una nueva."
+        }
+      },
+      "viewTicket": "Ver mi consulta",
+      "imageRemovalKorum": {
+        "subject": "Piden retirar una imagen en una entidad ({code})",
+        "preheader": "Petición de retirada en {organization}.",
+        "title": "Piden retirar una imagen",
+        "body": "Alguien pide que se retire una imagen del portal de {organization}. La entidad tiene hasta el {deadline}; si no la retira, retírala desde su ficha antes del {removeBy}: una copia guardada puede verse una hora más.",
+        "cta": "Abrir Soporte"
+      },
+      "replyRestored": {
+        "subject": "KORUM vuelve a mostrar vuestra respuesta a la consulta {code}",
+        "preheader": "La hemos revisado de nuevo.",
+        "title": "La respuesta vuelve a verse",
+        "body": "Tras revisarla de nuevo, KORUM vuelve a mostrar vuestra respuesta: la familia ya la ve."
+      },
+      "imageClosedByKorum": {
+        "subject": "KORUM ha cerrado la petición de retirar una imagen ({code})",
+        "preheader": "Ya no tenéis que hacer nada.",
+        "title": "Petición cerrada por KORUM",
+        "REMOVED": {
+          "body": "KORUM ha atendido la petición de retirar una imagen: la imagen ya no está. No tenéis que hacer nada más."
+        },
+        "NOT_FOUND": {
+          "body": "KORUM ha revisado la petición de retirar una imagen y no ha encontrado esa imagen. No tenéis que hacer nada más; si sigue publicada, retiradla y avisad a KORUM desde Soporte."
+        }
       }
     },
     "idea": {
@@ -2126,6 +2233,31 @@
       "qrAttached": "El QR tributario de la factura va adjunto a este email como imagen.",
       "verify": "Comprobar la factura en la AEAT",
       "verifyTest": "Comprobar la factura en el entorno de pruebas de la AEAT"
+    },
+    "image": {
+      "removedByKorum": {
+        "subject": "KORUM ha retirado una imagen de vuestro portal",
+        "preheader": "Os explicamos cuál y por qué.",
+        "title": "Hemos retirado una imagen",
+        "body": "KORUM ha retirado una imagen que había publicada en vuestro portal. Dejará de verse en una hora como mucho.",
+        "contest": "Si no estáis de acuerdo, escribid a KORUM desde Soporte.",
+        "imageLabel": "Imagen",
+        "reasonLabel": "Motivo",
+        "images": {
+          "LOGO": "Logotipo",
+          "BANNER": "Banner de la portada",
+          "COVER": "Portada de campaña",
+          "BEFORE": "Foto del antes",
+          "AFTER": "Foto del después",
+          "SPONSOR_LOGO": "Logotipo de comercio"
+        },
+        "reasons": {
+          "FAMILY_REQUEST": "Lo ha pedido una familia",
+          "PRIVACY": "Protección de datos o de menores",
+          "RIGHTS": "Derechos de imagen o de autor",
+          "UNSUITABLE": "Contenido inapropiado"
+        }
+      }
     }
   },
   "nav": {
@@ -3018,7 +3150,9 @@
       "signers": "Doble firma: {director} y {cosigner}.",
       "kyb": "Antes de la primera campaña con cobro subiréis los documentos del titular (CIF, estatutos o acta, DNI de quien representa y titularidad de la cuenta).",
       "money": "El dinero de las familias queda retenido en PAYCOMET hasta lograr cada meta. KORUM es la tecnología: no guarda vuestro dinero.",
-      "signersSingle": "Firma única: {director}, bajo la responsabilidad de la entidad."
+      "signersSingle": "Firma única: {director}, bajo la responsabilidad de la entidad.",
+      "kybSchoolOwner": "Antes de la primera venta o patrocinio con cobro subiréis los documentos del titular (CIF, estatutos o escrituras, DNI de quien representa y titularidad de la cuenta).",
+      "moneySchoolOwner": "El dinero que paguen las familias y los comercios queda retenido en PAYCOMET hasta que se os liquida. KORUM es la tecnología: no guarda vuestro dinero."
     },
     "fieldErrors": {
       "vertical": "Elige el tipo de entidad.",
@@ -3098,7 +3232,8 @@
       },
       "privacy": "Política de privacidad",
       "newTab": "se abre en otra pestaña"
-    }
+    },
+    "legalIntroSchoolOwner": "Es la entidad con CIF que recibe el dinero y firma. Antes de vuestra primera venta o patrocinio con cobro subiréis sus documentos."
   },
   "panel": {
     "headerSubtitle": "Panel de la entidad",
@@ -3108,7 +3243,8 @@
     "intro": "Desde aquí gestionaréis las ideas, las campañas y los pagos, siempre con las firmas que haya decidido la entidad.",
     "wallet": {
       "title": "Hucha de la entidad",
-      "explain": "Es el identificador de vuestra hucha en KORUM. El dinero de cada campaña queda retenido en PAYCOMET hasta lograr la meta."
+      "explain": "Es el identificador de vuestra hucha en KORUM. El dinero de cada campaña queda retenido en PAYCOMET hasta lograr la meta.",
+      "explainSchool": "Es el identificador de vuestra hucha en KORUM. El dinero de cada venta queda retenido en PAYCOMET hasta que se liquida."
     },
     "signers": {
       "title": "Doble firma ({ready} de {total} listas)",
@@ -3193,7 +3329,18 @@
       },
       "required": "obligatorio",
       "statusVisible": "Visible para las familias",
-      "statusLater": "Las familias la verán al terminar la liquidación"
+      "statusLater": "Las familias la verán al terminar la liquidación",
+      "remove": {
+        "button": {
+          "BEFORE": "Retirar la foto del antes",
+          "AFTER": "Retirar la foto del después"
+        },
+        "confirm": "¿Retirar la foto? Dejará de verse en el portal en una hora como mucho. Para volver a enseñarla tendréis que subirla otra vez.",
+        "yes": "Sí, retirarla",
+        "no": "Cancelar",
+        "done": "Foto retirada.",
+        "failed": "No hemos podido retirar la foto. Probad de nuevo en unos segundos."
+      }
     },
     "nav": {
       "label": "Secciones del panel",
@@ -3342,15 +3489,23 @@
             "done": "Verificados: podéis publicar campañas con cobro.",
             "todo": "Faltan los documentos del titular (CIF, estatutos o acta, DNI de quien representa a la entidad y certificado de titularidad de la cuenta) para publicar la primera campaña con cobro.",
             "cta": "Ir a los documentos",
-            "review": "Enviados: están en revisión y os avisaremos por email."
+            "review": "Enviados: están en revisión y os avisaremos por email.",
+            "doneSchool": "Verificados: podéis publicar ventas con cobro.",
+            "todoSchool": "Faltan los documentos del titular (CIF, estatutos o escrituras, DNI de quien representa a la entidad y certificado de titularidad de la cuenta) para publicar la primera venta con cobro."
           },
           "studio": {
             "title": "Crear la campaña",
             "done": "La campaña está creada.",
             "todo": "Desde el Estudio de edición diseñaréis la campaña, con su presupuesto cuadrado al céntimo, y la publicaréis cuando los documentos estén verificados.",
-            "cta": "Abrir el Estudio de edición"
+            "cta": "Abrir el Estudio de edición",
+            "doneSchool": "La iniciativa está creada.",
+            "todoSchool": "Desde el Estudio de edición prepararéis vuestra taquilla o venta de vales y la publicaréis cuando los documentos estén verificados.",
+            "titleSchool": "Crear la iniciativa"
           }
-        }
+        },
+        "titleSchool": "Vuestra primera iniciativa empieza aquí",
+        "descriptionSchool": "Cuando las firmas y los documentos del titular estén listos, prepararéis la primera iniciativa en el Estudio. Mientras tanto, esto es lo que falta.",
+        "stepsLabelSchool": "Pasos hasta la primera iniciativa"
       },
       "newInitiative": "+ Nueva iniciativa",
       "newTicketing": "+ Nueva taquilla",
@@ -3421,7 +3576,7 @@
         "achievementsEmpty": "Todavía no hay campañas conseguidas en este curso.",
         "transparency": {
           "retained": "El dinero de cada campaña queda retenido en PAYCOMET, entidad de pago autorizada por el Banco de España, hasta lograr la meta. KORUM es una plataforma tecnológica: no es una entidad financiera ni custodia fondos.",
-          "refund": "Si una campaña no alcanza su meta, se devuelve el 100 % de lo cobrado a cada persona, al medio de pago original.",
+          "refund": "Si una campaña no alcanza su meta, se devuelve el 100 % de lo cobrado a cada persona, al medio de pago original. Antes, la entidad puede proponer a quienes donaron votar un proyecto más pequeño: solo se usa lo que aportaron quienes votan un proyecto y a las demás personas se les devuelve el 100 %.",
           "independence": "KORUM nunca intermedia ni cobra comisiones a proveedores de obras o equipamiento: la entidad elige libremente."
         },
         "generatedAt": "Informe generado el {date}."
@@ -4070,6 +4225,11 @@
             "FORBIDDEN": "No tenéis permiso para enviar estos documentos.",
             "generic": "No se han podido enviar. Probad de nuevo en unos segundos."
           }
+        },
+        "introSchool": "Sirven para comprobar quién recibe el dinero antes de vuestra primera venta o patrocinio con cobro. Se guardan en privado: solo los veis las personas firmantes y el equipo de verificación.",
+        "statusSchool": {
+          "PENDING": "Aún no los habéis enviado. Podéis preparar ventas mientras tanto, pero no cobrar.",
+          "VERIFIED": "Verificados: podéis publicar ventas con cobro."
         }
       },
       "general": {
@@ -4713,14 +4873,16 @@
         "newTicketing": "+ Nueva taquilla",
         "tooManyDrafts": "Ya tenéis {max} borradores abiertos. Publicad o terminad alguno antes de crear otro.",
         "templatesTitle": "Plantillas listas para usar",
-        "templatesHint": "Rellenan el título y la descripción. El presupuesto lo ponéis vosotros con el presupuesto de vuestro proveedor: KORUM no propone precios.",
+        "templatesHint": "Rellenan el título y la descripción. Son textos de ejemplo, orientativos: revisadlos y adaptadlos, porque la entidad responde de lo que publica. El presupuesto lo ponéis vosotros con el presupuesto de vuestro proveedor: KORUM no propone precios.",
         "useTemplate": "Usar plantilla",
         "existingTitle": "Vuestras campañas",
         "existingEmpty": "Aún no hay ninguna campaña. Empezad con una plantilla o en blanco.",
         "edit": "Editar en Estudio",
         "open": "Abrir",
         "newVouchers": "+ Nueva venta de vales",
-        "forProfitSchool": "Como colegio con ánimo de lucro, podéis vender entradas y vales y recibir el patrocinio con publicidad de los comercios. Las campañas con presupuesto (donaciones) no están disponibles."
+        "forProfitSchool": "Como colegio con ánimo de lucro, podéis vender entradas y vales y recibir el patrocinio con publicidad de los comercios. Las campañas con presupuesto (donaciones) no están disponibles.",
+        "existingTitleSchool": "Vuestras iniciativas",
+        "existingEmptySchool": "Aún no hay ninguna iniciativa. Empezad con una plantilla o en blanco."
       },
       "format": {
         "BUDGET": "Presupuesto / obra",
@@ -5986,7 +6148,7 @@
       "intro": "Aquí contestáis a las consultas que las familias dirigen a vuestra entidad y escribís a KORUM cuando necesitéis ayuda. Las consultas llegan sin el email de la familia: contestáis desde la plataforma y la familia lee la respuesta en Mi cuenta.",
       "families": {
         "title": "Consultas de las familias",
-        "intro": "Contestad con claridad y sin datos personales de otras familias. Cada consulta se contesta una vez; si la familia necesita algo más, escribirá de nuevo.",
+        "intro": "Contestad con claridad y sin datos personales de otras familias. Mientras la consulta no esté resuelta, la familia puede volver a escribir y vosotros contestar (hasta 5 mensajes cada parte).",
         "waiting": "{count, plural, one {# consulta espera respuesta} other {# consultas esperan respuesta}}",
         "resolved": "{count, plural, one {Última consulta resuelta (#)} other {Últimas consultas resueltas (#)}}",
         "empty": {
@@ -6005,7 +6167,8 @@
         "PAYMENT": "Un pago",
         "ACCOUNT": "Su cuenta",
         "RECTIFICATION": "Corregir datos personales",
-        "OTHER": "Otra cosa"
+        "OTHER": "Otra cosa",
+        "IMAGE_REMOVAL": "Retirar una imagen"
       },
       "line": "Tema: {topic} · el {date}",
       "purged": "El texto de esta consulta ya se ha borrado por el plazo de conservación.",
@@ -6028,13 +6191,14 @@
         "INVALID_INPUT": "Revisad el texto: no se ha podido enviar.",
         "NOT_FOUND": "No encontramos esta consulta entre las de vuestra entidad. Recargad la página.",
         "ALREADY_RESOLVED": "Esta consulta ya está resuelta y no se puede cambiar.",
-        "ALREADY_REPLIED": "Esta consulta ya tiene respuesta. Si la familia necesita algo más, escribirá de nuevo.",
         "NOTHING_TO_CHANGE": "La consulta ya estaba en ese estado.",
         "CONFLICT": "La otra persona firmante la ha cambiado a la vez. Recargad la página y probad de nuevo.",
         "RATE_LIMITED": "Habéis escrito muchas veces en poco tiempo. Probad dentro de un rato.",
         "CODE_EXHAUSTED": "No hemos podido registrar el mensaje. Probad de nuevo en unos segundos.",
         "REPLY_TOO_SHORT": "La respuesta necesita al menos {min} caracteres.",
-        "PURGED": "El texto de esta consulta ya se ha borrado y no se puede contestar."
+        "PURGED": "El texto de esta consulta ya se ha borrado y no se puede contestar.",
+        "REPLY_LIMIT": "Ya habéis enviado las 5 respuestas de esta consulta. Podéis marcarla como resuelta.",
+        "IMAGE_NOT_CONFIRMED": "Para resolver una petición de retirada, marcad que habéis retirado la imagen."
       },
       "korum": {
         "title": "Escribir a KORUM",
@@ -6088,12 +6252,29 @@
         }
       },
       "confirmResolve": {
-        "text": "¿Resolver sin responder? La familia no recibirá respuesta ni aviso y la consulta no se puede volver a abrir.",
-        "textWithDraft": "Tenéis una respuesta escrita sin enviar y se descartará. Si resolvéis sin responder, la familia no recibirá respuesta ni aviso y la consulta no se puede volver a abrir.",
+        "text": "¿Resolver sin responder? La familia no recibirá respuesta ni aviso.",
+        "textWithDraft": "Tenéis una respuesta escrita sin enviar y se descartará. Si resolvéis sin responder, la familia no recibirá respuesta ni aviso.",
         "yes": "Sí, resolver sin responder",
-        "no": "Cancelar"
+        "no": "Cancelar",
+        "textAwaiting": "¿Resolver sin responder a su último mensaje? La familia no recibirá respuesta ni aviso.",
+        "reopen": "Puede reabrir la consulta durante {days} días.",
+        "noReopen": "Ya ha enviado todos los mensajes que admite esta consulta: no podrá reabrirla.",
+        "textRemoval": "¿Resolver sin responder? La familia solo recibirá el aviso de que la imagen se ha retirado.",
+        "textRemovalWithDraft": "Tenéis una respuesta escrita sin enviar y se descartará. Si resolvéis sin responder, la familia solo recibirá el aviso de que la imagen se ha retirado.",
+        "textRemovalAwaiting": "¿Resolver sin responder a su último mensaje? La familia solo recibirá el aviso de que la imagen se ha retirado."
       },
-      "sentNoNotice": "Respuesta enviada a la consulta {code}. La familia la verá en su cuenta, pero no tenemos su email para avisarla."
+      "sentNoNotice": "Respuesta enviada a la consulta {code}. La familia la verá en su cuenta, pero no tenemos su email para avisarla.",
+      "imageDeadline": "Piden retirar una imagen. Retiradla antes del {date} (el logotipo y la portada, en Ajustes; la imagen de una iniciativa, en el Estudio; las fotos de antes y después, en Logros; el logotipo de un comercio lo retira KORUM) y marcad la consulta como resuelta; si no, la revisa KORUM.",
+      "awaiting": "La familia ha vuelto a escribir",
+      "theirMessage": "La familia escribió ({date}):",
+      "hiddenByKorum": "KORUM ha ocultado esta respuesta tras una denuncia: la familia ya no la ve.",
+      "replyAgainLabel": "Vuestra siguiente respuesta",
+      "limit": "Ya habéis enviado las {max} respuestas de esta consulta.",
+      "imageRemoved": {
+        "label": "Hemos retirado la imagen",
+        "help": "Marcadlo para dar la consulta por resuelta. Si no la vais a retirar, contestad a la familia y dejad la consulta abierta: KORUM la revisará."
+      },
+      "imageDeadlinePassed": "Piden retirar una imagen y el plazo de 72 horas venció el {date}. Retiradla cuanto antes (el logotipo y la portada, en Ajustes; la imagen de una iniciativa, en el Estudio; las fotos de antes y después, en Logros; el logotipo de un comercio lo retira KORUM) y marcad la consulta como resuelta. La revisa también KORUM."
     },
     "gate": {
       "metaTitle": "Taquilla y portería",
@@ -6261,7 +6442,8 @@
     "welcomeCelebration": {
       "title": "¡Bienvenidos a KORUM!",
       "body": "{name} ya tiene su espacio. Desde hoy, las buenas ideas de vuestra comunidad pueden sumar y lograrse.",
-      "next": "Debajo tenéis los pasos que faltan para publicar la primera campaña. Os acompañamos en cada uno."
+      "next": "Debajo tenéis los pasos que faltan para publicar la primera campaña. Os acompañamos en cada uno.",
+      "nextSchool": "Debajo tenéis los pasos que faltan para publicar vuestro primer evento o venta de vales. Os acompañamos en cada uno."
     },
     "standing": {
       "reasons": {
@@ -6323,7 +6505,8 @@
           "inFlight": "Un pago a KORUM desde el panel aún se está confirmando, o falta devolver lo que sobró de uno."
         }
       }
-    }
+    },
+    "introSchool": "Desde aquí gestionaréis las ideas, vuestros eventos y ventas y los pagos, siempre con las firmas que haya decidido la entidad."
   },
   "gate": {
     "mode": "Portería y puestos",
@@ -6565,7 +6748,8 @@
       "VERIFACTU_SUBMISSION_FAILING": "El envío de facturas a la AEAT falla",
       "VERIFACTU_RECORD_REJECTED": "La AEAT no ha aceptado el registro de una factura",
       "VERIFACTU_RECORD_WITH_ERRORS": "La AEAT ha registrado una factura con errores",
-      "AUDIT_CHAIN_BROKEN": "La comprobación diaria de la auditoría ha encontrado un problema"
+      "AUDIT_CHAIN_BROKEN": "La comprobación diaria de la auditoría ha encontrado un problema",
+      "IMAGE_REMOVAL_OVERDUE": "Imagen pedida para retirar, todavía sin resolver"
     },
     "fundsTitle": "{count, plural, =0 {Fondos de actividades} one {Fondos de actividades · # entidad} other {Fondos de actividades · # entidades}}",
     "fundsNone": "Ninguna entidad tiene dinero en su Fondo de actividades.",
@@ -7056,6 +7240,9 @@
           "BACKLOG": "La conciliación diaria sella cada día las anotaciones nuevas de la auditoría y la última no ha llegado a sellarlas todas (por volumen o por un fallo; si es un fallo, el registro del servidor dice cuál). Las que faltan se sellan en las siguientes. Si sigue abierta varios días, avisa al equipo técnico. Se cierra sola cuando una ejecución termina de sellar.",
           "UNCHECKED": "La conciliación diaria no ha podido sellar o comprobar la cadena de la auditoría (el registro del servidor dice por qué). Puede ser un fallo pasajero o una anotación puesta directamente en la base de datos para que la comprobación falle: mientras tanto, lo que venga detrás no se comprueba. Si sigue abierta al día siguiente, compruébalo con quien administra la base de datos. Se cierra sola cuando una ejecución termina sin fallos."
         }
+      },
+      "imageRemoval": {
+        "open": "Ver las peticiones de retirada"
       }
     },
     "jobs": {
@@ -7365,7 +7552,8 @@
         "negocio": "Negocio",
         "contacto": "Contacto",
         "situacion": "Suspensión y cierre",
-        "meta-maxima": "Meta máxima"
+        "meta-maxima": "Meta máxima",
+        "imagenes": "Imágenes"
       },
       "reauthLink": "Volver a verificar mi identidad",
       "outcome": {
@@ -7943,6 +8131,40 @@
           "excessRefunded": "{amount} se cobraron cuando ya no se podían aplicar y ya se devolvieron enteros.",
           "invoice": "Factura {number}"
         }
+      },
+      "images": {
+        "title": "Imágenes publicadas",
+        "hint": "Retirar una imagen la quita del portal (en una hora como mucho) y avisa a quienes firman. La entidad tendrá que subirla otra vez si quiere.",
+        "none": "Esta entidad no tiene imágenes publicadas.",
+        "named": "{kind}: {name}",
+        "kinds": {
+          "LOGO": "Logotipo",
+          "BANNER": "Banner de la portada",
+          "COVER": "Portada de campaña",
+          "BEFORE": "Foto del antes",
+          "AFTER": "Foto del después",
+          "SPONSOR_LOGO": "Logotipo de comercio"
+        },
+        "view": "Ver la imagen",
+        "newTab": " (se abre en una pestaña nueva)",
+        "notPublicYet": "Todavía no se ve en el portal.",
+        "reasonLabel": "Motivo para retirarla",
+        "reasonChoose": "Elige un motivo",
+        "reasons": {
+          "FAMILY_REQUEST": "Lo ha pedido una familia",
+          "PRIVACY": "Protección de datos o de menores",
+          "RIGHTS": "Derechos de imagen o de autor",
+          "UNSUITABLE": "Contenido inapropiado"
+        },
+        "remove": "Retirar: {kind}",
+        "done": "Imagen retirada y quienes firman, avisadas.",
+        "error": {
+          "INVALID_INPUT": "No se ha podido retirar: revisa el motivo.",
+          "NOT_FOUND": "Esa imagen ya no está. Recarga la página.",
+          "REAUTH_REQUIRED": "Para retirarla hace falta que vuelvas a poner tu código de verificación.",
+          "FAILED": "No se ha podido retirar. Inténtalo de nuevo."
+        },
+        "reauthLink": "Volver a verificar mi identidad"
       }
     },
     "splits": {
@@ -8224,7 +8446,7 @@
       "metaTitle": "Soporte · Consola",
       "back": "Volver a la consola",
       "title": "Soporte de KORUM",
-      "intro": "Las consultas dirigidas a la plataforma (pagos, cuenta, rectificación y otras) y lo que escriben las entidades desde su panel, estas primero. Se contesta una vez por consulta y el estado solo avanza.",
+      "intro": "Las consultas dirigidas a la plataforma (pagos, cuenta, rectificación y otras) y lo que escriben las entidades desde su panel, estas primero. A una entidad se le contesta una vez; con una familia es una conversación corta (hasta 5 respuestas). Debajo, las denuncias de respuestas de un centro y las imágenes pendientes de retirar.",
       "waitingTitle": "{count, plural, =0 {Nada pendiente de contestar} one {# consulta pendiente} other {# consultas pendientes}}{priority, plural, =0 {} one { (# de una entidad)} other { (# de entidades)}}",
       "waitingNone": "No hay consultas pendientes.",
       "capped": "Se muestran las {shown} más antiguas de {total}. Al resolver algunas aparecerán las siguientes.",
@@ -8242,7 +8464,8 @@
         "ACCOUNT": "La cuenta",
         "RECTIFICATION": "Corregir datos personales",
         "OTHER": "Otra consulta",
-        "DEBT_AGREEMENT": "Acuerdo para pagar una deuda"
+        "DEBT_AGREEMENT": "Acuerdo para pagar una deuda",
+        "IMAGE_REMOVAL": "Retirar una imagen"
       },
       "from": "De {origin} · {date}",
       "sender": "Contacto: {email}",
@@ -8250,7 +8473,7 @@
       "purged": "El texto de esta consulta ya se ha borrado (cuenta suprimida o plazo de conservación).",
       "replied": "Respondida el {date}",
       "alreadyReplied": "Esta consulta ya tiene respuesta: solo puedes cambiar su estado.",
-      "replyLabel": "Tu respuesta (una sola por consulta)",
+      "replyLabel": "Tu respuesta",
       "replyHint": "Entre {min} y {max} caracteres. La persona recibe un aviso por email sin el texto y lo lee en su cuenta o en su panel.",
       "statusLabel": "Estado",
       "statusKeep": "No cambiar el estado",
@@ -8268,12 +8491,12 @@
         "INVALID_INPUT": "Revisa la respuesta: tiene que tener entre {min} y {max} caracteres.",
         "NOT_FOUND": "Esta consulta ya no existe o no es de KORUM.",
         "ALREADY_RESOLVED": "Esta consulta ya estaba resuelta.",
-        "ALREADY_REPLIED": "Esta consulta ya tenía respuesta. Recarga la página.",
         "NOTHING_TO_CHANGE": "No hay nada que cambiar: la consulta ya está en ese estado.",
         "CONFLICT": "Otra persona la ha cambiado a la vez. Recarga la página y vuelve a mirarla.",
         "PURGED": "El texto de esta consulta ya se ha borrado: no se puede contestar.",
         "FORBIDDEN": "No tienes permiso para hacer esto.",
-        "FAILED": "No se ha podido guardar. Inténtalo de nuevo."
+        "FAILED": "No se ha podido guardar. Inténtalo de nuevo.",
+        "REPLY_LIMIT": "Esta consulta ya tiene el máximo de respuestas. Recarga la página."
       },
       "rectification": {
         "title": "Solicitud de rectificación de datos (RGPD)",
@@ -8312,11 +8535,11 @@
       "statusResolvedHint": "Una consulta resuelta ya no se puede contestar.",
       "doneNotNotified": "Consulta {code} actualizada. No se ha avisado por email: esa persona ya no tiene cuenta o su dirección se ha borrado.",
       "resolveConfirmTitle": "Confirma que quieres cerrar la consulta",
-      "resolveConfirmWithReply": "Se enviará tu respuesta y la consulta quedará resuelta: no se podrá volver a contestar.",
-      "resolveConfirmNoReply": "Vas a cerrar la consulta sin responder: la persona no recibirá ninguna respuesta y no se podrá contestar después.",
+      "resolveConfirmWithReply": "Se enviará tu respuesta y la consulta quedará resuelta.",
+      "resolveConfirmNoReply": "Vas a cerrar la consulta sin responder: la persona no recibirá ninguna respuesta.",
       "resolveConfirmYes": "Sí, cerrar la consulta",
       "resolveConfirmBack": "No, volver",
-      "resolveConfirmAlreadyReplied": "Esta consulta ya tiene respuesta. Se cerrará y no se podrá volver a contestar.",
+      "resolveConfirmAlreadyReplied": "Esta consulta ya tiene respuesta. Se cerrará.",
       "withdrawal": {
         "title": "Desistimiento de Mi Hucha pedido por email",
         "explain": "Casi nunca hará falta: cada familia cancela con un clic. Si alguien escribe para desistir de su aportación mensual, búscala por su email, elige cuál y el día en que llegó su email. Si ese día está dentro de los 14 días desde su primer pago, se le devuelve la gestión; la donación sigue en su campaña.",
@@ -8352,6 +8575,58 @@
         "image": "imagen",
         "purged": "Adjunto {number}: borrado con el texto del mensaje.",
         "hint": "Cada apertura queda en la auditoría de la entidad. El enlace dura 5 minutos."
+      },
+      "awaiting": "La familia ha vuelto a escribir",
+      "followedUp": "La familia escribió el {date}",
+      "limit": "Ya has enviado las {max} respuestas de esta consulta: solo puedes cambiar su estado.",
+      "moderation": {
+        "line": "{code} · {entity} · {date}",
+        "question": "Consulta:",
+        "reply": "Respuesta del centro:",
+        "reason": "Motivo de la denuncia: {reason}",
+        "reasons": {
+          "OFFENSIVE": "ofensiva o falta al respeto",
+          "PERSONAL_DATA": "datos personales que no deberían estar",
+          "SUSPICIOUS_LINK": "enlace o petición sospechosa",
+          "OTHER": "otro motivo"
+        },
+        "removalsTitle": "Imágenes por retirar ({count})",
+        "removalsIntro": "Peticiones de retirar una imagen sin resolver. El centro tiene 72 horas; si no la retira, retírala tú desde la ficha de la entidad antes de que venzan y márcalo aquí. Una copia guardada puede seguir viéndose hasta una hora.",
+        "removalsNone": "No hay ninguna.",
+        "deadlinePassed": "El plazo de 72 horas venció el {date}.",
+        "openEntity": "Ir a sus imágenes",
+        "markRemoved": "Ya está retirada: cerrar",
+        "markNotFound": "No hay tal imagen: cerrar",
+        "reportsTitle": "Respuestas denunciadas ({count})",
+        "reportsIntro": "Respuestas de un centro que una familia ha denunciado. Ocultarlas avisa a quienes firman y a quien la denunció.",
+        "reportsNone": "No hay denuncias pendientes.",
+        "hide": "Ocultar la respuesta",
+        "keep": "Mantenerla a la vista",
+        "reviewedTitle": "Respuestas denunciadas ya decididas ({count})",
+        "restore": "Volver a enseñarla",
+        "done": {
+          "HIDE": "Respuesta ocultada.",
+          "KEEP": "La respuesta se mantiene.",
+          "RESTORE": "Respuesta visible de nuevo.",
+          "REMOVED": "Petición cerrada: imagen retirada.",
+          "NOT_FOUND": "Petición cerrada: no había imagen."
+        },
+        "outcome": {
+          "INVALID_INPUT": "No se ha podido guardar: revisa la petición.",
+          "NOT_FOUND": "Esto ya no existe. Recarga la página.",
+          "ALREADY_DECIDED": "Ya estaba decidido. Recarga la página.",
+          "FORBIDDEN": "No tienes permiso para hacer esto.",
+          "FAILED": "No se ha podido guardar. Inténtalo de nuevo."
+        },
+        "hiddenState": "Oculta",
+        "visibleState": "A la vista",
+        "removeBy": "Retírala antes del {removeBy}. El plazo de 72 horas vence el {date}.",
+        "removeNow": "Retírala ya: el plazo de 72 horas vence el {date}."
+      },
+      "reopenNote": {
+        "yes": "La familia puede reabrirla durante {days} días.",
+        "spent": "La familia ya ha enviado todos los mensajes que admite esta consulta: no podrá reabrirla.",
+        "rectification": "Una corrección de datos no se reabre: para otra se escribe una consulta nueva."
       }
     },
     "settings": {
@@ -10219,7 +10494,7 @@
         },
         "renewal": "Renovación anual: envíame por email el enlace para renovar (30 días antes de que venza mi distintivo y el día que vence). No hay cobros automáticos.",
         "summary": "{amount} íntegros a la iniciativa + {entityVat} de IVA de la entidad + {fee} de gestión de KORUM ({pct} %) + {vat} de IVA de la gestión",
-        "summarySchool": "{amount} íntegros al Fondo de actividades del colegio + {entityVat} de IVA de la entidad + {fee} de gestión de KORUM ({pct} %) + {vat} de IVA de la gestión",
+        "summarySchool": "{amount} íntegros al Fondo de actividades del colegio + {entityVat} de IVA del colegio + {fee} de gestión de KORUM ({pct} %) + {vat} de IVA de la gestión",
         "errors": {
           "form": "Revisa los datos marcados.",
           "required": "Este dato es obligatorio.",
@@ -10475,7 +10750,7 @@
         "donationInvoice": "La factura de la gestión de KORUM, que se paga aparte.",
         "donationThanks": "Si {name} lo activa, tu nombre en su lista de agradecimientos durante 12 meses.",
         "advertisingWhole": "Tu patrocinio llega íntegro a la campaña que elijas.",
-        "advertisingBadge": "Cuando {name} te admite, tu distintivo de comercio amigo (Bronce, Plata u Oro) durante 12 meses en esta página.",
+        "advertisingBadge": "Cuando {name} te admite, tu negocio tiene su distintivo de comercio amigo (Bronce, Plata u Oro) durante 12 meses en esta página.",
         "advertisingPerk": "Tu ventaja para las familias y un cartel para tu escaparate.",
         "advertisingInvoice": "La factura de tu patrocinio, que te emite {name}, y la de la gestión de KORUM.",
         "advertisingWholeSchool": "Tu patrocinio llega íntegro a {name}, para sus actividades."
@@ -10523,7 +10798,7 @@
         "amount": "Importe íntegro",
         "date": "Fecha del pago",
         "whole": "El 100 % de este importe ({amount}) llega íntegro a la iniciativa. La gestión de KORUM y su IVA se cobran aparte y constan en la factura; el IVA de la entidad, si lo hay, lo factura la entidad.",
-        "wholeSchool": "El 100 % de este importe ({amount}) llega íntegro al Fondo de actividades del colegio. La gestión de KORUM y su IVA se cobran aparte y constan en la factura; el IVA de la entidad lo factura la entidad.",
+        "wholeSchool": "El 100 % de este importe ({amount}) llega íntegro al Fondo de actividades del colegio. La gestión de KORUM y su IVA se cobran aparte y constan en la factura; el IVA del colegio lo factura el colegio.",
         "notInvoice": "Este justificante acredita tu patrocinio; no sustituye a la factura de KORUM ni es un certificado fiscal.",
         "renewal": "Renovación anual: campañas de la entidad según su regla",
         "wholeRenewal": "El 100 % de este importe ({amount}) es para la entidad: va a sus campañas según su regla y, si no hay ninguna a tiempo, a sus actividades. La gestión de KORUM y su IVA se cobran aparte y constan en la factura; el IVA de la entidad lo factura la entidad.",
@@ -10763,7 +11038,7 @@
       },
       "support": {
         "title": "Escríbenos",
-        "intro": "Una consulta sobre una iniciativa o un evento la contesta el centro; el resto, el equipo de KORUM. Te enviaremos un código para seguirla en Mi cuenta.",
+        "intro": "Una consulta sobre una iniciativa o un evento, y la petición de retirar una imagen, las contesta el centro; el resto, el equipo de KORUM. Te enviaremos un código para seguirla en Mi cuenta.",
         "loginTitle": "Inicia sesión para escribirnos",
         "loginText": "Así sabemos que el mensaje es tuyo y puedes ver la respuesta en Mi cuenta. Entras con un enlace o un código por email, sin contraseña.",
         "loginAction": "Iniciar sesión",
@@ -10773,7 +11048,9 @@
           "PAYMENT": "Un pago, una devolución o Mi Hucha",
           "ACCOUNT": "Mi cuenta o el acceso",
           "RECTIFICATION": "Corregir mis datos personales",
-          "OTHER": "Otra consulta o una sugerencia"
+          "OTHER": "Otra consulta o una sugerencia",
+          "PAYMENT_SCHOOL": "Un pago o una devolución",
+          "IMAGE_REMOVAL": "Pedir que se retire una imagen"
         },
         "rectificationHint": "Cuéntanos qué dato hay que corregir y cuál es el correcto. Para proteger tu cuenta te pediremos un código por email, y abriremos una solicitud de rectificación con plazo de un mes. El email de tu cuenta lo puedes cambiar tú mismo en Mi cuenta › Privacidad y acceso.",
         "subjectLabel": "Asunto",
@@ -10797,7 +11074,14 @@
           "ORGANIZATION": "Te contestará el centro.",
           "SUPERADMIN": "Te contestará el equipo de KORUM."
         },
-        "limits": "Asunto: mínimo {subjectMin} caracteres. Mensaje: mínimo {messageMin} caracteres."
+        "limits": "Asunto: mínimo {subjectMin} caracteres. Mensaje: mínimo {messageMin} caracteres.",
+        "imageSubject": "Retirar una imagen: {about}",
+        "imageHint": "Di en qué página está la imagen y qué se ve en ella (no hace falta el nombre del menor). La leen {entity} y KORUM; si {entity} no la retira, KORUM la revisa antes de que pasen 72 horas.",
+        "privacy": {
+          "ORGANIZATION": "{entity} lee tu consulta, pero no ve tu email. No escribas datos de salud ni datos de menores.",
+          "SUPERADMIN": "Usamos tu email y tu mensaje solo para contestarte.",
+          "link": "Política de privacidad"
+        }
       }
     },
     "sponsorRenewal": {
@@ -11188,6 +11472,10 @@
         "pending": "Tarda unos segundos. Te enviaremos un email con el resultado.",
         "documents": "Ver mis documentos"
       }
+    },
+    "imageRemoval": {
+      "link": "Pedir que se retire esta imagen",
+      "about": " ({name})"
     }
   },
   "account": {
@@ -11336,7 +11624,7 @@
     },
     "erase": {
       "title": "Suprimir mi cuenta",
-      "deleted": "Borraremos tu nombre, tu email, tus sesiones, tus llaves de acceso y tus tarjetas guardadas; quitaremos tu email de tus compras, entradas, firmas e ideas, y borraremos tus consultas y las conversaciones de tus ideas. No se puede deshacer.",
+      "deleted": "Borraremos tu nombre, tu email, tus sesiones, tus llaves de acceso y tus tarjetas guardadas; quitaremos tu email de tus compras, entradas, firmas e ideas, y borraremos tus consultas y las conversaciones de tus ideas (una petición de retirar una imagen que aún esté pendiente conserva su texto, sin tu email, hasta que se resuelva). No se puede deshacer.",
       "kept": "Por ley conservamos, sin nada que te identifique, los importes y las fechas de tus aportaciones. Y si pediste un certificado fiscal, KORUM conserva por cuenta de la entidad tu NIF, tu nombre y tu provincia unidos a ese donativo durante 6 años desde el cierre del ejercicio, porque la entidad tiene que poder acreditarlo ante Hacienda (Modelo 182). Después se borran.",
       "signIn": "Queda solo un código irreversible, que no dice quién eres, para que la misma idea no se pueda firmar dos veces. Podrás crear otra cuenta con el mismo email, pero empezará vacía.",
       "understand": "Entiendo que mi cuenta se borra para siempre",
@@ -11415,14 +11703,61 @@
         "PAYMENT": "Pago o Mi Hucha",
         "ACCOUNT": "Cuenta o acceso",
         "RECTIFICATION": "Corregir mis datos",
-        "OTHER": "Otra consulta"
+        "OTHER": "Otra consulta",
+        "IMAGE_REMOVAL": "Retirar una imagen"
       },
       "line": "{topic} · para {to} · {date}",
       "toKorum": "KORUM",
-      "reply": "Respuesta:",
       "help": "Escribir una consulta nueva",
       "helpNone": "Para escribir una consulta, entra en «FAQ y soporte» del portal de tu comunidad.",
-      "viewMessage": "Ver lo que escribí"
+      "viewMessage": "Ver lo que escribí",
+      "threadLabel": "Conversación de la consulta {code}",
+      "messageBy": "{who} · {date}",
+      "you": "Tú",
+      "hidden": "KORUM ha ocultado esta respuesta.",
+      "reported": "Has denunciado esta respuesta: KORUM la revisará.",
+      "report": "Denunciar esta respuesta",
+      "done": {
+        "reopened": "Consulta reabierta y mensaje enviado.",
+        "sentToEntity": "Mensaje enviado al centro.",
+        "sentToKorum": "Mensaje enviado a KORUM.",
+        "reportSent": "Denuncia enviada. KORUM la revisará y te avisará por email."
+      },
+      "reopenSummary": "Reabrir la consulta",
+      "writeSummary": "Escribir otro mensaje",
+      "reopenHint": "Puedes reabrirla hasta el {date}.",
+      "writeLabel": "Tu mensaje para {to}",
+      "writeHelp": "No escribas datos de salud ni datos de menores.",
+      "sending": "Enviando…",
+      "reopenSend": "Reabrir y enviar",
+      "send": "Enviar mensaje",
+      "limit": "Has llegado al máximo de mensajes de esta consulta. Si necesitas algo más, escribe una consulta nueva.",
+      "closed": "Esta consulta está cerrada. Si necesitas algo más, escribe una consulta nueva.",
+      "reportReason": "Motivo de la denuncia",
+      "reasons": {
+        "OFFENSIVE": "Es ofensiva o falta al respeto",
+        "PERSONAL_DATA": "Contiene datos personales que no debería",
+        "SUSPICIOUS_LINK": "Lleva un enlace o una petición sospechosa",
+        "OTHER": "Otro motivo"
+      },
+      "reportHint": "KORUM revisará tu consulta y la respuesta. El centro no ve tu email; si KORUM la oculta, se le avisa de que se denunció una respuesta de esta consulta.",
+      "reportSend": "Enviar denuncia",
+      "reportCancel": "Cancelar",
+      "errors": {
+        "tooShort": "Escribe al menos {min} caracteres.",
+        "login": "Tu sesión ha caducado. Entra de nuevo y vuelve a enviarlo.",
+        "failed": "No hemos podido hacerlo. Inténtalo de nuevo en unos minutos.",
+        "INVALID_INPUT": "Revisa lo que has escrito.",
+        "CLOSED": "Esta consulta ya está cerrada y no admite más mensajes.",
+        "LIMIT_REACHED": "Has llegado al máximo de mensajes de esta consulta.",
+        "PURGED": "El texto de esta consulta ya se ha borrado y no admite mensajes.",
+        "NOT_ALLOWED": "En esta consulta no puedes hacer esto.",
+        "RATE_LIMITED": "Has enviado varios mensajes seguidos. Espera un rato y vuelve a intentarlo.",
+        "NOT_FOUND": "No encontramos esta consulta. Recarga la página.",
+        "CONFLICT": "La consulta ha cambiado a la vez. Recarga la página y prueba de nuevo.",
+        "ALREADY_REPORTED": "Esta respuesta ya está denunciada."
+      },
+      "reportReviewed": "Has denunciado esta respuesta: KORUM ya la ha revisado."
     },
     "proposals": {
       "metaTitle": "Mis propuestas y firmas",
@@ -12051,7 +12386,8 @@
         "exempt_slots_updated": "Tope de campañas al 0 % de la entidad cambiado",
         "gateway_rates_updated": "Coste de PAYCOMET de la entidad cambiado",
         "refund_fee_updated": "Coste por devolución de la entidad cambiado",
-        "debt_rules_updated": "Umbrales propios de deuda de una entidad cambiados"
+        "debt_rules_updated": "Umbrales propios de deuda de una entidad cambiados",
+        "image_removed_by_korum": "KORUM retiró una imagen publicada"
       },
       "payment": {
         "chargeback": "Un cobro fue devuelto a quien pagó (contracargo)",
@@ -12117,7 +12453,8 @@
       },
       "achievement": {
         "photo_published": "Foto de logros publicada",
-        "thanks_saved": "Mensaje de agradecimiento guardado"
+        "thanks_saved": "Mensaje de agradecimiento guardado",
+        "photo_removed": "La entidad retiró una foto de logros"
       },
       "sponsor": {
         "entity_charge_pooled": "Un comercio pagó el patrocinio del colegio y espera la decisión para pasar al Fondo de actividades",
@@ -12159,7 +12496,13 @@
         "ticket_answered": "La entidad respondió a una consulta",
         "ticket_created": "Consulta recibida",
         "attachment_uploaded": "Adjunto subido al buzón prioritario",
-        "attachment_opened": "Adjunto del buzón prioritario abierto"
+        "attachment_opened": "Adjunto del buzón prioritario abierto",
+        "ticket_follow_up": "La persona volvió a escribir en una consulta",
+        "reply_reported": "Se denunció una respuesta",
+        "reply_hidden": "KORUM ocultó una respuesta denunciada",
+        "reply_kept": "KORUM mantuvo una respuesta denunciada",
+        "reply_restored": "KORUM volvió a enseñar una respuesta oculta",
+        "image_request_closed": "KORUM cerró una petición de retirar una imagen"
       },
       "settings": {
         "connection_tested": "Conexión con un proveedor probada",
@@ -12741,7 +13084,15 @@
         },
         "support": {
           "received": "Acuse de una consulta",
-          "replied": "Respuesta a una consulta"
+          "replied": "Respuesta a una consulta",
+          "followUp": "Aviso de que la familia volvió a escribir",
+          "imageRemoval": "Aviso de una petición de retirar una imagen",
+          "imageRemovalKorum": "Aviso a KORUM de una petición de retirar una imagen",
+          "imageClosedByKorum": "Aviso de una petición de retirada cerrada por KORUM",
+          "replyHidden": "Aviso de respuesta ocultada",
+          "replyRestored": "Aviso de una respuesta que se vuelve a mostrar",
+          "reportDecided": "Resultado de una denuncia",
+          "imageRequestClosed": "Resultado de una petición de retirada"
         },
         "platform": {
           "message": "Mensaje de KORUM a la entidad"
@@ -12840,6 +13191,9 @@
         "gateway": {
           "covered": "KORUM cubre la pasarela de pago",
           "uncovered": "La pasarela de pago vuelve a retenerse"
+        },
+        "image": {
+          "removedByKorum": "Aviso de imagen retirada por KORUM"
         }
       },
       "payoutGapMismatch": "ATENCIÓN: de la hucha salió menos que el importe para el proyecto, la comisión y el cargo por las devoluciones juntos. Hay que revisar el libro mayor.",

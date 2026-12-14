@@ -22,6 +22,8 @@ import { loadPricingHealth, type PricingHealthView } from '@/services/admin/pric
 import type { BiFilters } from '@/core/finance/bi-summary';
 import { authorizeConsoleSession, requeueTemplateOf, resolvableIdOf } from '@/services/admin/console-alerts.service';
 import { loadConsoleSupport, type ConsoleSupportView } from '@/services/admin/console-support.service';
+import { openImageRemovalWhere } from '@/core/support/support-thread-rules';
+import { loadConsoleModeration, type ConsoleModerationView } from '@/services/admin/support-moderation.service';
 import { loadExemptCampaigns, type ExemptCampaignRow } from '@/services/admin/exempt-campaigns';
 import { loadExemptPayouts, type ExemptPayoutRow } from '@/services/admin/exempt-payouts';
 import { countPendingExemptReviews, loadExemptReviewTray, type ExemptReviewTrayItem } from '@/services/admin/exempt-review-tray';
@@ -206,7 +208,7 @@ export async function getConsoleOverview(db: KorumPrismaClient, actor: SessionAc
     db.opsAlert.count({ where: { status: 'OPEN', severity: 'CRITICAL' } }),
     loadLatestJobRuns(db),
     // Consultas dirigidas a KORUM que esperan respuesta: el contador del enlace «Soporte» (Sprint 5.3).
-    db.supportTicket.count({ where: { target: 'SUPERADMIN', status: { in: ['OPEN', 'IN_PROGRESS'] } } })
+    countSupportWaiting(db)
   ]);
   const stuckRefunds = await loadStuckRefundFacts(db, rawAlerts.map((alert) => ({ ...alert, resolvableId: resolvableIdOf(alert) })));
   const alerts: ConsoleAlert[] = rawAlerts.map((alert) => {
@@ -398,10 +400,21 @@ export async function getConsoleSettings(db: KorumPrismaClient, actor: SessionAc
   return loadSettingsView(db, runtime, { ...options, actorUserId: actor.userId });
 }
 
+/** Lo que el enlace «Soporte» cuenta: consultas a KORUM sin resolver, respuestas denunciadas y peticiones de retirar una imagen sin resolver (Sprint 5.24a). */
+async function countSupportWaiting(db: KorumPrismaClient): Promise<number> {
+  const [tickets, reports, removals] = await Promise.all([
+    db.supportTicket.count({ where: { target: 'SUPERADMIN', status: { in: ['OPEN', 'IN_PROGRESS'] } } }),
+    db.supportMessage.count({ where: { reportedAt: { not: null }, reportResolvedAt: null, body: { not: '' } } }),
+    db.supportTicket.count({ where: openImageRemovalWhere() })
+  ]);
+  return tickets + reports + removals;
+}
+
 /** Bandeja de soporte de KORUM (Sprint 5.3): consultas dirigidas a la plataforma, las de las entidades primero. */
-export async function getConsoleSupport(db: KorumPrismaClient, actor: SessionActor): Promise<ConsoleSupportView> {
+export async function getConsoleSupport(db: KorumPrismaClient, actor: SessionActor): Promise<ConsoleSupportView & { moderation: ConsoleModerationView }> {
   await authorizeConsoleSession(db, actor, 'console.support', 'SupportTicket');
-  return loadConsoleSupport(db);
+  const [view, moderation] = await Promise.all([loadConsoleSupport(db), loadConsoleModeration(db)]);
+  return { ...view, moderation };
 }
 
 export type { ConsoleSupportView, SplitToResolve };

@@ -2,15 +2,17 @@
 
 import clsx from 'clsx';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useId, useRef, useState, useTransition } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import { submitSupportTicketAction } from '@/app/[locale]/(public)/[orgSlug]/ayuda/actions';
 import { useReauth } from '@/components/account/use-reauth';
 import { FormAlert } from '@/components/auth/auth-ui';
 import { LoadingRegion, Skeleton } from '@/components/ui/skeleton';
-import { cleanSupportText, SUPPORT_MESSAGE_MAX, SUPPORT_MESSAGE_MIN, SUPPORT_SUBJECT_MAX, SUPPORT_SUBJECT_MIN, SUPPORT_TOPICS, targetOfTopic, type SupportTopicValue } from '@/core/support/support-text';
+import { cleanSupportText, clipText, SUPPORT_MESSAGE_MAX, SUPPORT_MESSAGE_MIN, SUPPORT_SUBJECT_MAX, SUPPORT_SUBJECT_MIN, SUPPORT_TOPICS, targetOfTopic, type SupportTopicValue } from '@/core/support/support-text';
 import { Link } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth/auth-client';
+import { safeNextPath } from '@/lib/auth/protected-paths';
 import { localizedPath } from '@/lib/seo/marketing-routes';
+import { helpPath } from '@/lib/seo/portal-routes';
 import type { Locale } from '@/i18n/routing';
 
 /**
@@ -20,11 +22,28 @@ import type { Locale } from '@/i18n/routing';
  * texto se detectan también aquí (con los mismos mínimos que el servidor), se asocian a su campo y mueven el foco al primero que falla.
  */
 
+/** La parte de la dirección tras «?». Se lee así porque al volver del acceso se navega sin recargar y la dirección cambia después del primer pintado. */
+const subscribeNothing = () => () => undefined;
+const readSearch = () => window.location.search;
+const serverSearch = () => '';
+
 const fieldClass = (invalid: boolean) => clsx('min-h-11 w-full rounded-xl border-2 bg-white px-3 py-2 font-semibold', invalid ? 'border-red-700' : 'border-patio-rule-strong');
 
 type Sent = { ticketCode: string; rectification: boolean };
 
-export function SupportForm({ orgSlug, loginHref }: { orgSlug: string; loginHref: string }) {
+/** La petición de retirar una imagen que llega desde «Pedir que se retire esta imagen» (Sprint 5.24a): su tema y de qué imagen se trata, en la dirección. */
+function imageRequestFrom(search: string): { about: string } | null {
+  const params = new URLSearchParams(search);
+  return params.get('tema') === 'imagen' ? { about: clipText(cleanSupportText(params.get('de') ?? ''), SUPPORT_SUBJECT_MAX) } : null;
+}
+
+/** El acceso que devuelve a la petición de retirada. Si el nombre de la imagen no cabe en lo que admite `next` (512 caracteres), va recortado. */
+function imageLoginHref(helpHref: string, about: string, fallback: string): string {
+  const next = [about, clipText(about, 40)].map((name) => `${helpHref}?tema=imagen&de=${encodeURIComponent(name)}#support-title`).find((path) => safeNextPath(path));
+  return next ? `/login?next=${encodeURIComponent(next)}` : fallback;
+}
+
+export function SupportForm({ orgSlug, orgName, loginHref, forProfitSchool = false }: { orgSlug: string; orgName: string; loginHref: string; forProfitSchool?: boolean }) {
   const t = useTranslations('portal.help.support');
   const locale = useLocale() as Locale;
   const { data, isPending, error: sessionError, refetch } = authClient.useSession();
@@ -39,9 +58,15 @@ export function SupportForm({ orgSlug, loginHref }: { orgSlug: string; loginHref
   }, [throttled, refetch]);
   const email = data?.user.email ?? '';
   const reauth = useReauth(email);
-  const ids = { topic: useId(), subject: useId(), message: useId(), hint: useId(), counter: useId(), limits: useId(), routing: useId(), error: useId() };
-  const [topic, setTopic] = useState<SupportTopicValue>('INITIATIVE');
-  const [subject, setSubject] = useState('');
+  const ids = { topic: useId(), subject: useId(), message: useId(), hint: useId(), counter: useId(), limits: useId(), routing: useId(), error: useId(), privacy: useId() };
+  const imageRequest = imageRequestFrom(useSyncExternalStore(subscribeNothing, readSearch, serverSearch));
+  // Quien llega sin sesión a pedir que se retire una imagen vuelve, al entrar, con la petición ya elegida y de qué imagen se trata.
+  const loginTarget = imageRequest ? imageLoginHref(localizedPath(locale, helpPath(orgSlug)), imageRequest.about, loginHref) : loginHref;
+  // Mientras la persona no elija otra cosa, mandan los de la petición que trae la dirección.
+  const [chosenTopic, setTopic] = useState<SupportTopicValue | null>(null);
+  const [typedSubject, setSubject] = useState<string | null>(null);
+  const topic = chosenTopic ?? (imageRequest ? 'IMAGE_REMOVAL' : 'INITIATIVE');
+  const subject = typedSubject ?? (imageRequest?.about ? clipText(t('imageSubject', { about: imageRequest.about }), SUPPORT_SUBJECT_MAX) : '');
   const [message, setMessage] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<Sent | null>(null);
@@ -108,7 +133,7 @@ export function SupportForm({ orgSlug, loginHref }: { orgSlug: string; loginHref
       <div className="flex flex-col gap-3 rounded-2xl border-2 border-varsity-navy bg-varsity-ivory p-4" data-testid="support-login">
         <h3 className="font-corp text-lg font-extrabold text-varsity-navy">{t('loginTitle')}</h3>
         <p className="text-ink-soft">{t('loginText')}</p>
-        <Link href={loginHref} prefetch={false} className="tactile-btn self-start">
+        <Link href={loginTarget} prefetch={false} className="tactile-btn self-start">
           {t('loginAction')}
         </Link>
       </div>
@@ -136,7 +161,9 @@ export function SupportForm({ orgSlug, loginHref }: { orgSlug: string; loginHref
   }
 
   const invalid = error === 'errors.invalid';
-  const topicDescription = [ids.routing, topic === 'RECTIFICATION' ? ids.hint : null].filter(Boolean).join(' ');
+  const topicHint = topic === 'RECTIFICATION' ? t('rectificationHint') : topic === 'IMAGE_REMOVAL' ? t('imageHint', { entity: orgName }) : null;
+  const topicDescription = [ids.routing, topicHint ? ids.hint : null].filter(Boolean).join(' ');
+  const target = targetOfTopic(topic);
 
   // El diálogo de confirmación lleva sus propios formularios: va **fuera** de este (un `<form>` dentro de otro rompe la hidratación).
   return (
@@ -149,16 +176,16 @@ export function SupportForm({ orgSlug, loginHref }: { orgSlug: string; loginHref
           <select id={ids.topic} value={topic} onChange={(event) => setTopic(event.target.value as SupportTopicValue)} aria-describedby={topicDescription} className={fieldClass(false)}>
             {SUPPORT_TOPICS.map((option) => (
               <option key={option} value={option}>
-                {t(`topics.${option}`)}
+                {forProfitSchool && option === 'PAYMENT' ? t('topics.PAYMENT_SCHOOL') : t(`topics.${option}`)}
               </option>
             ))}
           </select>
           <p id={ids.routing} className="text-sm font-semibold text-varsity-navy" data-testid="support-routing">
             {t(`routing.${targetOfTopic(topic)}`)}
           </p>
-          {topic === 'RECTIFICATION' ? (
+          {topicHint ? (
             <p id={ids.hint} className="text-sm text-ink-soft">
-              {t('rectificationHint')}
+              {topicHint}
             </p>
           ) : null}
         </div>
@@ -189,7 +216,7 @@ export function SupportForm({ orgSlug, loginHref }: { orgSlug: string; loginHref
             maxLength={SUPPORT_MESSAGE_MAX}
             rows={5}
             aria-invalid={invalid && cleanSupportText(message).length < SUPPORT_MESSAGE_MIN}
-            aria-describedby={invalid ? `${ids.counter} ${ids.limits} ${ids.error}` : `${ids.counter} ${ids.limits}`}
+            aria-describedby={invalid ? `${ids.counter} ${ids.limits} ${ids.privacy} ${ids.error}` : `${ids.counter} ${ids.limits} ${ids.privacy}`}
             className={clsx(fieldClass(invalid && cleanSupportText(message).length < SUPPORT_MESSAGE_MIN), 'min-h-32')}
           />
           <p id={ids.counter} className="text-sm text-ink-soft">
@@ -198,6 +225,13 @@ export function SupportForm({ orgSlug, loginHref }: { orgSlug: string; loginHref
           <p id={ids.limits} className="text-sm text-ink-soft">
             {t('limits', { subjectMin: SUPPORT_SUBJECT_MIN, messageMin: SUPPORT_MESSAGE_MIN })}
           </p>
+          {/* Lo que se hace con el mensaje, según a quién va (`L-115`; textos de docs/legal/primeras-capas.md §6). */}
+          <div id={ids.privacy} className="text-sm text-ink-soft" data-testid="support-privacy">
+            <p>{t(`privacy.${target}`, { entity: orgName })}</p>
+            <Link href="/privacidad" prefetch={false} className="inline-flex min-h-11 items-center underline">
+              {t('privacy.link')}
+            </Link>
+          </div>
         </div>
         {error ? (
           <div id={ids.error}>
@@ -206,7 +240,7 @@ export function SupportForm({ orgSlug, loginHref }: { orgSlug: string; loginHref
               {error === 'errors.login' ? (
                 <>
                   {' '}
-                  <Link href={loginHref} prefetch={false} className="underline">
+                  <Link href={loginTarget} prefetch={false} className="underline">
                     {t('loginAction')}
                   </Link>
                 </>

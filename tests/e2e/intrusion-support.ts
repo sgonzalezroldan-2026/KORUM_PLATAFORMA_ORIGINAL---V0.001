@@ -542,7 +542,11 @@ export function consolePayload(name: string, victim: Victim): unknown {
     },
     // Sprint 5.20c4: pedir a una entidad un servicio de KORUM o retirarlo, solo del Super-Admin verificado.
     requestKorumServiceAction: { organizationId: victim.organizationId, service: { concept: 'Servicio inventado por la entidad A', baseCents: 10_000 } },
-    withdrawKorumServiceAction: { organizationId: victim.organizationId, serviceId: 1, withdrawal: { explanation: 'Retirada escrita por la entidad A contra la entidad B.' } }
+    withdrawKorumServiceAction: { organizationId: victim.organizationId, serviceId: 1, withdrawal: { explanation: 'Retirada escrita por la entidad A contra la entidad B.' } },
+    // Sprint 5.24a: decidir sobre una respuesta denunciada, cerrar una petición de retirar una imagen y retirarla, solo del Super-Admin verificado.
+    moderateSupportReplyAction: { messageId: 1, decision: 'HIDE' },
+    closeImageRequestAction: { ticketCode: victim.ticketCode, outcome: 'REMOVED' },
+    removeImageByKorumAction: { organizationId: victim.organizationId, kind: 'BEFORE', refId: victim.payoutCampaignId, fileId: victim.kybFileId, reason: 'FAMILY_REQUEST' }
   };
   return (
     byName[name] ?? {

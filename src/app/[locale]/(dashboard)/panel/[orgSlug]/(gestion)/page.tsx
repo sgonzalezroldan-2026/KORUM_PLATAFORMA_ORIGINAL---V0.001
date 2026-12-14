@@ -79,7 +79,7 @@ export default async function PanelHomePage({ params, searchParams }: { params: 
     <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8">
       <header className="flex flex-col gap-2">
         <h1 className="font-joy text-3xl font-bold text-varsity-navy">{t('welcome', { name: organization.name })}</h1>
-        <p className="max-w-3xl text-ink-soft">{t('intro')}</p>
+        <p className="max-w-3xl text-ink-soft">{t(org.forProfitSchool ? 'introSchool' : 'intro')}</p>
       </header>
 
       {/* Recordatorio, nunca un freno (decisión 183): sale en las facturas de KORUM; no impide liquidar ni la entrega automática. */}
@@ -92,7 +92,7 @@ export default async function PanelHomePage({ params, searchParams }: { params: 
         </p>
       ) : null}
 
-      {welcome ? <WelcomeCelebration locale={locale} entityName={organization.name} /> : null}
+      {welcome ? <WelcomeCelebration locale={locale} entityName={organization.name} forProfitSchool={org.forProfitSchool} /> : null}
       {bienvenida !== undefined ? <WelcomeUrlCleanup /> : null}
 
       {reachedTier ? (
@@ -115,6 +115,7 @@ export default async function PanelHomePage({ params, searchParams }: { params: 
         readySigners={signers.filter((signer) => signer.status === 'ACTIVE').length}
         kybStatus={org.kybStatus}
         signatureMode={org.signatureMode}
+        forProfitSchool={org.forProfitSchool}
         canCloseEarly={memberships.some((membership) => membership.role === 'DIRECTOR' || membership.role === 'COSIGNER')}
       />
 

@@ -10,6 +10,8 @@ import { inTransaction, type Db } from '@/lib/db';
 import { writeAudit } from '@/services/audit/audit.service';
 import { deleteStoredCard } from '@/services/payments/card-tokens';
 import type { PaymentProvider } from '@/services/payments/payment-provider';
+import { openImageRemovalWhere } from '@/core/support/support-thread-rules';
+import { wipeErasedTicketInTx } from '@/services/support/support-thread';
 
 /**
  * Derecho de supresión (RGPD art. 17, QA-REG03). La persona deja de ser identificable y **se conserva lo que exige la ley**:
@@ -155,7 +157,15 @@ async function anonymizeRecords(tx: Db, user: ErasedUser, hmacSecret: string, no
   // Las que la persona escribió en nombre de su entidad hacia KORUM (`fromOrganization`) son de la entidad: solo se suelta su email (Sprint 4.4c).
   // Se encuentran por su autora (`senderUserId`, Sprint 5.10b) y, si el email está verificado, también por él (las que no tienen autora guardada).
   const ownTickets = { OR: [{ senderUserId: user.id }, ...(user.emailVerified ? [{ senderEmail: user.email }] : [])] };
-  await tx.supportTicket.updateMany({ where: { ...ownTickets, fromOrganization: false }, data: { senderEmail: null, senderUserId: null, subject: '', message: '', replyMessage: null } });
+  // Una petición de retirar una imagen (`L-008`) sin resolver conserva su texto y su conversación, sin email ni autora, hasta que se resuelve (`wipeErasedTicketInTx`):
+  // sin ellos no se sabría qué imagen quitar y la promesa de las 72 horas se perdería sin que nadie lo supiera.
+  const pendingRemovals = (await tx.supportTicket.findMany({ where: { AND: [ownTickets, { fromOrganization: false }, openImageRemovalWhere()] }, select: { id: true } })).map((row) => row.id);
+  // La conversación (Sprint 5.24a) se borra con la consulta, antes de soltar a su autora (con la que se encuentra).
+  await tx.supportMessage.deleteMany({ where: { ticket: { ...ownTickets, fromOrganization: false, id: { notIn: pendingRemovals } } } });
+  await tx.supportTicket.updateMany({ where: { ...ownTickets, fromOrganization: false, id: { notIn: pendingRemovals } }, data: { senderEmail: null, senderUserId: null, subject: '', message: '' } });
+  await tx.supportTicket.updateMany({ where: { id: { in: pendingRemovals } }, data: { senderEmail: null, senderUserId: null } });
+  // Si alguien la resolvió mientras tanto, ya nadie más la vaciaría: se vacía ahora (con la fila bloqueada por la escritura anterior).
+  for (const id of pendingRemovals) await wipeErasedTicketInTx(tx, id);
   await tx.supportTicket.updateMany({ where: { ...ownTickets, fromOrganization: true }, data: { senderEmail: null, senderUserId: null } });
   await tx.consentRecord.updateMany({ where: { userId: user.id }, data: { subjectEmailHmac: null } });
   await tx.walletSubscription.updateMany({ where: { userId: user.id, status: { in: ['PENDING', 'ACTIVE', 'PAUSED'] } }, data: { status: 'CANCELLED', statusReason: 'ACCOUNT_ERASED', statusChangedAt: now } });

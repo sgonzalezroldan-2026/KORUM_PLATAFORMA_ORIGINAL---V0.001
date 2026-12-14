@@ -3,6 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { kybRetainUntil } from '@/core/panel/entity-settings-rules';
 import { fiscalCutoff, fiscalRetainUntil, lastExpiredFiscalYear, RETENTION } from '@/core/privacy/retention-policy';
+import { publicationCutoff } from '@/core/privacy/retention-purge';
 import { AUDIT_PERSON_KEYS } from '@/core/privacy/retention-unlink';
 
 /** Sprint 5.10b: todos los plazos de la tabla de plazos (`docs/legal/tabla-de-plazos.md`) viven en `retention-policy.ts` y en ningún otro sitio. */
@@ -91,5 +92,15 @@ describe('tabla de plazos en el código', () => {
     };
     walk(path.join(process.cwd(), 'src'));
     expect(offenders).toEqual([]);
+  });
+});
+
+// La base deja borrar lo aceptado en el año UTC `Y` desde el 1 de enero UTC de `Y + 7` (triggers de `TariffAcceptance` e `InitiativeTextVersion`): el corte de la
+// tarea no puede pasar de ahí ni en la hora en que España ya está en el año nuevo y UTC todavía no.
+describe('el corte de lo publicado no se adelanta a la base (N145)', () => {
+  it('a las 23:30 UTC del 31 de diciembre usa el corte del año UTC; una hora después, el de España', () => {
+    expect(publicationCutoff(new Date('2032-12-31T23:30:00Z')).toISOString()).toBe('2026-01-01T00:00:00.000Z');
+    expect(publicationCutoff(new Date('2033-01-01T00:30:00Z')).toISOString()).toBe('2026-12-31T23:00:00.000Z');
+    expect(publicationCutoff(new Date('2033-06-15T12:00:00Z')).toISOString()).toBe('2026-12-31T23:00:00.000Z');
   });
 });

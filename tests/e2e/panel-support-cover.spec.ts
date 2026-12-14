@@ -8,8 +8,8 @@ import { registerEntityAndEnterPanel } from './panel-support';
 
 /**
  * Sprint 4.4c · Soporte del centro e imagen de la campaña (QA-F09 y QA-S03), como personas reales con la compilación de producción:
- *  - una familia escribe una consulta al centro y quien dirige la ve en «Soporte» sin su email, la contesta una vez, la resuelve y la familia lo lee en
- *    su cuenta tras el aviso por email; el centro escribe a KORUM por su buzón y recibe el acuse;
+ *  - una familia escribe una consulta al centro y quien dirige la ve en «Soporte» sin su email y la contesta; la familia lo lee en su cuenta tras el aviso,
+ *    sigue la conversación y, resuelta, la reabre (Sprint 5.24a); el centro escribe a KORUM por su buzón y recibe el acuse;
  *  - quien dirige sube la imagen de una campaña (que se reduce a 1.600 px y sale sin metadatos), se ve en la ficha y en la tarjeta del portal y en la tarjeta
  *    de WhatsApp (menos de 300 KB), y se quita.
  * Catalán, axe, 430 px y sin errores de consola.
@@ -133,8 +133,8 @@ test.describe('Sprint 4.4c · soporte del centro', () => {
     await expect(page.getByTestId('approvals-notice')).toBeFocused();
     await expect(card.getByTestId('support-ticket-reply')).toContainText('Los toldos se instalan en las vacaciones de Navidad.');
     await expect(card).toContainText('En curso');
-    // Una consulta contestada ya no admite otra respuesta, solo resolverla.
-    await expect(card.getByLabel('Vuestra respuesta')).toHaveCount(0);
+    // La conversación sigue (hasta 5 respuestas): puede volver a contestar.
+    await expect(card.getByLabel('Vuestra siguiente respuesta')).toBeVisible();
     await expect(page.locator('body')).not.toContainText(familyEmail);
 
     // --- La familia recibe el aviso (sin el texto) y lo lee en su cuenta ---
@@ -144,18 +144,47 @@ test.describe('Sprint 4.4c · soporte del centro', () => {
     await family.goto('/mi-cuenta');
     await server(family.getByTestId('support-list')).toContainText('Los toldos se instalan en las vacaciones de Navidad.');
 
-    // --- Resolver ---
+    // --- La familia sigue la conversación y el centro recibe el aviso, sin su email ---
+    const followSince = Date.now();
+    const thread = family.getByTestId('support-follow-up');
+    await thread.locator('summary').click();
+    await thread.getByRole('textbox').fill('Gracias. ¿Se podrán usar ya en enero?');
+    await checkPage(family, isMobile);
+    await thread.getByRole('button', { name: 'Enviar mensaje' }).click();
+    await server(family.getByTestId('support-follow-up-done')).toContainText('Mensaje enviado al centro.');
+    const signerNotice = await emailTo(entity.director, followSince, (body) => body.includes(code!));
+    expect(signerNotice).not.toContain(familyEmail);
+    expect(signerNotice).not.toContain('en enero');
+    await page.reload();
+    await server(card.getByTestId('support-ticket-follow-up')).toContainText('¿Se podrán usar ya en enero?');
+    await expect(card.getByTestId('support-awaiting')).toBeVisible();
+
+    // --- Resolver: con un mensaje de la familia sin contestar, pide confirmación ---
     await card.getByRole('button', { name: 'Marcar como resuelta' }).click();
+    await card.getByTestId('support-resolve-confirm').getByRole('button', { name: 'Sí, resolver sin responder' }).click();
     await server(page.getByTestId('approvals-notice')).toContainText(`La consulta ${code} está resuelta.`);
     await expect(page.getByTestId('support-waiting')).toHaveCount(0);
     await page.getByTestId('support-resolved').locator('summary').click();
     const resolved = page.getByTestId('support-resolved').locator(`[data-ticket-code="${code}"]`);
     await expect(resolved).toContainText('Resuelta');
     await expect(resolved.getByRole('button')).toHaveCount(0);
-    await withE2eDb(async (db) => {
-      const row = (await db.query(`SELECT "status", "resolvedAt" IS NOT NULL AS closed, "repliedAt" IS NOT NULL AS replied FROM "SupportTicket" WHERE "ticketCode" = $1`, [code])).rows[0];
-      expect(row).toMatchObject({ status: 'RESOLVED', closed: true, replied: true });
-    });
+    const stored = () =>
+      withE2eDb(async (db) => {
+        const { rows } = await db.query(`SELECT t."status", t."resolvedAt" IS NOT NULL AS closed, (SELECT count(*)::int FROM "SupportMessage" m WHERE m."ticketId" = t.id) AS messages FROM "SupportTicket" t WHERE t."ticketCode" = $1`, [code]);
+        return rows[0];
+      });
+    expect(await stored()).toMatchObject({ status: 'RESOLVED', closed: true, messages: 2 });
+
+    // --- La familia la reabre escribiendo en ella: vuelve a esperar respuesta ---
+    await family.reload();
+    const reopen = family.getByTestId('support-follow-up');
+    await reopen.getByText('Reabrir la consulta').click();
+    await reopen.getByRole('textbox').fill('Una última duda sobre los toldos.');
+    await reopen.getByRole('button', { name: 'Reabrir y enviar' }).click();
+    await server(family.getByTestId('support-follow-up-done')).toContainText('Consulta reabierta');
+    expect(await stored()).toMatchObject({ status: 'OPEN', closed: false, messages: 3 });
+    await page.reload();
+    await server(card.getByTestId('support-awaiting')).toBeVisible();
 
     // --- El centro escribe a KORUM: se avisa del primer campo que falla y, enviado, sale el código y el acuse ---
     const korum = page.getByTestId('support-korum-form');

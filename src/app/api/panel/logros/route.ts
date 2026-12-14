@@ -5,13 +5,13 @@ import { revalidateAchievements } from '@/lib/portal/revalidate-portal';
 import { getPrisma } from '@/lib/prisma';
 import { findOrganizationIdBySlug } from '@/repositories/organization.repository';
 import { recordAudit, ResourceNotFoundError, TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
-import { AchievementPhotoRejectedError, MAX_UPLOAD_BYTES, publishAchievementPhoto, saveThanksMessage } from '@/services/storage/achievement-photos.service';
+import { AchievementPhotoRejectedError, MAX_UPLOAD_BYTES, publishAchievementPhoto, removeAchievementPhoto, saveThanksMessage } from '@/services/storage/achievement-photos.service';
 import { DirectUploadError, takeDirectUpload } from '@/services/storage/direct-upload.service';
 import { FileRejectedError } from '@/services/storage/file-asset.service';
 import { getStorageProvider } from '@/services/storage/provider-factory';
 
 /**
- * Fotos Antes / Después y agradecimiento de un logro (Sprint 3.6). Es una ruta y no una Server Action porque las acciones tienen un tope de 1 MB y
+ * Fotos Antes / Después y agradecimiento de un logro (Sprint 3.6); desde el 5.24a también se quita una foto. Es una ruta y no una Server Action porque las acciones tienen un tope de 1 MB y
  * subir el límite sería para toda la aplicación. Quien llama sale de la sesión (membresía `DIRECTOR` o `COSIGNER` con el segundo factor); la
  * entidad, de su `orgSlug`; nada de eso se acepta como identificador de confianza. Se comprueba que la petición viene de la propia web (cabecera
  * `Origin`) y se corta por tamaño antes de leer el cuerpo: las cuentas de las entidades son un objetivo de ataque como las demás.
@@ -23,7 +23,7 @@ import { getStorageProvider } from '@/services/storage/provider-factory';
 const uploadIdSchema = z.string().uuid();
 
 const fields = z.object({
-  intent: z.enum(['photo', 'thanks']),
+  intent: z.enum(['photo', 'thanks', 'remove']),
   orgSlug: z.string().min(1).max(80),
   initiativeId: z.coerce.number().int().positive().max(2_147_483_647)
 });
@@ -76,6 +76,12 @@ export async function POST(request: Request) {
       return json({ ok: true, message }, 200);
     }
     const slot = form.get('slot');
+    if (parsed.data.intent === 'remove') {
+      if (slot !== 'BEFORE' && slot !== 'AFTER') return json({ ok: false, error: 'INVALID_INPUT' }, 400);
+      const removed = await removeAchievementPhoto(db, getStorageProvider(), actor, { organizationId, initiativeId: parsed.data.initiativeId, slot });
+      revalidateAchievements(parsed.data.orgSlug);
+      return json({ ok: true, removed }, 200);
+    }
     const file = form.get('file');
     const uploadId = form.get('uploadId');
     if (slot !== 'BEFORE' && slot !== 'AFTER') return json({ ok: false, error: 'INVALID_INPUT' }, 400);

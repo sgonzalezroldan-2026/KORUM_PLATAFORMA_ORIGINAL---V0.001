@@ -29,6 +29,8 @@ export interface PanelHeaderOrganization {
   maintPaidCents: number;
   maintAnnualCapCents: number;
   quotaPeriod: string | null;
+  /** Colegio con ánimo de lucro sin ninguna campaña con presupuesto: ni cupos del curso ni «Campañas vencidas» (Sprint 5.24a, N133). */
+  hideBudgetSections?: boolean;
   /** Partes vigentes de la exención con su último día (Sprint 5.18a2, decisión 135). */
   exemptionLots?: ReadonlyArray<{ kind: 'DEFAULT' | 'MEDAL'; remainingCents: number; lastDay: string }>;
   /** Lo que caducó sin usarse en el curso, con su último día. */
@@ -96,11 +98,12 @@ export async function PanelManagementHeader({
   const capCents = organization.exemptCapPerCampaignCents;
   const strong = (chunks: React.ReactNode) => <strong className="font-corp font-extrabold tabular-nums text-varsity-emerald">{chunks}</strong>;
   const kyb = organization.kybStatus in KYB_TONE ? organization.kybStatus : 'PENDING';
+  const hideBudgetSections = organization.hideBudgetSections ?? false;
 
   return (
     <section aria-label={t('header.label')} className="border-b-2 border-varsity-navy/10 bg-white/90">
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-5">
-        <div className="mobile-stack grid gap-4 md:grid-cols-3">
+        <div className={`mobile-stack grid gap-4 ${hideBudgetSections ? 'md:grid-cols-2' : 'md:grid-cols-3'}`}>
           <div className="korum-trust-vault flex flex-col gap-2 p-4">
             <p className="font-corp text-sm font-extrabold text-varsity-navy">{t('wallet.title')}</p>
             <p className="font-corp text-2xl font-extrabold tabular-nums text-varsity-navy">{organization.walletId}</p>
@@ -113,42 +116,44 @@ export async function PanelManagementHeader({
                 {t(kyb === 'REJECTED' ? 'header.kybLinkFix' : 'header.kybLink')}
               </Link>
             )}
-            <p className="text-sm text-ink-soft">{t('wallet.explain')}</p>
+            <p className="text-sm text-ink-soft">{t(hideBudgetSections ? 'wallet.explainSchool' : 'wallet.explain')}</p>
           </div>
 
-          <div className="korum-trust-vault flex flex-col gap-2 p-4">
-            <p className="font-corp text-sm font-extrabold text-varsity-navy">{t('header.quotas.title', { period: organization.quotaPeriod ?? '' }).trim()}</p>
-            <ul className="flex flex-col gap-1.5 text-sm">
-              <li>
-                {t.rich('header.quotas.exempt', { remaining: money(organization.exemptRemainingCents), total: money(organization.exemptLimitCents), strong })}
-                {partsOf('DEFAULT')}
-                {expiredOf('DEFAULT')}
-              </li>
-              <li>
-                {grant.kind === 'USED'
-                  ? t('header.quotas.medalUsed', { title: grant.title })
-                  : grant.kind === 'AVAILABLE'
-                    ? grant.usedInTitle
-                      ? t.rich('header.quotas.medalAvailableUsed', { amount: money(grant.cents), title: grant.usedInTitle, strong })
-                      : t.rich('header.quotas.medalAvailable', { amount: money(grant.cents), strong })
-                    : t('header.quotas.medalNone')}
-                {partsOf('MEDAL')}
-                {expiredOf('MEDAL')}
-              </li>
-              <li>
-                {organization.maintActive
-                  ? t('header.quotas.maintenance', { paid: money(organization.maintPaidCents), cap: money(organization.maintAnnualCapCents) })
-                  : t('header.quotas.maintenanceOff', { amount: money(0) })}
-              </li>
-            </ul>
-            {lots.length > 0 ? <p className="text-sm text-ink-soft">{t('header.quotas.publishInTime')}</p> : null}
-            {capBps !== undefined && capCents !== undefined ? (
-              // El tope por campaña siempre limita por su importe; el porcentaje, solo por debajo del 100 % (que es «sin límite por porcentaje»).
-              <p className="text-sm text-ink-soft" data-testid="exemption-cap">
-                {capBps < 10_000 ? t('header.quotas.cap', { pct: formatBps(capBps, locale), amount: money(capCents) }) : t('header.quotas.capAmountOnly', { amount: money(capCents) })}
-              </p>
-            ) : null}
-          </div>
+          {hideBudgetSections ? null : (
+            <div className="korum-trust-vault flex flex-col gap-2 p-4">
+              <p className="font-corp text-sm font-extrabold text-varsity-navy">{t('header.quotas.title', { period: organization.quotaPeriod ?? '' }).trim()}</p>
+              <ul className="flex flex-col gap-1.5 text-sm">
+                <li>
+                  {t.rich('header.quotas.exempt', { remaining: money(organization.exemptRemainingCents), total: money(organization.exemptLimitCents), strong })}
+                  {partsOf('DEFAULT')}
+                  {expiredOf('DEFAULT')}
+                </li>
+                <li>
+                  {grant.kind === 'USED'
+                    ? t('header.quotas.medalUsed', { title: grant.title })
+                    : grant.kind === 'AVAILABLE'
+                      ? grant.usedInTitle
+                        ? t.rich('header.quotas.medalAvailableUsed', { amount: money(grant.cents), title: grant.usedInTitle, strong })
+                        : t.rich('header.quotas.medalAvailable', { amount: money(grant.cents), strong })
+                      : t('header.quotas.medalNone')}
+                  {partsOf('MEDAL')}
+                  {expiredOf('MEDAL')}
+                </li>
+                <li>
+                  {organization.maintActive
+                    ? t('header.quotas.maintenance', { paid: money(organization.maintPaidCents), cap: money(organization.maintAnnualCapCents) })
+                    : t('header.quotas.maintenanceOff', { amount: money(0) })}
+                </li>
+              </ul>
+              {lots.length > 0 ? <p className="text-sm text-ink-soft">{t('header.quotas.publishInTime')}</p> : null}
+              {capBps !== undefined && capCents !== undefined ? (
+                // El tope por campaña siempre limita por su importe; el porcentaje, solo por debajo del 100 % (que es «sin límite por porcentaje»).
+                <p className="text-sm text-ink-soft" data-testid="exemption-cap">
+                  {capBps < 10_000 ? t('header.quotas.cap', { pct: formatBps(capBps, locale), amount: money(capCents) }) : t('header.quotas.capAmountOnly', { amount: money(capCents) })}
+                </p>
+              ) : null}
+            </div>
+          )}
 
           <div className="korum-trust-vault flex flex-col gap-3 p-4">
             <p className="font-corp text-sm font-extrabold text-varsity-navy">{organization.signatureMode === 'SINGLE' ? t('signers.titleSingle', { ready }) : t('signers.title', { ready, total: 2 })}</p>
@@ -170,7 +175,7 @@ export async function PanelManagementHeader({
             {isDirector && signers.some((signer) => signer.role === 'COSIGNER' && signer.status === 'INVITED') ? <ResendInvitationButton orgSlug={organization.slug} /> : null}
           </div>
         </div>
-        <PanelNav orgSlug={organization.slug} pendingApprovals={pendingApprovals} pendingSupport={pendingSupport} />
+        <PanelNav orgSlug={organization.slug} pendingApprovals={pendingApprovals} pendingSupport={pendingSupport} hideExpired={hideBudgetSections} />
       </div>
     </section>
   );

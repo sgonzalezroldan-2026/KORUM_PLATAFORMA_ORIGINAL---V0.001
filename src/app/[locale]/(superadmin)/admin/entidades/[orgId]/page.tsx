@@ -9,6 +9,7 @@ import { BiInitiativesTables } from "@/components/admin/bi-initiatives-tables";
 import { OrgCategories } from "@/components/admin/org-categories";
 import { OrgDirectEmail } from "@/components/admin/org-direct-email";
 import { OrgDirectMessages } from "@/components/admin/org-direct-messages";
+import { OrgImages } from "@/components/admin/org-images";
 import { OrgInvoices } from "@/components/admin/org-invoices";
 import { OrgKybReview } from "@/components/admin/org-kyb-review";
 import { OrgSeats } from "@/components/admin/org-seats";
@@ -37,6 +38,7 @@ import {
   loadServiceRequests,
 } from "@/services/admin/korum-services.service";
 import { blockedCopyAllows } from "@/repositories/tenant-guard";
+import { loadEntityImages } from "@/services/admin/entity-images.service";
 
 export const dynamic = "force-dynamic";
 
@@ -80,11 +82,12 @@ export default async function AdminOrganizationPage({
   const { actor } = await requireSuperadminAccess(locale);
   const view = await getOrganization360(getPrisma(), actor, orgId);
   if (!view) notFound();
-  const [t, format, services, korumPayments] = await Promise.all([
+  const [t, format, services, korumPayments, images] = await Promise.all([
     getTranslations({ locale, namespace: "admin.org360" }),
     getFormatter({ locale }),
     loadServiceRequests(getPrisma(), view.organization.id),
     loadKorumPaymentsForAdmin(getPrisma(), view.organization.id),
+    loadEntityImages(getPrisma(), view.organization.id),
   ]);
   const { organization } = view;
   const raisedCents = view.business.initiatives.reduce(
@@ -135,6 +138,7 @@ export default async function AdminOrganizationPage({
               "meta-maxima",
               "categorias",
               "servicios-korum",
+              "imagenes",
               "facturas",
               "contacto",
               "negocio",
@@ -389,6 +393,10 @@ export default async function AdminOrganizationPage({
           )}
         </Block>
       </div>
+
+      <Block id="imagenes" title={t("images.title")} hint={t("images.hint")}>
+        <OrgImages organizationId={organization.id} images={images} />
+      </Block>
 
       <Block
         id="facturas"

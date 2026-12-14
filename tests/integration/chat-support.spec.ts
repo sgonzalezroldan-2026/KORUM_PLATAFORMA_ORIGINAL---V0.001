@@ -320,11 +320,12 @@ describe('privacidad del chat y de las consultas', () => {
     expect(await db.ideaMessage.count({ where: { ideaId: old.idea.id } })).toBe(0);
     expect(await db.ideaMessage.count({ where: { ideaId: recent.idea.id } })).toBe(1);
 
-    const resolved = await db.supportTicket.create({ data: { ticketCode: uniqueId('TCK-OLD'), originLabel: 'Centro', senderEmail: 'vieja@pruebas.example', subject: 'Antigua', message: 'Consulta antigua resuelta', replyMessage: 'Hecho', status: 'RESOLVED', resolvedAt: new Date(NOW.getTime() - 800 * DAY) } });
+    const resolved = await db.supportTicket.create({ data: { ticketCode: uniqueId('TCK-OLD'), originLabel: 'Centro', senderEmail: 'vieja@pruebas.example', subject: 'Antigua', message: 'Consulta antigua resuelta', messages: { create: { author: 'ANSWERER', body: 'Hecho' } }, status: 'RESOLVED', resolvedAt: new Date(NOW.getTime() - 800 * DAY) } });
     // Sprint 4.4c: el plazo cuenta desde el cierre (`resolvedAt`), no desde el último cambio de la fila (`updatedAt`, que aquí es reciente).
     const open = await db.supportTicket.create({ data: { ticketCode: uniqueId('TCK-OPEN'), originLabel: 'Centro', senderEmail: 'abierta@pruebas.example', subject: 'Abierta', message: 'Consulta abierta sin resolver' } });
     await purgeResolvedSupportTickets(db, NOW, 500);
-    expect(await db.supportTicket.findUniqueOrThrow({ where: { id: resolved.id } })).toMatchObject({ senderEmail: null, message: '', subject: '', replyMessage: null, status: 'RESOLVED' });
+    expect(await db.supportTicket.findUniqueOrThrow({ where: { id: resolved.id } })).toMatchObject({ senderEmail: null, message: '', subject: '', status: 'RESOLVED' });
+    expect(await db.supportMessage.count({ where: { ticketId: resolved.id } })).toBe(0);
     expect(await db.supportTicket.findUniqueOrThrow({ where: { id: open.id } })).toMatchObject({ senderEmail: 'abierta@pruebas.example', message: 'Consulta abierta sin resolver' });
     // Una consulta que nunca se resolvió caduca igualmente a los dos años de abrirse.
     const abandoned = await db.supportTicket.create({ data: { ticketCode: uniqueId('TCK-AB'), originLabel: 'Centro', senderEmail: 'olvidada@pruebas.example', subject: 'Olvidada', message: 'Consulta que nadie contestó', createdAt: new Date(NOW.getTime() - 800 * DAY) } });

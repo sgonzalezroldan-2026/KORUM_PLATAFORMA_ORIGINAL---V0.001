@@ -24,6 +24,7 @@ import { sponsorBadgeEnded, sponsorDecisionReminder, sponsorEntityInvoice, spons
 import { sponsorAmplified, sponsorDonationReceived, sponsorDonationThanks, sponsorModeChanged } from './definitions-sponsor-modes';
 import { kybHolderNotice, orgKybStatus, signerHandover } from './definitions-team';
 import { platformMessage } from './definitions-platform';
+import { imageRemovedByKorum, supportFollowUp, supportImageClosedByKorum, supportImageRemoval, supportImageRemovalKorum, supportImageRequestClosed, supportReplyHidden, supportReplyRestored, supportReportDecided } from './definitions-support';
 import { exemptionExpiringSoon, exemptionGranted, medalLevelUp } from './definitions-medals';
 import { exemptReviewApproved, exemptReviewRejected, exemptReviewSubmitted } from './definitions-exempt-review';
 import { tariffAccepted, tariffChanged } from './definitions-tariffs';
@@ -130,6 +131,16 @@ const ENTRIES = [
   register('account.emailChanged', accountEmailChanged),
   register('support.received', supportReceived),
   register('support.replied', supportReplied),
+  // Sprint 5.24a: conversación de soporte, denuncias e imágenes.
+  register('support.followUp', supportFollowUp),
+  register('support.imageRemoval', supportImageRemoval),
+  register('support.imageRemovalKorum', supportImageRemovalKorum),
+  register('support.imageClosedByKorum', supportImageClosedByKorum),
+  register('support.replyRestored', supportReplyRestored),
+  register('support.replyHidden', supportReplyHidden),
+  register('support.reportDecided', supportReportDecided),
+  register('support.imageRequestClosed', supportImageRequestClosed),
+  register('image.removedByKorum', imageRemovedByKorum),
   register('platform.message', platformMessage),
   register('legal.changeNotice', legalChangeNotice),
   register('legal.privacyChange', legalPrivacyChange),

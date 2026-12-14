@@ -7,29 +7,33 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { answerTicketAction } from '@/app/[locale]/(dashboard)/panel/[orgSlug]/(gestion)/soporte/actions';
 import { FormAlert } from '@/components/auth/auth-ui';
 import { REPLY_MAX, REPLY_MIN } from '@/core/support/support-inbox-rules';
-import { cleanSupportText } from '@/core/support/support-text';
+import { cleanSupportText, imageRemovalDeadline, imageRemovalSince, REOPEN_DAYS, THREAD_MESSAGES_PER_SIDE } from '@/core/support/support-text';
 import type { InboxTicket } from '@/repositories/support-inbox.repository';
 import { useApprovalsNotice } from './approvals-notice';
 
 /**
  * Una consulta de una familia al centro (Sprint 4.4c). Se ve el código, el tema, la fecha y el texto, **nunca quién escribe**: el centro contesta desde
- * la plataforma y la familia lo ve en *Mi cuenta* (y recibe un aviso sin el texto). La respuesta es una por consulta; después solo se cambia el estado,
- * que no retrocede. El éxito se anuncia en el aviso de la página (la tarjeta cambia de lista al resolverse y se vuelve a montar); los errores van junto al
+ * la plataforma y la familia lo ve en *Mi cuenta* (y recibe un aviso sin el texto). Es una conversación corta (Sprint 5.24a): hasta 5 respuestas por lado mientras
+ * no esté resuelta; el estado no retrocede (solo la familia la reabre, 14 días). Una petición de retirar una imagen enseña su plazo de 72 horas. El éxito se anuncia en el aviso de la página (la tarjeta cambia de lista al resolverse y se vuelve a montar); los errores van junto al
  * formulario y se anuncian aunque se repitan.
  */
-export function SupportTicketCard({ orgSlug, ticket, canAct }: { orgSlug: string; ticket: InboxTicket; canAct: boolean }) {
+export function SupportTicketCard({ orgSlug, ticket, canAct, now }: { orgSlug: string; ticket: InboxTicket; canAct: boolean; now: string }) {
   const t = useTranslations('panel.support');
   const format = useFormatter();
   const router = useRouter();
   const notify = useApprovalsNotice();
-  const ids = { reply: useId(), help: useId(), resolve: useId(), fieldError: useId(), title: useId(), confirm: useId() };
+  const ids = { reply: useId(), help: useId(), resolve: useId(), fieldError: useId(), title: useId(), confirm: useId(), removed: useId(), removedHelp: useId(), removedError: useId() };
   const replyField = useRef<HTMLTextAreaElement>(null);
   const [reply, setReply] = useState('');
   const [resolveToo, setResolveToo] = useState(false);
+  /** Una petición de retirar una imagen solo se resuelve diciendo que se ha retirado; si no, KORUM deja de verla. */
+  const removedBox = useRef<HTMLInputElement>(null);
+  const [removed, setRemoved] = useState(false);
+  const [removedMissing, setRemovedMissing] = useState(false);
   /** Un texto demasiado corto se avisa junto al campo y el foco va al campo; lo que responde el servidor, en el aviso del formulario (que recibe el foco). */
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  /** «Resolver sin responder» no se deshace (la familia no recibe respuesta ni aviso y la consulta no se reabre): pide confirmación en línea, con el foco en ella. */
+  /** Resolver sin haber contestado, con un texto a medias o con un mensaje de la familia sin contestar la deja sin respuesta: pide confirmación en línea, con el foco en ella. */
   const [confirmingResolve, setConfirmingResolve] = useState(false);
   const confirmRef = useRef<HTMLDivElement>(null);
   const [error, setErrorText] = useState<{ text: string; at: number } | null>(null);
@@ -38,9 +42,18 @@ export function SupportTicketCard({ orgSlug, ticket, canAct }: { orgSlug: string
     if (confirmingResolve) confirmRef.current?.focus();
   }, [confirmingResolve]);
   const open = ticket.status !== 'RESOLVED';
-  const hasReply = ticket.replyMessage !== null;
+  const answers = ticket.messages.filter((message) => message.author === 'ANSWERER').length;
+  const hasReply = answers > 0;
+  const canReply = answers < THREAD_MESSAGES_PER_SIDE;
+  /** La familia escribió después de la última respuesta: se dice, para que no se pierda entre las demás. */
+  const awaiting = open && ticket.messages.at(-1)?.author === 'SENDER';
+  const isRemoval = ticket.topic === 'IMAGE_REMOVAL' && open;
+  const removalDeadline = isRemoval ? imageRemovalDeadline(new Date(imageRemovalSince(ticket))) : null;
+  const resolveDirectly = hasReply && !awaiting && reply.trim() === '';
+  // Gastados todos sus mensajes, la familia ya no puede reabrirla: la confirmación no lo promete.
+  const familyCanReopen = ticket.messages.filter((message) => message.author === 'SENDER').length < THREAD_MESSAGES_PER_SIDE;
 
-  async function send(payload: { reply?: string; status?: 'IN_PROGRESS' | 'RESOLVED' }, success: string | ((notified: boolean) => string)) {
+  async function send(payload: { reply?: string; status?: 'IN_PROGRESS' | 'RESOLVED'; imageRemoved?: true }, success: string | ((notified: boolean) => string)) {
     setBusy(true);
     setError(null);
     setFieldError(null);
@@ -51,6 +64,8 @@ export function SupportTicketCard({ orgSlug, ticket, canAct }: { orgSlug: string
         setConfirmingResolve(false);
         setReply('');
         setResolveToo(false);
+        setRemoved(false);
+        setRemovedMissing(false);
         router.refresh();
       } else setError(t(`errors.${result.reason}`));
     } catch {
@@ -58,6 +73,28 @@ export function SupportTicketCard({ orgSlug, ticket, canAct }: { orgSlug: string
     } finally {
       setBusy(false);
     }
+  }
+
+  /** En una petición de retirada, resolver exige la casilla: el aviso sale junto a ella y el foco va a ella. */
+  function removalMissing(): boolean {
+    if (!isRemoval || removed) return false;
+    setError(null);
+    setRemovedMissing(true);
+    removedBox.current?.focus();
+    return true;
+  }
+
+  const resolution = () => ({ status: 'RESOLVED' as const, ...(isRemoval ? { imageRemoved: true as const } : {}) });
+
+  /** La casilla se mira otra vez al confirmar: se puede haber desmarcado con la confirmación abierta. */
+  function resolveNow() {
+    if (!removalMissing()) void send(resolution(), t('markedResolved', { code: ticket.ticketCode }));
+  }
+
+  function askResolve() {
+    if (removalMissing()) return;
+    if (resolveDirectly) resolveNow();
+    else setConfirmingResolve(true);
   }
 
   function submitReply(event: React.FormEvent) {
@@ -68,10 +105,12 @@ export function SupportTicketCard({ orgSlug, ticket, canAct }: { orgSlug: string
       replyField.current?.focus();
       return;
     }
-    void send({ reply, ...(resolveToo ? { status: 'RESOLVED' as const } : {}) }, (notified) => t(resolveToo ? 'sentAndResolved' : notified ? 'sent' : 'sentNoNotice', { code: ticket.ticketCode }));
+    if (resolveToo && removalMissing()) return;
+    void send({ reply, ...(resolveToo ? resolution() : {}) }, (notified) => t(resolveToo ? 'sentAndResolved' : notified ? 'sent' : 'sentNoNotice', { code: ticket.ticketCode }));
   }
 
   const date = (iso: string) => format.dateTime(new Date(iso), { dateStyle: 'medium', timeZone: 'Europe/Madrid' });
+  const dateTime = (value: Date) => format.dateTime(value, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' });
 
   return (
     <li aria-labelledby={ids.title} className="flex flex-col gap-2 rounded-2xl border-2 border-varsity-navy/20 bg-white p-4" data-testid="support-ticket" data-ticket-code={ticket.ticketCode} data-status={ticket.status}>
@@ -80,22 +119,65 @@ export function SupportTicketCard({ orgSlug, ticket, canAct }: { orgSlug: string
         <span className={clsx('rounded-full border-2 px-3 py-0.5 text-sm font-bold', open ? 'border-amber-500 bg-amber-50 text-amber-950' : 'border-stone-300 text-ink-soft')}>{t(`status.${ticket.status}`)}</span>
       </p>
       <p className="text-sm text-ink-soft">{t('line', { topic: t(`topics.${ticket.topic}`), date: date(ticket.createdAt) })}</p>
+      {removalDeadline ? (
+        <p className="rounded-xl border-2 border-amber-500 bg-amber-50 p-3 font-semibold text-amber-950" data-testid="support-image-deadline">
+          {t(removalDeadline.getTime() > Date.parse(now) ? 'imageDeadline' : 'imageDeadlinePassed', { date: dateTime(removalDeadline) })}
+        </p>
+      ) : null}
+      {awaiting ? (
+        <p className="text-sm font-extrabold text-amber-900" data-testid="support-awaiting">
+          {t('awaiting')}
+        </p>
+      ) : null}
       <p className="whitespace-pre-line wrap-break-word rounded-xl border border-stone-200 bg-stone-50 p-3" data-testid="support-ticket-message">
         {ticket.message === '' ? t('purged') : ticket.message}
       </p>
-      {hasReply ? (
-        <p className="whitespace-pre-line wrap-break-word rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-emerald-950" data-testid="support-ticket-reply">
-          <span className="font-extrabold">{`${t('yourReply', { date: ticket.repliedAt ? date(ticket.repliedAt) : '' })} `}</span>
-          {ticket.replyMessage}
+      {ticket.messages.map((message) => (
+        <p
+          key={message.id}
+          className={clsx('whitespace-pre-line wrap-break-word rounded-xl border p-3', message.author === 'ANSWERER' ? 'border-emerald-200 bg-emerald-50 text-emerald-950' : 'border-stone-200 bg-stone-50')}
+          data-testid={message.author === 'ANSWERER' ? 'support-ticket-reply' : 'support-ticket-follow-up'}
+        >
+          <span className="font-extrabold">{`${t(message.author === 'ANSWERER' ? 'yourReply' : 'theirMessage', { date: date(message.createdAt) })} `}</span>
+          {message.body}
+          {message.hidden ? <span className="mt-1 block text-sm font-bold text-red-900">{t('hiddenByKorum')}</span> : null}
         </p>
-      ) : null}
+      ))}
 
       {canAct && open && ticket.message !== '' ? (
         <div className="flex flex-col gap-3 border-t border-stone-200 pt-3">
-          {!hasReply ? (
+          {isRemoval ? (
+            <div className="flex flex-col gap-1 rounded-xl border-2 border-varsity-navy/20 p-3">
+              <label htmlFor={ids.removed} className="flex min-h-11 items-center gap-3 font-semibold text-varsity-navy">
+                <input
+                  id={ids.removed}
+                  ref={removedBox}
+                  type="checkbox"
+                  checked={removed}
+                  onChange={(event) => {
+                    setRemoved(event.target.checked);
+                    setRemovedMissing(false);
+                  }}
+                  aria-describedby={removedMissing ? `${ids.removedHelp} ${ids.removedError}` : ids.removedHelp}
+                  aria-invalid={removedMissing ? true : undefined}
+                  className="korum-check"
+                />
+                {t('imageRemoved.label')}
+              </label>
+              <p id={ids.removedHelp} className="text-sm text-ink-soft">
+                {t('imageRemoved.help')}
+              </p>
+              {removedMissing ? (
+                <p id={ids.removedError} role="alert" className="text-sm font-semibold text-red-800">
+                  {t('errors.IMAGE_NOT_CONFIRMED')}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+          {canReply ? (
             <form noValidate onSubmit={submitReply} className="flex flex-col gap-2">
               <label htmlFor={ids.reply} className="font-bold text-varsity-navy">
-                {t('replyLabel')}
+                {t(hasReply ? 'replyAgainLabel' : 'replyLabel')}
               </label>
               <textarea
                 id={ids.reply}
@@ -128,9 +210,14 @@ export function SupportTicketCard({ orgSlug, ticket, canAct }: { orgSlug: string
                 {busy ? t('sending') : t('send')}
               </button>
             </form>
-          ) : error ? (
-            <FormAlert key={error.at}>{error.text}</FormAlert>
-          ) : null}
+          ) : (
+            <>
+              <p className="text-sm text-ink-soft" data-testid="support-reply-limit">
+                {t('limit', { max: THREAD_MESSAGES_PER_SIDE })}
+              </p>
+              {error ? <FormAlert key={error.at}>{error.text}</FormAlert> : null}
+            </>
+          )}
           <div className="flex flex-wrap gap-3">
             {ticket.status === 'OPEN' && !hasReply ? (
               <button type="button" disabled={busy} aria-describedby={ids.title} onClick={() => void send({ status: 'IN_PROGRESS' }, t('markedInProgress', { code: ticket.ticketCode }))} className="inline-flex min-h-11 items-center rounded-xl border-2 border-varsity-navy px-4 font-bold text-varsity-navy disabled:opacity-60">
@@ -141,7 +228,7 @@ export function SupportTicketCard({ orgSlug, ticket, canAct }: { orgSlug: string
               type="button"
               disabled={busy}
               aria-describedby={ids.title}
-              onClick={() => (hasReply ? void send({ status: 'RESOLVED' }, t('markedResolved', { code: ticket.ticketCode })) : setConfirmingResolve(true))}
+              onClick={askResolve}
               className="inline-flex min-h-11 items-center rounded-xl border-2 border-varsity-navy px-4 font-bold text-varsity-navy disabled:opacity-60"
             >
               {t(hasReply ? 'markResolved' : 'markResolvedNoReply')}
@@ -150,10 +237,10 @@ export function SupportTicketCard({ orgSlug, ticket, canAct }: { orgSlug: string
           {confirmingResolve ? (
             <div ref={confirmRef} tabIndex={-1} role="group" aria-labelledby={ids.confirm} className="flex flex-col gap-3 rounded-xl border-2 border-amber-500 bg-amber-50 p-3" data-testid="support-resolve-confirm">
               <p id={ids.confirm} className="font-semibold text-amber-950">
-                {t(reply.trim() === '' ? 'confirmResolve.text' : 'confirmResolve.textWithDraft')}
+                {`${t(`confirmResolve.${isRemoval ? 'textRemoval' : 'text'}${reply.trim() !== '' ? 'WithDraft' : hasReply ? 'Awaiting' : ''}`)} ${familyCanReopen ? t('confirmResolve.reopen', { days: REOPEN_DAYS }) : t('confirmResolve.noReopen')}`}
               </p>
               <div className="flex flex-wrap gap-3">
-                <button type="button" disabled={busy} onClick={() => void send({ status: 'RESOLVED' }, t('markedResolved', { code: ticket.ticketCode }))} className="inline-flex min-h-11 items-center rounded-xl border-2 border-varsity-navy bg-varsity-navy px-4 font-bold text-varsity-ivory disabled:opacity-60">
+                <button type="button" disabled={busy} onClick={resolveNow} className="inline-flex min-h-11 items-center rounded-xl border-2 border-varsity-navy bg-varsity-navy px-4 font-bold text-varsity-ivory disabled:opacity-60">
                   {t('confirmResolve.yes')}
                 </button>
                 <button type="button" disabled={busy} onClick={() => setConfirmingResolve(false)} className="inline-flex min-h-11 items-center rounded-xl border-2 border-varsity-navy px-4 font-bold text-varsity-navy disabled:opacity-60">

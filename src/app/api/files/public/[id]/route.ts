@@ -13,9 +13,9 @@ import { getStorageProvider } from '@/services/storage/provider-factory';
 const FILE_ID = /^[a-z0-9]{20,40}$/;
 /**
  * El contenido de un fichero con ese identificador no cambia nunca (una foto nueva es un fichero nuevo), pero una foto que se retira (por ejemplo, porque
- * aparece un menor) debe dejar de verse pronto: un día, no un año.
+ * aparece un menor) debe dejar de verse pronto: una hora, no un año (decisión L-102, Sprint 5.24a).
  */
-const IMMUTABLE = 'public, max-age=86400';
+const PUBLIC_CACHE = 'public, max-age=3600';
 
 const notFound = () => new NextResponse(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
 
@@ -33,11 +33,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     return notFound();
   }
   const url = storage.publicUrl(file.bucket, file.objectKey);
-  if (/^https:\/\//.test(url)) return NextResponse.redirect(url, { status: 302, headers: { 'Cache-Control': IMMUTABLE } });
+  if (/^https:\/\//.test(url)) return NextResponse.redirect(url, { status: 302, headers: { 'Cache-Control': PUBLIC_CACHE } });
   if (isMemoryStorage(storage)) {
     const object = storage.readPublic(file.bucket, file.objectKey);
     if (!object) return notFound();
-    return new NextResponse(Buffer.from(object.body), { headers: { 'Content-Type': file.mimeType, 'Cache-Control': IMMUTABLE, 'X-Content-Type-Options': 'nosniff', ETag: `"${file.sha256}"` } });
+    return new NextResponse(Buffer.from(object.body), { headers: { 'Content-Type': file.mimeType, 'Cache-Control': PUBLIC_CACHE, 'X-Content-Type-Options': 'nosniff', ETag: `"${file.sha256}"` } });
   }
   return notFound();
 }

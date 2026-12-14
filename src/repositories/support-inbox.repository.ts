@@ -2,6 +2,7 @@ import { debtReference } from '@/core/finance/entity-debt-rules';
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
 import { DEBT_AGREEMENT_REFERENCE, type InboxStatus } from '@/core/support/support-inbox-rules';
 import type { KorumPrismaClient } from '@/lib/prisma';
+import { threadSelect, toThread, type ThreadMessage } from './support-thread.repository';
 import { authorizeTenant, type SessionActor } from './tenant-guard';
 
 /**
@@ -17,10 +18,10 @@ export interface InboxTicket {
   subject: string;
   message: string;
   status: InboxStatus;
-  replyMessage: string | null;
+  messages: ThreadMessage[];
   createdAt: string;
-  repliedAt: string | null;
   resolvedAt: string | null;
+  reopenedAt: string | null;
 }
 
 export interface SupportInboxView {
@@ -37,10 +38,13 @@ const WAITING_LIMIT = 50;
 const RESOLVED_LIMIT = 20;
 const SENT_LIMIT = 20;
 
-const TICKET_SELECT = { ticketCode: true, topic: true, subject: true, message: true, status: true, replyMessage: true, createdAt: true, repliedAt: true, resolvedAt: true } as const;
+const TICKET_SELECT = { ticketCode: true, topic: true, subject: true, message: true, status: true, messages: threadSelect, createdAt: true, resolvedAt: true, reopenedAt: true } as const;
 
-function toView(row: { ticketCode: string; topic: string; subject: string; message: string; status: InboxStatus; replyMessage: string | null; createdAt: Date; repliedAt: Date | null; resolvedAt: Date | null }): InboxTicket {
-  return { ...row, createdAt: row.createdAt.toISOString(), repliedAt: row.repliedAt?.toISOString() ?? null, resolvedAt: row.resolvedAt?.toISOString() ?? null };
+type TicketRow = { ticketCode: string; topic: string; subject: string; message: string; status: InboxStatus; messages: Parameters<typeof toThread>[0]; createdAt: Date; resolvedAt: Date | null; reopenedAt: Date | null };
+
+function toView(row: TicketRow): InboxTicket {
+  // Quien contesta lee también lo que KORUM haya ocultado (es lo que escribió él), marcado como oculto.
+  return { ...row, messages: toThread(row.messages, { forSender: false }), createdAt: row.createdAt.toISOString(), resolvedAt: row.resolvedAt?.toISOString() ?? null, reopenedAt: row.reopenedAt?.toISOString() ?? null };
 }
 
 /**

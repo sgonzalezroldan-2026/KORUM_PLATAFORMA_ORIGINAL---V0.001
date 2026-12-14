@@ -51,6 +51,10 @@ async function sponsor(page: Page, slug: string, name: string, email: string) {
   await modal.getByLabel('Email para la factura y para pedirte el logotipo').fill(email);
   await modal.getByLabel('Dirección del comercio').fill('Calle Mayor 12, 28013 Madrid');
   await modal.locator('label').filter({ hasText: 'Bronce' }).click();
+  // La renovación anual sale desmarcada (Sprint 5.24a): quien la quiere la marca.
+  const renewal = modal.getByLabel(/Renovación anual/);
+  await expect(renewal).not.toBeChecked();
+  await renewal.check();
   await modal.locator('#chk-form-comercio').getByTestId('payment-terms-check').check();
   await modal.getByRole('button', { name: /^Pagar .+ con Bizum$/ }).click();
   await expect(page).toHaveURL(/\/aportar\/simulador\?pedido=KS[0-9A-F]{16}&sig=/, NAVIGATION);

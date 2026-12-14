@@ -74,13 +74,13 @@ test.describe('QA-SEO01 · subpáginas del portal en los 3 idiomas, con la tarje
 });
 
 test.describe('Tarjeta social de la entidad (heredado del 3.3)', () => {
-  test('PNG de 1200×630 de menos de 300 KB en los tres idiomas y para cada vertical, con caché larga', async ({ request }) => {
+  test('PNG de 1200×630 de menos de 300 KB en los tres idiomas y para cada vertical, con caché de una hora', async ({ request }) => {
     for (const slug of ['cervantes', 'basket-valles']) {
       for (const locale of LOCALES) {
         const response = await request.get(`/api/og/entity/${slug}?locale=${locale}&v=0123456789ab`);
         expect(response.status(), `${slug} ${locale}`).toBe(200);
         expect(response.headers()['content-type']).toContain('image/png');
-        expect(response.headers()['cache-control']).toContain('s-maxage=86400');
+        expect(response.headers()['cache-control']).toContain('s-maxage=3600');
         const body = await response.body();
         expect(body.byteLength).toBeLessThan(300 * 1024);
         expect(pngSize(body)).toEqual({ width: 1200, height: 630 });

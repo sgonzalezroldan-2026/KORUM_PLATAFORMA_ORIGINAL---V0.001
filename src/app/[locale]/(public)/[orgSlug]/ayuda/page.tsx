@@ -88,7 +88,7 @@ export default async function HelpPage({ params }: PageProps) {
             {t('support.title')}
           </h2>
           <p className="text-ink-soft">{t('support.intro')}</p>
-          <SupportForm orgSlug={orgSlug} loginHref={loginHref} />
+          <SupportForm orgSlug={orgSlug} orgName={organization.name} loginHref={loginHref} forProfitSchool={isForProfitSchool(organization.legalForm)} />
         </section>
       </div>
     </div>

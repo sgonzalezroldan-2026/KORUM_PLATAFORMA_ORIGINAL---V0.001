@@ -8,7 +8,7 @@ import { Link, usePathname } from '@/i18n/navigation';
  * Secciones del panel de la entidad. Solo aparecen las que ya existen. La sección activa se marca con `aria-current` y con estilo, nunca solo con color. «Aprobaciones» lleva cuántas decisiones esperan, con
  * texto para el lector de pantalla (no solo el número).
  */
-export function PanelNav({ orgSlug, pendingApprovals = 0, pendingSupport = 0 }: { orgSlug: string; pendingApprovals?: number; pendingSupport?: number }) {
+export function PanelNav({ orgSlug, pendingApprovals = 0, pendingSupport = 0, hideExpired = false }: { orgSlug: string; pendingApprovals?: number; pendingSupport?: number; hideExpired?: boolean }) {
   const t = useTranslations('panel.nav');
   const pathname = usePathname();
   const base = `/panel/${orgSlug}`;
@@ -29,7 +29,7 @@ export function PanelNav({ orgSlug, pendingApprovals = 0, pendingSupport = 0 }: 
   return (
     <nav aria-label={t('label')}>
       <ul className="flex flex-wrap gap-2">
-        {items.map((item) => (
+        {items.filter((item) => !(hideExpired && item.key === 'expired')).map((item) => (
           <li key={item.key}>
             <Link
               href={item.href}

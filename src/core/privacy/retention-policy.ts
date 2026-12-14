@@ -63,6 +63,8 @@ export const RETENTION = {
   unpaidSponsorDays: 30,
   /** §3.8 (`L-039`, Sprint 5.16c): contacto de un comercio con patrocinio, mientras dure su distintivo y 1 año más. */
   sponsorContactDaysAfterBadge: 365,
+  /** Sprint 5.24a (tabla de plazos §3.8, `L-102`): el logotipo se retira del almacén pasado el plazo en el que el comercio aún puede renovar con su enlace (30 días). */
+  sponsorLogoDaysAfterBadge: 31,
   /** §3.8 (decisión 52): contacto de un comercio que dona, 5 años desde su última donación. */
   donorSponsorContactYears: 5,
   /** §3.9: documentación del titular: mientras la entidad esté en KORUM y 6 años más; el documento sustituido, 6 años desde que se sustituye. */

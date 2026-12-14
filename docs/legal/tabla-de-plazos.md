@@ -98,8 +98,8 @@ Los 3 años de las dos últimas filas son el plazo en que prescriben las infracc
 
 | Dato | Responde | Plazo | Después | Estado |
 | :--- | :--- | :--- | :--- | :--- |
-| Consulta a KORUM: email, asunto, mensaje y respuesta | KORUM | 2 años desde que se resuelve; si nunca se resuelve, desde que se abre. O hasta que la persona suprima su cuenta | Se vacían el email y los textos. Quedan el código, el tema y las fechas, para las estadísticas | Hecho |
-| Consulta a la entidad sobre una campaña o un evento, y su respuesta | Entidad | Igual | Igual | Hecho |
+| Consulta a KORUM: email, asunto, mensaje y la conversación que sigue (respuestas y, de una familia, lo que escribe después) | KORUM | 2 años desde la **última** vez que se resuelve (la familia puede reabrirla durante 14 días); si nunca se resuelve, desde que se abre y sin ningún mensaje desde entonces. O hasta que la persona suprima su cuenta | Se vacían el email y los textos. Quedan el código, el tema y las fechas, para las estadísticas | Hecho (la conversación, Sprint 5.24a) |
+| Consulta a la entidad sobre una campaña, un evento o una imagen, su conversación y, si la familia denuncia una respuesta, el motivo y lo que decide KORUM | Entidad (KORUM, la denuncia) | Igual | Igual | Hecho (Sprint 5.24a) |
 | Consulta que una persona firmante escribe a KORUM en nombre de su entidad | KORUM | 2 años. Si esa persona suprime su cuenta se quita su email y el texto se conserva: es de la entidad | Se vacía | Hecho |
 | Adjunto (PDF o imagen) de un mensaje de una entidad a KORUM, como lo que acredita un pago disputado | KORUM | Como el texto de su mensaje: 2 años; si no se llega a enviar con un mensaje, 30 días desde que se sube | Borrado | Hecho (Sprint 5.20c3d) |
 | Emails enviados: destinatario y contenido | KORUM (la entidad, en los que KORUM envía en su nombre) | 12 meses | Se vacían. Queda constancia de que se envió | Hecho |
@@ -132,7 +132,7 @@ Los 3 años de las dos últimas filas son el plazo en que prescriben las infracc
 | Datos de facturación del comercio (razón social, NIF cifrado y domicilio fiscal) | KORUM | 6 años desde el cierre del ejercicio de su último cobro, contado por su NIF en la entidad | Se vacían (las facturas guardan su propia copia) | Hecho (Sprint 5.16c) |
 | Factura de la entidad al comercio en publicidad (PDF que sube la entidad, decisión 120) | La entidad, que la emite; KORUM la guarda para enviársela al comercio | 6 años desde el cierre del ejercicio del cobro | El fichero se borra | Hecho (Sprint 5.16c) |
 | Baja de los emails de renovación (fecha) | KORUM | Mientras exista la fila del comercio | Se conserva con ella: es lo que impide volver a escribirle | Hecho (Sprint 5.16c) |
-| Logotipo y ventaja publicados | Entidad | Mientras dure su distintivo | Dejan de mostrarse; el fichero se borra | Sprint 5.24a (hoy dejan de mostrarse, pero el fichero no se limpia) |
+| Logotipo y ventaja publicados | Entidad | Mientras dure su distintivo | Dejan de mostrarse; el fichero del logotipo se borra un mes después, cuando ya no puede renovar con su enlace | Hecho (Sprint 5.24a) |
 
 Los datos de un comercio que es una sociedad no son datos personales. Sí lo son los de un autónomo y los de la persona de contacto, y por eso tienen plazo.
 
@@ -179,8 +179,8 @@ Los datos de un comercio que es una sociedad no son datos personales. Sí lo son
 
 | Dato | Responde | Plazo | Después | Estado |
 | :--- | :--- | :--- | :--- | :--- |
-| Logotipo, portada, imagen de campaña y fotos de antes y después | Entidad | Mientras la entidad las tenga publicadas | Al retirarlas dejan de mostrarse y el fichero se borra del almacén | Sprint 5.24a (hoy dejan de mostrarse, pero el fichero retirado no se limpia) |
-| Imagen en la que una familia reconoce a su hijo o a su hija | Entidad | Se retira en 72 horas como máximo desde que lo pide | La retira la entidad y, si no, KORUM | Sprint 5.24a (hoy la entidad puede retirarla, sin plazo ni aviso) |
+| Logotipo, portada, imagen de campaña, fotos de antes y después y logotipo de un comercio | Entidad | Mientras la entidad las tenga publicadas | Al retirarlas dejan de mostrarse y el fichero se borra del almacén; si el borrado falla, la limpieza diaria lo reintenta. La caché pública dura una hora | Hecho (Sprint 5.24a) |
+| Imagen en la que una familia reconoce a su hijo o a su hija | Entidad | Se retira en 72 horas como máximo desde que lo pide (o desde que reabre la consulta porque sigue publicada) | La retira la entidad y, si no, KORUM desde la ficha de la entidad. KORUM la recibe por email al momento y la ve en la consola desde que llega; si sigue sin resolver, la tarea diaria abre una alerta a partir de las 24 horas. Si quien la pidió suprime su cuenta antes, la petición se conserva sin su email hasta que se resuelve | Hecho (Sprint 5.24a) |
 
 Las imágenes se publican sin sus datos ocultos (ni fecha, ni lugar, ni dispositivo).
 
@@ -288,8 +288,8 @@ Todo lo que no está hecho tiene sprint:
 | Facturas de KORUM: se vacía el destinatario a los 6 años | 5.20b (hecho) |
 | Ejercicio del donativo: el del año en que la campaña se consigue; lo declarado en cada fichero del Modelo 182 | 5.22a (hecho) |
 | Quién hizo algo, guardado junto a lo que se conserva: inventario de cada columna con una cuenta, desvinculación a los 6 años o retirada de las que la auditoría ya recoge | 5.11c (hecho) |
-| Condiciones económicas aceptadas al publicar y textos anteriores de una campaña: borrado a los 6 años del cierre del ejercicio (la base ya solo lo deja hacer entonces, pero ningún paso de la purga lo hace; N145) | 5.24a |
-| Retirada de una imagen en 72 horas y limpieza de los ficheros retirados | 5.24a |
+| Condiciones económicas aceptadas al publicar y textos anteriores de una campaña: borrado a los 6 años del cierre del ejercicio (la base solo lo deja hacer entonces y la purga semanal lo hace desde entonces; N145) | 5.24a (hecho) |
+| Retirada de una imagen en 72 horas y limpieza de los ficheros retirados | 5.24a (hecho) |
 | Copias de seguridad y plazos en las cuentas de los proveedores | 6.1a y 6.1b |
 | Procedimiento para volver a aplicar las supresiones tras restaurar una copia | 6.1c |
 

@@ -6,6 +6,7 @@ import { achievementsPath } from '@/lib/seo/portal-routes';
 import type { VisibleHuchaMode } from '@/core/public/catalog';
 import { EntityCrest, heroBackground } from './entity-crest';
 import { HuchaPill } from './hucha-pill';
+import { ImageRemovalLink } from './image-removal-link';
 
 export interface PortalHeroProps {
   orgSlug: string;
@@ -77,6 +78,11 @@ export function PortalHero({ orgSlug, name, vertical, accent, logoSrc = null, ba
           <span aria-hidden="true">{' →'}</span>
         </Link>
       </div>
+      {bannerSrc ? (
+        <div className="mt-2 flex justify-end">
+          <ImageRemovalLink orgSlug={orgSlug} about={name} onDark />
+        </div>
+      ) : null}
     </section>
   );
 }

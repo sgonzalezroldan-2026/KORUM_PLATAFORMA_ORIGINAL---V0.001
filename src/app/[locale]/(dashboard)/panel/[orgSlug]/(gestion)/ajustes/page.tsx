@@ -9,6 +9,7 @@ import { EntitySettingsForm } from '@/components/panel/entity-settings-form';
 import { KybSection } from '@/components/panel/kyb-section';
 import { exitNeedsAcknowledgement } from '@/core/entity/standing-rules';
 import { debtReference } from '@/core/finance/entity-debt-rules';
+import { isForProfitSchool } from '@/core/onboarding/for-profit-school';
 import { formatCents } from '@/core/finance/money';
 import { ParticipationGroupsForm } from '@/components/panel/participation-groups-form';
 import { SignerTeamSection } from '@/components/panel/signer-team-section';
@@ -107,7 +108,7 @@ export default async function EntitySettingsPage({ params }: { params: Promise<{
           <h2 id="settings-kyb" className="font-corp text-xl font-extrabold text-varsity-navy">
             {t('kyb.title')}
           </h2>
-          <p className="max-w-3xl text-sm text-ink-soft">{t('kyb.intro')}</p>
+          <p className="max-w-3xl text-sm text-ink-soft">{t(isForProfitSchool(data.kyb.legalForm) ? 'kyb.introSchool' : 'kyb.intro')}</p>
         </header>
         <ApprovalsNoticeProvider>
           <KybSection orgSlug={organization.slug} kyb={data.kyb} canEdit={canEdit} maxBytes={FILE_RULES.KYB_DOCUMENT.maxBytes} legalFormLabel={tRegistration(data.kyb.legalForm as 'OTHER_NONPROFIT')} />

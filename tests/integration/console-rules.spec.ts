@@ -479,24 +479,25 @@ describe('QA-A04 · bandeja de soporte de KORUM', () => {
     expect(view.waitingCount).toBeGreaterThanOrEqual(2);
   });
 
-  it('contesta una sola vez, el estado solo avanza y el aviso por email no copia la respuesta', async () => {
+  it('contesta, admite otra respuesta, el estado solo avanza y el aviso por email no copia la respuesta', async () => {
     const { user, ticket } = await familyTicket();
     const outcome = await answerPlatformTicket(db, admin, { ticketCode: ticket.ticketCode, reply: 'Hemos reenviado el recibo a tu correo.' });
     expect(outcome).toMatchObject({ status: 'OK', resolved: false });
-    expect(await db.supportTicket.findUniqueOrThrow({ where: { id: ticket.id } })).toMatchObject({ status: 'IN_PROGRESS', replyMessage: 'Hemos reenviado el recibo a tu correo.' });
+    expect(await db.supportTicket.findUniqueOrThrow({ where: { id: ticket.id }, include: { messages: true } })).toMatchObject({ status: 'IN_PROGRESS', messages: [{ author: 'ANSWERER', body: 'Hemos reenviado el recibo a tu correo.' }] });
 
     const mail = await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'support.replied', toAddress: user.email } });
-    expect(mail).toMatchObject({ locale: 'ca', idempotencyKey: `support.replied:${ticket.ticketCode}` });
+    const first = await db.supportMessage.findFirstOrThrow({ where: { ticketId: ticket.id } });
+    expect(mail).toMatchObject({ locale: 'ca', idempotencyKey: `support.replied:${ticket.ticketCode}:${first.id}` });
     expect(mail.payloadJson).toEqual({ ticketCode: ticket.ticketCode, organization: 'KORUM' });
     expect(JSON.stringify(mail.payloadJson)).not.toContain('reenviado');
 
-    // Una sola respuesta por consulta.
-    expect(await answerPlatformTicket(db, admin, { ticketCode: ticket.ticketCode, reply: 'Otra respuesta distinta de la anterior' })).toEqual({ status: 'REJECTED', reason: 'ALREADY_REPLIED' });
+    // La conversación sigue (hasta 5 respuestas), y cada una avisa una vez.
+    expect(await answerPlatformTicket(db, admin, { ticketCode: ticket.ticketCode, reply: 'Otra respuesta distinta de la anterior' })).toMatchObject({ status: 'OK' });
     // El estado avanza: resuelta, y una resuelta ya no se toca.
     expect(await answerPlatformTicket(db, admin, { ticketCode: ticket.ticketCode, status: 'RESOLVED' })).toMatchObject({ status: 'OK', resolved: true });
     expect((await db.supportTicket.findUniqueOrThrow({ where: { id: ticket.id } })).resolvedAt).not.toBeNull();
     expect(await answerPlatformTicket(db, admin, { ticketCode: ticket.ticketCode, status: 'IN_PROGRESS' })).toEqual({ status: 'REJECTED', reason: 'ALREADY_RESOLVED' });
-    expect(await db.outboxMessage.count({ where: { templateKey: 'support.replied', toAddress: user.email } })).toBe(1);
+    expect(await db.outboxMessage.count({ where: { templateKey: 'support.replied', toAddress: user.email } })).toBe(2);
     const audit = await db.auditLog.findFirstOrThrow({ where: { action: 'support.platform_answered', targetId: String(ticket.id) }, orderBy: { id: 'asc' } });
     expect(audit.metadataJson).toMatchObject({ ticketCode: ticket.ticketCode, replied: true, from: 'OPEN', to: 'IN_PROGRESS' });
     expect(JSON.stringify(audit.metadataJson)).not.toContain('reenviado');
@@ -509,6 +510,8 @@ describe('QA-A04 · bandeja de soporte de KORUM', () => {
     expect(await answerPlatformTicket(db, admin, { ticketCode: fromOrg.ticketCode, reply: 'Llegará en dos días laborables.' })).toMatchObject({ status: 'OK' });
     const mail = await db.outboxMessage.findFirstOrThrow({ where: { templateKey: 'support.replied', toAddress: signer.email } });
     expect(mail.payloadJson).toEqual({ ticketCode: fromOrg.ticketCode, organization: 'KORUM', panelOrgSlug: org.slug });
+    // Lo que escribe una entidad no es una conversación: se le contesta una vez.
+    expect(await answerPlatformTicket(db, admin, { ticketCode: fromOrg.ticketCode, reply: 'Una segunda respuesta a la entidad.' })).toEqual({ status: 'REJECTED', reason: 'REPLY_LIMIT' });
   });
 
   it('no contesta lo que no es de KORUM, lo que no existe, lo que ya no tiene texto ni entradas inválidas', async () => {
@@ -524,15 +527,17 @@ describe('QA-A04 · bandeja de soporte de KORUM', () => {
     expect((await db.supportTicket.findUniqueOrThrow({ where: { id: ticket.id } })).status).toBe('OPEN');
   });
 
-  it('dos sesiones que contestan a la vez no se pisan: una sola respuesta queda', async () => {
+  it('dos sesiones que contestan a la vez no se pisan: cada respuesta guardada avisa una sola vez', async () => {
     const { ticket } = await familyTicket();
     const results = await Promise.all([
       answerPlatformTicket(db, admin, { ticketCode: ticket.ticketCode, reply: 'Primera respuesta de una sesión' }),
       answerPlatformTicket(db, admin, { ticketCode: ticket.ticketCode, reply: 'Segunda respuesta de otra sesión' })
     ]);
-    expect(results.filter((result) => result.status === 'OK')).toHaveLength(1);
-    expect(results.filter((result) => result.status === 'REJECTED')).toHaveLength(1);
-    expect(await db.outboxMessage.count({ where: { idempotencyKey: `support.replied:${ticket.ticketCode}` } })).toBe(1);
+    const accepted = results.filter((result) => result.status === 'OK').length;
+    expect(accepted).toBeGreaterThanOrEqual(1);
+    for (const result of results) if (result.status === 'REJECTED') expect(result.reason).toBe('CONFLICT');
+    expect(await db.supportMessage.count({ where: { ticketId: ticket.id } })).toBe(accepted);
+    expect(await db.outboxMessage.count({ where: { idempotencyKey: { startsWith: `support.replied:${ticket.ticketCode}:` } } })).toBe(accepted);
   });
 
   it('solo el Super-Admin con segundo factor: una familia, una persona firmante o un Super-Admin sin él se deniegan sin tocar nada', async () => {
@@ -545,7 +550,7 @@ describe('QA-A04 · bandeja de soporte de KORUM', () => {
       await expect(answerPlatformTicket(db, actor, { ticketCode: ticket.ticketCode, reply: 'Respuesta que no debe guardarse' })).rejects.toBeInstanceOf(TenantAccessError);
       await expect(getConsoleSupport(db, actor)).rejects.toBeInstanceOf(TenantAccessError);
     }
-    expect(await db.supportTicket.findUniqueOrThrow({ where: { id: ticket.id } })).toMatchObject({ status: 'OPEN', replyMessage: null });
+    expect(await db.supportTicket.findUniqueOrThrow({ where: { id: ticket.id }, include: { messages: true } })).toMatchObject({ status: 'OPEN', messages: [] });
   });
 
   it('una consulta de rectificación enseña su solicitud RGPD con el plazo y se cierra una sola vez, con el Super-Admin verificado', async () => {

@@ -1,14 +1,16 @@
 import { z } from 'zod';
 import { cleanIdeaText } from '@/core/ideas/idea-rules';
 import { cleanSupportText, isTicketCode, SUPPORT_MESSAGE_MAX, SUPPORT_MESSAGE_MIN, SUPPORT_SUBJECT_MAX, SUPPORT_SUBJECT_MIN } from './support-rules';
+import { THREAD_MESSAGES_PER_SIDE } from './support-text';
 
 /**
  * Reglas puras de la bandeja de soporte del centro (Sprint 4.4c, prototipo `id="sch-sub-support"`): quién puede contestar qué, cómo avanza el estado y
  * qué puede escribir la entidad a KORUM. Sin base de datos.
  *
- * - **Una sola respuesta por consulta.** El centro contesta una vez (`replyMessage`) y la familia lo ve en *Mi cuenta*; si hace falta seguir, la
- *   familia escribe otra consulta. Así un email de aviso no se repite y no hay un hilo que nadie vigila.
- * - **El estado solo avanza:** `OPEN → IN_PROGRESS → RESOLVED`. Una consulta resuelta ya no se toca (su plazo de conservación corre desde que se cierra).
+ * - **Conversación corta** (Sprint 5.24a, SESIÓN D1): quien contesta escribe hasta `THREAD_MESSAGES_PER_SIDE` respuestas mientras la consulta no está resuelta;
+ *   la familia también puede seguir escribiendo (`support-thread-rules`).
+ * - **El estado solo avanza para quien contesta:** `OPEN → IN_PROGRESS → RESOLVED`. Una consulta resuelta no la toca; solo la familia la reabre, durante 14 días
+ *   (su plazo de conservación corre desde la última vez que se resuelve).
  * - Contestar sin elegir estado pasa la consulta a «en curso» si estaba abierta.
  */
 
@@ -34,7 +36,9 @@ export const answerTicketSchema = z
   .object({
     ticketCode: z.string().refine(isTicketCode),
     reply: optionalText(REPLY_MIN, REPLY_MAX),
-    status: z.enum(['IN_PROGRESS', 'RESOLVED']).optional()
+    status: z.enum(['IN_PROGRESS', 'RESOLVED']).optional(),
+    // «Hemos retirado la imagen»: sin ella, el centro no puede cerrar una petición de retirada (`L-008`).
+    imageRemoved: z.literal(true).optional()
   })
   .strict()
   .refine((value) => value.reply !== undefined || value.status !== undefined);
@@ -70,15 +74,15 @@ export const entityMessageSchema = z
   .strict();
 export type EntityMessageInput = z.infer<typeof entityMessageSchema>;
 
-export type AnswerRejection = 'INVALID_INPUT' | 'NOT_FOUND' | 'ALREADY_RESOLVED' | 'ALREADY_REPLIED' | 'NOTHING_TO_CHANGE' | 'CONFLICT' | 'PURGED';
+export type AnswerRejection = 'INVALID_INPUT' | 'NOT_FOUND' | 'ALREADY_RESOLVED' | 'REPLY_LIMIT' | 'NOTHING_TO_CHANGE' | 'CONFLICT' | 'PURGED' | 'IMAGE_NOT_CONFIRMED';
 
-export type AnswerPlan = { ok: true; nextStatus: InboxStatus; reply: string | null } | { ok: false; reason: Extract<AnswerRejection, 'ALREADY_RESOLVED' | 'ALREADY_REPLIED' | 'NOTHING_TO_CHANGE'> };
+export type AnswerPlan = { ok: true; nextStatus: InboxStatus; reply: string | null } | { ok: false; reason: Extract<AnswerRejection, 'ALREADY_RESOLVED' | 'REPLY_LIMIT' | 'NOTHING_TO_CHANGE'> };
 
-/** Qué pasa si la entidad pide `request` sobre una consulta que está en `current`. El estado nunca retrocede y una consulta contestada no se contesta dos veces. */
-export function planTicketAnswer(current: { status: InboxStatus; hasReply: boolean }, request: { reply?: string; status?: InboxTargetStatus }): AnswerPlan {
+/** Qué pasa si quien contesta pide `request` sobre una consulta que está en `current`. El estado no retrocede y las respuestas tienen un tope (`maxAnswers`). */
+export function planTicketAnswer(current: { status: InboxStatus; answers: number }, request: { reply?: string; status?: InboxTargetStatus }, maxAnswers: number = THREAD_MESSAGES_PER_SIDE): AnswerPlan {
   if (current.status === 'RESOLVED') return { ok: false, reason: 'ALREADY_RESOLVED' };
-  if (request.reply !== undefined && current.hasReply) return { ok: false, reason: 'ALREADY_REPLIED' };
-  const nextStatus: InboxStatus = request.status ?? (request.reply !== undefined ? 'IN_PROGRESS' : current.status);
+  if (request.reply !== undefined && current.answers >= maxAnswers) return { ok: false, reason: 'REPLY_LIMIT' };
+  const nextStatus: InboxStatus = request.status ?? (request.reply !== undefined && current.status === 'OPEN' ? 'IN_PROGRESS' : current.status);
   if (request.reply === undefined && nextStatus === current.status) return { ok: false, reason: 'NOTHING_TO_CHANGE' };
   return { ok: true, nextStatus, reply: request.reply ?? null };
 }

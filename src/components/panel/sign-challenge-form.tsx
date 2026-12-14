@@ -4,6 +4,7 @@ import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import { completeSignatureAction, previewSignatureAction, type PreviewResult, type SignResult } from '@/app/[locale]/(dashboard)/panel/[orgSlug]/firmar/actions';
 import { CodeField, FormAlert, primaryButton } from '@/components/auth/auth-ui';
+import { useCategoryLabel } from '@/components/portal/use-category-label';
 import { useHydrated } from '@/components/ui/use-hydrated';
 import { SignChallengeResult } from './sign-challenge-result';
 import { formatCents } from '@/core/finance/money';
@@ -53,6 +54,7 @@ const subscribeNever = () => () => undefined;
 
 export function SignChallengeForm({ orgSlug, session, nextPath }: { orgSlug: string; session: SignSessionState; nextPath: string }) {
   const t = useTranslations('panel.sign');
+  const categoryLabel = useCategoryLabel();
   const tPurposes = useTranslations('panel.studio.exempt.purposes');
   const format = useFormatter();
   const locale = useLocale();
@@ -208,7 +210,7 @@ export function SignChallengeForm({ orgSlug, session, nextPath }: { orgSlug: str
             <p className="text-sm text-ink-soft">
               {t('ideaMeta', {
                 alias: preview.idea.alias,
-                category: preview.idea.category,
+                category: categoryLabel(preview.idea.category).text,
                 votes: preview.idea.verifiedVotes
               })}
             </p>

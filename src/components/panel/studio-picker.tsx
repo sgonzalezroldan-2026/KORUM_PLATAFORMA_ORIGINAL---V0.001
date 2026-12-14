@@ -91,10 +91,10 @@ export async function StudioPicker({ locale, orgSlug, vertical, forProfitSchool 
 
       <section aria-labelledby="studio-existing" className="flex flex-col gap-3">
         <h2 id="studio-existing" className="font-corp text-xl font-extrabold text-varsity-navy">
-          {t('picker.existingTitle')}
+          {t(forProfitSchool ? 'picker.existingTitleSchool' : 'picker.existingTitle')}
         </h2>
         {initiatives.length === 0 ? (
-          <p className="rounded-xl bg-white p-4 text-ink-soft">{t('picker.existingEmpty')}</p>
+          <p className="rounded-xl bg-white p-4 text-ink-soft">{t(forProfitSchool ? 'picker.existingEmptySchool' : 'picker.existingEmpty')}</p>
         ) : (
           <ul className="flex flex-col gap-2" data-testid="studio-existing">
             {initiatives.map((item) => (

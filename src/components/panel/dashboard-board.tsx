@@ -2,6 +2,7 @@
 
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCategoryLabel } from '@/components/portal/use-category-label';
 import { CurrencyText } from '@/components/ui/currency-text';
 import { DelayedTooltip } from '@/components/ui/delayed-tooltip';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -44,12 +45,15 @@ export interface DashboardBoardProps {
   signatureMode?: 'DOUBLE' | 'SINGLE';
   /** Quien mira firma por la entidad: puede cerrar ya una campaña que superó su meta (Sprint 5.17b). */
   canCloseEarly?: boolean;
+  /** Colegio con ánimo de lucro: sus textos hablan de iniciativas, no de campañas (Sprint 5.24a, N133). */
+  forProfitSchool?: boolean;
 }
 
 const selectClass = 'min-h-11 rounded-xl border-2 border-varsity-navy bg-white px-3 text-base text-ink';
 
-export function DashboardBoard({ orgSlug, initiatives, activeSponsors, readySigners, kybStatus, signatureMode = 'DOUBLE', canCloseEarly = false }: DashboardBoardProps) {
+export function DashboardBoard({ orgSlug, initiatives, activeSponsors, readySigners, kybStatus, signatureMode = 'DOUBLE', canCloseEarly = false, forProfitSchool = false }: DashboardBoardProps) {
   const t = useTranslations('panel.dashboard');
+  const categoryLabel = useCategoryLabel();
   const format = useFormatter();
   const current = useLocale();
   const money = (cents: number) => formatCents(cents, isLocale(current) ? current : 'es');
@@ -75,16 +79,16 @@ export function DashboardBoard({ orgSlug, initiatives, activeSponsors, readySign
     // Enviados y aún sin verificar: no «faltan», están en revisión (revisión de experiencia del 4.2c).
     const inReview = (key: string) => key === 'documents' && kybStatus === 'SUBMITTED';
     return (
-      <section aria-label={t('empty.title')} className="flex flex-col gap-4">
-        <EmptyState icon="🌱" title={t('empty.title')} description={t('empty.description')} playful className="korum-notebook-sheet" />
-        <ol aria-label={t('empty.stepsLabel')} className="mobile-stack grid gap-3 md:grid-cols-3">
+      <section aria-label={t(forProfitSchool ? 'empty.titleSchool' : 'empty.title')} className="flex flex-col gap-4">
+        <EmptyState icon="🌱" title={t(forProfitSchool ? 'empty.titleSchool' : 'empty.title')} description={t(forProfitSchool ? 'empty.descriptionSchool' : 'empty.description')} playful className="korum-notebook-sheet" />
+        <ol aria-label={t(forProfitSchool ? 'empty.stepsLabelSchool' : 'empty.stepsLabel')} className="mobile-stack grid gap-3 md:grid-cols-3">
           {steps.map((step) => (
             <li key={step.key} className="korum-trust-vault flex flex-col gap-1 p-4">
               <p className="font-corp text-sm font-extrabold text-varsity-navy">
                 <span aria-hidden="true">{step.done ? '✅ ' : inReview(step.key) ? '🔎 ' : '⏳ '}</span>
-                {t(`empty.steps.${step.key}.title`)}
+                {t(`empty.steps.${step.key}.${forProfitSchool && step.key === 'studio' ? 'titleSchool' : 'title'}`)}
               </p>
-              <p className="text-sm text-ink-soft">{inReview(step.key) ? t('empty.steps.documents.review') : t(`empty.steps.${step.key}.${step.done ? 'done' : step.key === 'signers' && signatureMode === 'SINGLE' ? 'todoSingle' : 'todo'}`)}</p>
+              <p className="text-sm text-ink-soft">{inReview(step.key) ? t('empty.steps.documents.review') : t(`empty.steps.${step.key}.${step.done ? 'done' : step.key === 'signers' && signatureMode === 'SINGLE' ? 'todoSingle' : 'todo'}${forProfitSchool && step.key !== 'signers' ? 'School' : ''}`)}</p>
               {step.key === 'documents' && !step.done && !inReview(step.key) ? (
                 <Link href={`/panel/${orgSlug}/ajustes#documentos`} className="inline-flex min-h-11 w-fit items-center text-sm font-bold text-varsity-navy underline underline-offset-4">
                   {t('empty.steps.documents.cta')}
@@ -162,7 +166,7 @@ export function DashboardBoard({ orgSlug, initiatives, activeSponsors, readySign
               <option value="ALL">{t('filter.allCategories')}</option>
               {options.categories.map((category) => (
                 <option key={category} value={category}>
-                  {category}
+                  {categoryLabel(category).text}
                 </option>
               ))}
             </select>

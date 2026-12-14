@@ -4,6 +4,7 @@ import { PAYMENTS_CLOSE_MINUTES_BEFORE } from '@/core/checkout/payment-cutoff';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { CheckboxField, Field, SelectField, fieldClass } from '@/components/auth/auth-ui';
+import { useCategoryLabel } from '@/components/portal/use-category-label';
 import { formatBps, formatCents } from '@/core/finance/money';
 import { isVoucherDraft, maxDaysFor, type StudioBoard, type StudioContext } from '@/core/studio/studio-board';
 import { REWARD_PRESETS, STUDIO_LIMITS, STUDIO_STAGES, TICKETING_CATEGORY, defaultVoucherValidOn, type RewardPreset, type StudioDraft } from '@/core/studio/studio-draft';
@@ -53,6 +54,7 @@ export function StudioFields({ draft, context, lock, rewardPresets, ticketFeeUni
   const [customReward, setCustomReward] = useState(() => draft.rewardText !== null && !Object.values(rewardPresets).includes(draft.rewardText));
   const rewardChoice = customReward ? 'CUSTOM' : (REWARD_PRESETS.find((key) => rewardPresets[key] === draft.rewardText) ?? REWARD_PRESETS[0]);
   const categories = context.categories.filter((category) => category.name !== TICKETING_CATEGORY);
+  const categoryLabel = useCategoryLabel();
   const maxDays = maxDaysFor(context, draft);
 
   /** Si la validez de los vales sigue siendo la de por defecto (el curso siguiente), se mueve con el cierre; una que la entidad ha cambiado no se toca. */
@@ -84,7 +86,7 @@ export function StudioFields({ draft, context, lock, rewardPresets, ticketFeeUni
             disabled={moneyLocked}
             error={errors.category}
             onChange={(event) => onChange({ category: event.target.value })}
-            options={[{ value: '', label: t('categoryChoose') }, ...categories.map((category) => ({ value: category.name, label: `${category.icon} ${category.name}` }))]}
+            options={[{ value: '', label: t('categoryChoose') }, ...categories.map((category) => ({ value: category.name, label: `${category.icon} ${categoryLabel(category.name).text}` }))]}
           />
         )}
         <SelectField

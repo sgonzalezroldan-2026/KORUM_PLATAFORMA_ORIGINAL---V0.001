@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useId, useRef, useState } from 'react';
 import { uploadDirect } from '@/lib/direct-upload-client';
+import { useFocusPainted } from '@/lib/use-focus-painted';
 
 export interface AchievementPhotoFormProps {
   orgSlug: string;
@@ -44,6 +45,99 @@ const KNOWN_ERRORS = [
   'UPLOAD_MISSING',
   'RATE_LIMITED'
 ];
+
+/** «Quitar la foto»: pide confirmación en línea, porque la foto se borra y habría que volver a subirla (Sprint 5.24a, `L-008`). */
+function RemovePhotos({ orgSlug, initiativeId, hasBefore, hasAfter }: { orgSlug: string; initiativeId: number; hasBefore: boolean; hasAfter: boolean }) {
+  const t = useTranslations('panel.achievements.remove');
+  const focusPainted = useFocusPainted();
+  const router = useRouter();
+  const [confirming, setConfirming] = useState<'BEFORE' | 'AFTER' | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState<Feedback>(null);
+  const status = useRef<HTMLParagraphElement>(null);
+  const confirmText = useRef<HTMLParagraphElement>(null);
+  const openers = useRef<Partial<Record<'BEFORE' | 'AFTER', HTMLButtonElement | null>>>({});
+
+  /** Cancelar (o Escape) devuelve el foco al botón que abrió la confirmación. */
+  function cancel(slot: 'BEFORE' | 'AFTER') {
+    setConfirming(null);
+    focusPainted(() => openers.current[slot]);
+  }
+
+  async function remove(slot: 'BEFORE' | 'AFTER') {
+    setBusy(true);
+    const data = new FormData();
+    data.set('intent', 'remove');
+    data.set('orgSlug', orgSlug);
+    data.set('initiativeId', String(initiativeId));
+    data.set('slot', slot);
+    try {
+      const response = await fetch('/api/panel/logros', { method: 'POST', body: data });
+      const body = (await response.json().catch(() => ({}))) as { ok?: boolean };
+      setFeedback(response.ok && body.ok ? { tone: 'ok', text: t('done') } : { tone: 'error', text: t('failed') });
+      if (response.ok && body.ok) router.refresh();
+    } catch {
+      setFeedback({ tone: 'error', text: t('failed') });
+    } finally {
+      setBusy(false);
+      setConfirming(null);
+      focusPainted(() => status.current);
+    }
+  }
+
+  const slots = [...(hasBefore ? (['BEFORE'] as const) : []), ...(hasAfter ? (['AFTER'] as const) : [])];
+  // Sigue montado sin fotos: el resultado de quitar la última se anuncia y recibe el foco aquí.
+  return (
+    <div className={slots.length === 0 && !feedback ? 'sr-only' : 'flex flex-col gap-2'}>
+      <div className="flex flex-wrap gap-2">
+        {slots.map((slot) => (
+          <button
+            key={slot}
+            ref={(element) => {
+              openers.current[slot] = element;
+            }}
+            type="button"
+            disabled={busy || confirming !== null}
+            onClick={() => {
+              setConfirming(slot);
+              setFeedback(null);
+              focusPainted(() => confirmText.current);
+            }}
+            className="inline-flex min-h-11 items-center rounded-xl border-2 border-red-700 px-4 text-sm font-bold text-red-900 hover:bg-red-50 disabled:opacity-60"
+            data-testid={`remove-photo-${slot}-${initiativeId}`}
+          >
+            {t(`button.${slot}`)}
+          </button>
+        ))}
+      </div>
+      {confirming ? (
+        <div
+          role="group"
+          aria-label={t(`button.${confirming}`)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') cancel(confirming);
+          }}
+          className="flex flex-col gap-2 rounded-xl border-2 border-varsity-navy bg-white p-3"
+        >
+          <p ref={confirmText} tabIndex={-1} className="font-bold text-varsity-navy">
+            {t('confirm')}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={busy} aria-busy={busy} onClick={() => void remove(confirming)} className="tactile-btn rounded-2xl! disabled:opacity-60" data-testid={`remove-photo-yes-${initiativeId}`}>
+              {t('yes')}
+            </button>
+            <button type="button" disabled={busy} onClick={() => cancel(confirming)} className="inline-flex min-h-11 items-center rounded-xl border-2 border-varsity-navy px-4 font-bold text-varsity-navy">
+              {t('no')}
+            </button>
+          </div>
+        </div>
+      ) : null}
+      <p ref={status} tabIndex={-1} role={feedback?.tone === 'error' ? 'alert' : 'status'} className={feedback ? 'text-sm font-bold text-varsity-navy' : 'sr-only'}>
+        {feedback?.text ?? ''}
+      </p>
+    </div>
+  );
+}
 
 export function AchievementPhotoForm({ orgSlug, initiativeId, title, hasBefore, hasAfter, thanksMessage, maxBytes, thanksMax, visibleToFamilies }: AchievementPhotoFormProps) {
   const t = useTranslations('panel.achievements');
@@ -107,6 +201,7 @@ export function AchievementPhotoForm({ orgSlug, initiativeId, title, hasBefore, 
           {t(hasAfter ? 'afterDone' : 'afterMissing')}
         </p>
       </header>
+      <RemovePhotos orgSlug={orgSlug} initiativeId={initiativeId} hasBefore={hasBefore} hasAfter={hasAfter} />
 
       <form
         onSubmit={(event) => {

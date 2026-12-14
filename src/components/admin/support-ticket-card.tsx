@@ -11,6 +11,7 @@ import {
   type RectifyNameActionResult
 } from '@/app/[locale]/(superadmin)/admin/soporte/actions';
 import { REPLY_MAX, REPLY_MIN } from '@/core/support/support-inbox-rules';
+import { REOPEN_DAYS, THREAD_MESSAGES_PER_SIDE } from '@/core/support/support-text';
 import { useToast } from '@/components/ui/toast-provider';
 import { Link, useRouter } from '@/i18n/navigation';
 import type { ConsoleTicket } from '@/services/admin/console-support.service';
@@ -23,7 +24,8 @@ const STATUS_STYLE = { OPEN: 'bg-amber-100 text-amber-950', IN_PROGRESS: 'bg-sky
 
 /**
  * Una consulta dirigida a KORUM (prototipo `sa-tickets-list`): quién la escribe (y su email, que solo ve KORUM), el tema, el texto y, si aún no está resuelta, el formulario
- * para contestar (**una sola respuesta por consulta**) y cambiar el estado, que solo avanza. Cerrarla sin responder, o con la respuesta, pide confirmar: ya no se puede contestar.
+ * para contestar y cambiar el estado, que solo avanza. Con una familia es una conversación corta (hasta 5 respuestas, Sprint 5.24a); con una entidad, **una sola respuesta**.
+ * Cerrarla pide confirmar: ya no se puede contestar (una familia puede reabrirla durante 14 días, si le quedan mensajes y no es una corrección de datos).
  * Las que escribe una entidad desde su panel llevan una marca de prioridad. Si pide corregir datos personales, aparece su solicitud RGPD con el plazo de un mes: se puede corregir
  * el nombre de la cuenta desde aquí y cerrar la solicitud una vez hecho el cambio. Los adjuntos de una entidad (Sprint 5.20c3d) se abren en otra pestaña, cada uno con su registro.
  */
@@ -42,10 +44,22 @@ export function SupportTicketCard({ ticket }: { ticket: ConsoleTicket }) {
   const confirmTitle = useRef<HTMLParagraphElement>(null);
   const id = useId();
   const date = (iso: string) => format.dateTime(new Date(iso), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' });
-  const hasReply = ticket.replyMessage !== null;
+  const answers = ticket.messages.filter((message) => message.author === 'ANSWERER').length;
+  const hasReply = answers > 0;
+  const canReply = answers < (ticket.fromOrganization ? 1 : THREAD_MESSAGES_PER_SIDE);
+  const awaiting = ticket.status !== 'RESOLVED' && ticket.messages.at(-1)?.author === 'SENDER';
   const replyWrong = result?.status === 'ERROR' && result.reason === 'INVALID_INPUT';
   const statusChoices = (['IN_PROGRESS', 'RESOLVED'] as const).filter((choice) => choice !== ticket.status);
   const writing = reply.trim().length > 0;
+  // Solo una consulta de familia se puede reabrir, y no una corrección de datos ni una que ya gastó sus mensajes: no se promete lo que no va a pasar.
+  const reopenNote = ticket.fromOrganization
+    ? null
+    : ticket.topic === 'RECTIFICATION'
+      ? t('reopenNote.rectification')
+      : ticket.messages.filter((message) => message.author === 'SENDER').length < THREAD_MESSAGES_PER_SIDE
+        ? t('reopenNote.yes', { days: REOPEN_DAYS })
+        : t('reopenNote.spent');
+  const withReopenNote = (text: string) => (reopenNote ? `${text} ${reopenNote}` : text);
 
   const send = () => {
     setConfirming(false);
@@ -96,6 +110,11 @@ export function SupportTicketCard({ ticket }: { ticket: ConsoleTicket }) {
           </span>
         ) : null}
         <span className="text-ink-soft">{t(`topic.${ticket.topic}` as 'topic.OTHER')}</span>
+        {awaiting ? (
+          <span className="rounded-full bg-amber-100 px-2 py-0.5 font-extrabold text-amber-950" data-testid="ticket-awaiting">
+            {t('awaiting')}
+          </span>
+        ) : null}
       </div>
       <h3 id={`ticket-title-${ticket.ticketCode}`} tabIndex={-1} className="font-corp wrap-break-word text-lg font-extrabold text-varsity-navy">
         {ticket.subject}
@@ -145,19 +164,25 @@ export function SupportTicketCard({ ticket }: { ticket: ConsoleTicket }) {
         </div>
       ) : null}
 
-      {hasReply ? (
-        <blockquote className="rounded-xl border-s-4 border-emerald-600 bg-emerald-50 p-3 text-emerald-950">
-          <p className="text-sm font-bold">{t('replied', { date: ticket.repliedAt ? date(ticket.repliedAt) : '' })}</p>
-          <p className="whitespace-pre-wrap wrap-break-word">{ticket.replyMessage}</p>
+      {ticket.messages.map((message) => (
+        <blockquote
+          key={message.id}
+          className={`rounded-xl border-s-4 p-3 ${message.author === 'ANSWERER' ? 'border-emerald-600 bg-emerald-50 text-emerald-950' : 'border-stone-400 bg-stone-50'}`}
+          data-testid={message.author === 'ANSWERER' ? 'ticket-thread-reply' : 'ticket-thread-follow-up'}
+        >
+          <p className="text-sm font-bold">{t(message.author === 'ANSWERER' ? 'replied' : 'followedUp', { date: date(message.createdAt) })}</p>
+          <p className="whitespace-pre-wrap wrap-break-word">{message.body}</p>
         </blockquote>
-      ) : null}
+      ))}
 
       {ticket.rectification ? <RectificationBlock ticket={ticket} /> : null}
 
       {ticket.status !== 'RESOLVED' && ticket.message !== '' ? (
         <form onSubmit={submit} className="flex flex-col gap-3 border-t border-patio-rule pt-3">
-          {hasReply ? (
-            <p className="text-sm text-ink-soft">{t('alreadyReplied')}</p>
+          {!canReply ? (
+            <p className="text-sm text-ink-soft" data-testid="ticket-reply-limit">
+              {ticket.fromOrganization ? t('alreadyReplied') : t('limit', { max: THREAD_MESSAGES_PER_SIDE })}
+            </p>
           ) : (
             <div className="flex flex-col gap-1">
               <label htmlFor={`${id}-reply`} className="text-sm font-semibold text-ink-soft">
@@ -200,7 +225,7 @@ export function SupportTicketCard({ ticket }: { ticket: ConsoleTicket }) {
                 className={`${FIELD} sm:w-64`}
                 data-testid="ticket-status"
               >
-                <option value="">{hasReply ? t('statusKeep') : t('statusAuto')}</option>
+                <option value="">{canReply ? t('statusAuto') : t('statusKeep')}</option>
                 {statusChoices.map((choice) => (
                   <option key={choice} value={choice}>
                     {t(`statusTo.${choice}`)}
@@ -209,11 +234,11 @@ export function SupportTicketCard({ ticket }: { ticket: ConsoleTicket }) {
               </select>
             </div>
             <button id={`${id}-submit`} type="submit" disabled={pending || confirming || (!writing && !status)} aria-describedby={`${id}-status-hint`} className={PRIMARY} data-testid="ticket-submit">
-              {pending ? t('saving') : hasReply ? t('changeStatus') : t('send')}
+              {pending ? t('saving') : canReply ? t('send') : t('changeStatus')}
             </button>
           </div>
           <p id={`${id}-status-hint`} className="text-sm text-ink-soft">
-            {t('statusResolvedHint')}
+            {withReopenNote(t('statusResolvedHint'))}
           </p>
           {confirming ? (
             <div
@@ -231,7 +256,7 @@ export function SupportTicketCard({ ticket }: { ticket: ConsoleTicket }) {
               <p ref={confirmTitle} tabIndex={-1} className="font-bold text-varsity-navy outline-offset-2">
                 {t('resolveConfirmTitle')}
               </p>
-              <p>{t(writing ? 'resolveConfirmWithReply' : hasReply ? 'resolveConfirmAlreadyReplied' : 'resolveConfirmNoReply')}</p>
+              <p>{withReopenNote(t(writing ? 'resolveConfirmWithReply' : hasReply ? 'resolveConfirmAlreadyReplied' : 'resolveConfirmNoReply'))}</p>
               <div className="flex flex-wrap gap-2">
                 <button type="button" className={PRIMARY} onClick={send} data-testid="ticket-resolve-yes">
                   {t('resolveConfirmYes')}

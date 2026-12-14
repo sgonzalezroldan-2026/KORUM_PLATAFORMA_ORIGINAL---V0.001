@@ -26,3 +26,16 @@ export async function notifySigners(db: Db, organizationId: string, templateKey:
   const { count } = await db.outboxMessage.createMany({ data, skipDuplicates: true });
   return count;
 }
+
+/**
+ * Aviso a las personas de KORUM (Super-Admin), en la misma transacción del cambio que lo provoca (Sprint 5.24a, `L-008`). Devuelve los identificadores para enviarlos al
+ * momento: lo que corre prisa no puede esperar a la tarea diaria.
+ */
+export async function notifySuperadmins(db: Db, templateKey: string, subjectKey: string, payload: Prisma.InputJsonObject): Promise<number[]> {
+  const admins = await db.user.findMany({ where: { isSuperadmin: true, gdprAnonymizedAt: null }, select: { id: true, email: true, locale: true } });
+  if (admins.length === 0) return [];
+  const data = admins.map((admin) => ({ idempotencyKey: `${templateKey}:${subjectKey}:${admin.id}`, templateKey, locale: admin.locale, toAddress: admin.email, userId: admin.id, payloadJson: payload }));
+  await db.outboxMessage.createMany({ data, skipDuplicates: true });
+  const queued = await db.outboxMessage.findMany({ where: { idempotencyKey: { in: data.map((row) => row.idempotencyKey) } }, select: { id: true } });
+  return queued.map((row) => row.id);
+}

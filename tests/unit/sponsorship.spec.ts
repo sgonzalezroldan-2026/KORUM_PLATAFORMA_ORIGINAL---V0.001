@@ -162,9 +162,9 @@ describe('asiento del cobro', () => {
 describe('borrador del comercio tras un pago rechazado (QA-F10)', () => {
   const offer: SponsorOffer = { tiersCents: TIERS, feeBps: 1_500, mode: 'ADVERTISING', certificate: false, matchingAvailable: false, terms: null };
 
-  it('el nivel sugerido es Plata y la renovación empieza activada', () => {
+  it('el nivel sugerido es Plata y la renovación empieza sin marcar', () => {
     expect(suggestedTier(offer)).toBe(25_000);
-    expect(initialSponsorDraft(offer)).toMatchObject({ tierCents: 25_000, matchingPool: false, autoRenew: true });
+    expect(initialSponsorDraft(offer)).toMatchObject({ tierCents: 25_000, matchingPool: false, autoRenew: false });
   });
 
   it('se recupera lo escrito, pero nunca el CIF, un nivel que no existe ni una bolsa ya ocupada', () => {

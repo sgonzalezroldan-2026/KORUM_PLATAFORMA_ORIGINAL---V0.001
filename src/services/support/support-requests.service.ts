@@ -1,13 +1,15 @@
 import { dataHmac } from '@/core/security/crypto';
 import { canonicalEmailOf, IdeaSignatureRejectedError } from '@/core/security/device-quorum.service';
 import { SuperadminRequiredError } from '@/core/security/superadmin-guard';
-import { supportTicketSchema, targetOfTopic } from '@/core/support/support-rules';
+import { notifySigners, notifySuperadmins } from '@/core/jobs/notify';
+import { imageRemovalDeadline, korumImageRemovalDeadline, supportTicketSchema, targetOfTopic } from '@/core/support/support-rules';
 import { openPrivacyRequest } from '@/core/privacy/privacy-requests';
 import type { VerifiedAccountActor } from '@/core/security/verified-actor';
 import { isLocale, routing, type Locale } from '@/i18n/routing';
 import { inTransaction, type Db } from '@/lib/db';
 import { releaseAttempt, reserveAttempt } from '@/lib/rate-limit';
 import { SUPPORT_TICKET_DAILY_RULE, SUPPORT_TICKET_RULE } from '@/lib/rate-limit-rules';
+import { threadSelect } from '@/repositories/support-thread.repository';
 import { writeAudit } from '@/services/audit/audit.service';
 import { allocateTicketCode } from './ticket-code';
 
@@ -21,7 +23,7 @@ import { allocateTicketCode } from './ticket-code';
  */
 
 export type SupportRejection = 'INVALID_INPUT' | 'RATE_LIMITED' | 'ACCOUNT_NOT_ALLOWED' | 'ORGANIZATION_NOT_FOUND' | 'REAUTH_REQUIRED' | 'CODE_EXHAUSTED';
-export type SupportOutcome = { status: 'SENT'; ticketCode: string; rectification: boolean; outboxId: number } | { status: 'REJECTED'; reason: SupportRejection };
+export type SupportOutcome = { status: 'SENT'; ticketCode: string; rectification: boolean; outboxId: number; noticeIds: number[] } | { status: 'REJECTED'; reason: SupportRejection };
 
 export interface SupportDeps {
   db: Db;
@@ -62,7 +64,7 @@ export async function submitSupportTicket(deps: SupportDeps, input: { userId: st
 
   const outcome = await inTransaction(db, async (tx): Promise<SupportOutcome> => {
     const user = await tx.user.findUniqueOrThrow({ where: { id: input.userId }, select: { email: true } });
-    const organization = await tx.organization.findFirst({ where: { slug: ticket.orgSlug, archivedAt: null }, select: { id: true, name: true } });
+    const organization = await tx.organization.findFirst({ where: { slug: ticket.orgSlug, archivedAt: null }, select: { id: true, name: true, slug: true } });
     if (!organization) return { status: 'REJECTED', reason: 'ORGANIZATION_NOT_FOUND' };
 
     const ticketCode = await allocateTicketCode(tx);
@@ -90,7 +92,14 @@ export async function submitSupportTicket(deps: SupportDeps, input: { userId: st
         payloadJson: { ticketCode, rectification, answeredBy: target }
       }
     });
-    return { status: 'SENT', ticketCode, rectification, outboxId: mail.id };
+    // Retirar una imagen tiene 72 horas (Sprint 5.24a, `L-008`): quienes firman y KORUM lo saben al momento, sin esperar a abrir el panel ni a una tarea diaria.
+    let noticeIds: number[] = [];
+    if (ticket.topic === 'IMAGE_REMOVAL') {
+      await notifySigners(tx, organization.id, 'support.imageRemoval', ticketCode, { ticketCode, organization: organization.name, orgSlug: organization.slug, deadline: imageRemovalDeadline(now).toISOString() });
+      noticeIds = (await tx.outboxMessage.findMany({ where: { templateKey: 'support.imageRemoval', idempotencyKey: { startsWith: `support.imageRemoval:${ticketCode}:` } }, select: { id: true } })).map((row) => row.id);
+      noticeIds.push(...(await notifySuperadmins(tx, 'support.imageRemovalKorum', ticketCode, { ticketCode, organization: organization.name, deadline: imageRemovalDeadline(now).toISOString(), removeBy: korumImageRemovalDeadline(now).toISOString() })));
+    }
+    return { status: 'SENT', ticketCode, rectification, outboxId: mail.id, noticeIds };
   }).catch((error: unknown): SupportOutcome => {
     // La confirmación de identidad pudo caducar entre la acción y la transacción: se pide de nuevo, no es un error del servidor.
     if (error instanceof SuperadminRequiredError) return { status: 'REJECTED', reason: 'REAUTH_REQUIRED' };
@@ -113,6 +122,6 @@ export async function listSupportTicketsOf(db: Db, user: { id: string; email: st
     where: { OR: [{ senderUserId: user.id }, { senderUserId: null, senderEmail: user.email }], fromOrganization: false },
     orderBy: { id: 'desc' },
     take: limit,
-    select: { ticketCode: true, topic: true, target: true, subject: true, message: true, status: true, replyMessage: true, createdAt: true, originLabel: true, organization: { select: { slug: true } } }
+    select: { ticketCode: true, topic: true, target: true, subject: true, message: true, status: true, messages: threadSelect, createdAt: true, resolvedAt: true, originLabel: true, organization: { select: { slug: true, archivedAt: true } } }
   });
 }

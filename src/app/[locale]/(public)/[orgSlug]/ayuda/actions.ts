@@ -1,14 +1,12 @@
 'use server';
 
-import { after } from 'next/server';
 import { z } from 'zod';
 import { getEnv } from '@/config/env';
 import { SuperadminRequiredError } from '@/core/security/superadmin-guard';
 import type { VerifiedAccountActor } from '@/core/security/verified-actor';
 import { getAuthSession, requireVerifiedAccount } from '@/lib/auth/session';
+import { dispatchOutboxSoon } from '@/lib/panel/outbox-soon';
 import { getPrisma } from '@/lib/prisma';
-import { buildOutboxDeps } from '@/services/email/outbox-deps';
-import { dispatchOutbox } from '@/services/email/outbox-processor';
 import { submitSupportTicket, type SupportOutcome } from '@/services/support/support-requests.service';
 
 /**
@@ -19,7 +17,7 @@ import { submitSupportTicket, type SupportOutcome } from '@/services/support/sup
 
 const localeOf = z.object({ locale: z.string().max(10).optional(), topic: z.string().optional() });
 
-export async function submitSupportTicketAction(payload: unknown): Promise<Omit<Extract<SupportOutcome, { status: 'SENT' }>, 'outboxId'> | Extract<SupportOutcome, { status: 'REJECTED' }> | { status: 'LOGIN_REQUIRED' }> {
+export async function submitSupportTicketAction(payload: unknown): Promise<Omit<Extract<SupportOutcome, { status: 'SENT' }>, 'outboxId' | 'noticeIds'> | Extract<SupportOutcome, { status: 'REJECTED' }> | { status: 'LOGIN_REQUIRED' }> {
   const session = await getAuthSession();
   if (!session) return { status: 'LOGIN_REQUIRED' };
   const extra = localeOf.safeParse(payload);
@@ -34,7 +32,8 @@ export async function submitSupportTicketAction(payload: unknown): Promise<Omit<
   const db = getPrisma();
   const outcome = await submitSupportTicket({ db, hmacSecret: getEnv().DATA_HMAC_SECRET }, { userId: session.userId, payload, actor, locale: extra.success ? (extra.data.locale ?? 'es') : 'es' });
   if (outcome.status !== 'SENT') return outcome;
-  const { outboxId, ...result } = outcome;
-  after(() => dispatchOutbox(db, buildOutboxDeps(db), { ids: [outboxId], limit: 1 }).then(() => undefined));
+  const { outboxId, noticeIds, ...result } = outcome;
+  const ids = [outboxId, ...noticeIds];
+  dispatchOutboxSoon(db, ids, 'outbox-after-support-ticket');
   return result;
 }

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { MemberRole } from '@/generated/prisma/enums';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { ResourceNotFoundError, TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
-import { publishAchievementPhoto } from '@/services/storage/achievement-photos.service';
+import { publishAchievementPhoto, removeAchievementPhoto } from '@/services/storage/achievement-photos.service';
 import { DIRECT_UPLOADS_PER_HOUR, stagingObjectKey } from '@/services/storage/direct-upload-rules';
 import { DirectUploadError, purgeStaleDirectUploads, startDirectUpload, takeDirectUpload } from '@/services/storage/direct-upload.service';
 import { FileRejectedError, uploadFile } from '@/services/storage/file-asset.service';
@@ -74,6 +74,18 @@ describe('subida directa al almacén', () => {
     expect((await db.initiative.findUniqueOrThrow({ where: { id: reached.id } })).beforeFileId).toBe(published.fileId);
 
     await expect(takeDirectUpload(db, storage, asDirector(), { uploadId: grant.uploadId, organizationId: organization.id, purposes: ['INITIATIVE_BEFORE'] })).rejects.toMatchObject({ reason: 'NOT_FOUND' });
+
+    // Sprint 5.24a (`L-008`): quitar la foto. Desde otra entidad no se puede; la propia la retira del logro, del catálogo de ficheros y del almacén.
+    const file = await db.fileAsset.findUniqueOrThrow({ where: { id: published.fileId } });
+    const outsider = actorFor(director.id, [{ organizationId: other.id, role: 'DIRECTOR' }]);
+    await expect(removeAchievementPhoto(db, storage, outsider, { organizationId: organization.id, initiativeId: reached.id, slot: 'BEFORE' })).rejects.toBeInstanceOf(TenantAccessError);
+    await expect(removeAchievementPhoto(db, storage, outsider, { organizationId: other.id, initiativeId: reached.id, slot: 'BEFORE' })).rejects.toBeInstanceOf(ResourceNotFoundError);
+    expect((await db.initiative.findUniqueOrThrow({ where: { id: reached.id } })).beforeFileId).toBe(published.fileId);
+    await expect(removeAchievementPhoto(db, storage, asDirector(), { organizationId: organization.id, initiativeId: reached.id, slot: 'BEFORE' })).resolves.toBe(true);
+    expect((await db.initiative.findUniqueOrThrow({ where: { id: reached.id } })).beforeFileId).toBeNull();
+    expect((await db.fileAsset.findUniqueOrThrow({ where: { id: published.fileId } })).deletedAt).not.toBeNull();
+    expect(storage.has(file.bucket, file.objectKey)).toBe(false);
+    await expect(removeAchievementPhoto(db, storage, asDirector(), { organizationId: organization.id, initiativeId: reached.id, slot: 'BEFORE' })).resolves.toBe(false);
   });
 
   it('el permiso solo vale para quien lo pidió, en su entidad, para su uso y antes de caducar', async () => {
