@@ -104,6 +104,9 @@ export const SUSPENSION_READ_ACTIONS = [
   'organization.signers',
   'organization.settings_view',
   'organization.team_view',
+  // Ver el código de recomendación y descargar la memoria del curso son consultas (Sprint 5.25c).
+  'organization.referral_view',
+  'organization.course_report_view',
   'studio.overview',
   'studio.initiative_get',
   'sponsor.list',

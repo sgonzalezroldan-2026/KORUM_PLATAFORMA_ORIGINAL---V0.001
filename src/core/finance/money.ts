@@ -56,6 +56,11 @@ export function formatCents(cents: number, locale: MoneyLocale): string {
   return formatterFor(locale).format(decimal);
 }
 
+/** Una cantidad (no dinero) con el separador de miles del idioma, igual que los plurales de los textos. */
+export function formatCount(count: number, locale: MoneyLocale): string {
+  return new Intl.NumberFormat(INTL_LOCALE[locale]).format(count);
+}
+
 const percentFormatterCache = new Map<MoneyLocale, Intl.NumberFormat>();
 
 /**

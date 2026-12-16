@@ -221,6 +221,7 @@ describe('QA-LEG04 · plazos: lo que ya no hace falta se borra', () => {
     await inRollback(async (tx) => {
       const now = new Date();
       const legal = await tx.legalDocumentVersion.findFirstOrThrow({ where: { document: 'condiciones-entidades', locale: 'es' }, orderBy: { publishedAt: 'desc' } });
+      const referrer = await createOrganization(asClient(tx));
       const signup = async (daysAgo: number, used = false) => {
         const createdAt = new Date(now.getTime() - daysAgo * DAY);
         const director = await createUser(asClient(tx), { emailVerified: false, createdAt });
@@ -236,11 +237,15 @@ describe('QA-LEG04 · plazos: lo que ya no hace falta se borra', () => {
       const stale = await signup(8);
       const fresh = await signup(3);
       const used = await signup(8, true);
+      // Con recomendación (5.25c), en los dos sentidos: otra alta pudo usar su código. Ninguna de las dos impide borrarla.
+      await tx.entityReferral.create({ data: { referrerOrganizationId: referrer.id, referredOrganizationId: stale.organization.id, source: 'SIGNUP' } });
+      await tx.entityReferral.create({ data: { referrerOrganizationId: stale.organization.id, referredOrganizationId: fresh.organization.id, source: 'SIGNUP' } });
 
       expect(await purgeUnverifiedSignups(tx, now, 1000)).toBeGreaterThanOrEqual(1);
       expect(await tx.user.findUnique({ where: { id: stale.director.id } })).toBeNull();
       expect(await tx.user.findUnique({ where: { id: stale.cosigner.id } })).toBeNull();
       expect(await tx.organization.findUnique({ where: { id: stale.organization.id } })).toBeNull();
+      expect(await tx.entityReferral.count({ where: { OR: [{ referrerOrganizationId: stale.organization.id }, { referredOrganizationId: stale.organization.id }] } })).toBe(0);
       expect(await tx.legalAcceptance.count({ where: { organizationId: stale.organization.id } })).toBe(0);
       expect(await tx.verification.count({ where: { identifier: { endsWith: `:${stale.organization.id}` } } })).toBe(0);
       expect(await tx.auditLog.count({ where: { action: 'privacy.unverified_signup_deleted' } })).toBeGreaterThanOrEqual(1);

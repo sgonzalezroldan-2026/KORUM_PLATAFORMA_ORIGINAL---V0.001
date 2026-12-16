@@ -223,6 +223,10 @@ test.describe('Sprint 5.6 · intrusión entre entidades', () => {
       const zeroBalance = await page.request.get(`/api/panel/saldo-cero?org=${victimEntity.slug}&lang=es`, { maxRedirects: 0, headers: sameSite });
       expect.soft(zeroBalance.status(), 'certificado de saldo cero de B').toBe(403);
       clean(await zeroBalance.text(), 'certificado de saldo cero de B');
+      // Memoria del curso (Sprint 5.25c): solo de la entidad propia.
+      const courseReport = await page.request.get(`/api/panel/memoria?org=${victimEntity.slug}&lang=es`, { maxRedirects: 0, headers: sameSite });
+      expect.soft(courseReport.status(), 'memoria del curso de B').toBe(403);
+      clean(await courseReport.text(), 'memoria del curso de B');
       // Expediente exportable (Sprint 5.8b): el de la consola es solo del Super-Admin; el de una aportación no existe para una entidad (tampoco de las suyas);
       // y el selector del panel, con una campaña de B, dice «no encontrado» sin su título.
       const consoleDossier = await page.request.get(`/api/admin/expediente?expediente=campana:${victim.payoutCampaignId}&lang=es`, { maxRedirects: 0, headers: sameSite });

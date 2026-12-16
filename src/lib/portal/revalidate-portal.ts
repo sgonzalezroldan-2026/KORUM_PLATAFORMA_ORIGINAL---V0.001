@@ -26,6 +26,8 @@ export function revalidateAchievements(orgSlug: string): void {
     revalidatePath(`/${locale}/${orgSlug}`);
     revalidatePath(`/${locale}${achievementsPath(orgSlug)}`);
   }
+  // La página de cada logro (Sprint 5.25c): aquí no se sabe de cuál se trata, así que se marcan todas; cada una se rehace solo cuando alguien la visita.
+  revalidatePath('/[locale]/(public)/[orgSlug]/logros/[id]', 'page');
 }
 
 /** Tras enviar la liquidación de una campaña (queda cerrada y su logro pasa a ser visible para las familias): vuelve a generar el portal de su entidad. */

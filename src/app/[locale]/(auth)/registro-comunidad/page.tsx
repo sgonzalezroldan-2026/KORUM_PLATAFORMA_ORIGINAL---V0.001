@@ -11,6 +11,8 @@ import { siteUrl } from '@/lib/seo/marketing-routes';
 import { getPublicPlatformConfig } from '@/services/marketing/public-config';
 import { currentRegistrationLegal } from '@/core/onboarding/community-registration';
 import { getPrisma } from '@/lib/prisma';
+import { REFERRAL_INPUT_MAX, REFERRAL_PARAM } from '@/core/entity/referral-rules';
+import { firstParam } from '@/lib/search-params';
 import { legalMarkerValues } from '@/services/legal/legal-page-data';
 
 // Página pública e indexable (ficha 3.2). Las versiones de los textos que se aceptan se leen en cada visita (Sprint 5.10a): una página guardada desde la
@@ -24,8 +26,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return buildPageMetadata({ locale, path: '/registro-comunidad', title: t('metaTitle'), description: t('metaDescription'), imageAlt: t('metaTitle'), ogPage: 'home' });
 }
 
-export default async function RegisterPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function RegisterPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { locale } = await params;
+  // El enlace de una entidad trae su código puesto (`?recomienda=`): se enseña, y quien da de alta puede borrarlo.
+  const referral = firstParam((await searchParams)[REFERRAL_PARAM]).slice(0, REFERRAL_INPUT_MAX);
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: 'registration' });
@@ -45,7 +49,7 @@ export default async function RegisterPage({ params }: { params: Promise<{ local
       </header>
       <section aria-label={t('formLabel')} className="korum-trust-vault p-5 md:p-8">
         {legal ? (
-          <RegistrationWizard exemptLimitCents={pricing.exemptLimitCents} exemptTerms={{ months: String(pricing.exemptionValidityMonths), capPct: formatBps(pricing.exemptCapPerCampaignBps, locale), cap: formatCents(pricing.exemptCapPerCampaignCents, locale) }} appHost={siteUrl().replace(/^https?:\/\//, '')} legal={legal.versions} legalContact={{ company: markers.legalName ?? null, privacyEmail: markers.privacyEmail ?? null }} />
+          <RegistrationWizard initialReferralCode={referral} exemptLimitCents={pricing.exemptLimitCents} exemptTerms={{ months: String(pricing.exemptionValidityMonths), capPct: formatBps(pricing.exemptCapPerCampaignBps, locale), cap: formatCents(pricing.exemptCapPerCampaignCents, locale) }} appHost={siteUrl().replace(/^https?:\/\//, '')} legal={legal.versions} legalContact={{ company: markers.legalName ?? null, privacyEmail: markers.privacyEmail ?? null }} />
         ) : (
           // Sin condiciones para entidades ni contrato de encargo publicados no hay nada que aceptar: el alta espera (Sprint 5.10a).
           <p role="status" className="text-ink" data-testid="registration-legal-unavailable">

@@ -3,7 +3,7 @@ import { LOCALES } from '@/i18n/routing';
 import { reportError } from '@/lib/error-reporting';
 import { getPrisma } from '@/lib/prisma';
 import { absoluteUrl, ACCESSIBILITY_PATH, languageAlternates, MARKETING_CONTENT_UPDATED, PILLAR_PAGES } from '@/lib/seo/marketing-routes';
-import { achievementsPath, helpPath, initiativePath, portalPath, sponsorsPath } from '@/lib/seo/portal-routes';
+import { achievementPath, achievementsPath, helpPath, initiativePath, portalPath, sponsorsPath } from '@/lib/seo/portal-routes';
 import { listIndexableInitiatives, listIndexableOrganizations } from '@/repositories/public.repository';
 
 /**
@@ -40,7 +40,9 @@ async function loadDynamicEntries(): Promise<MetadataRoute.Sitemap> {
     ...organizations.flatMap((organization) => entry(sponsorsPath(organization.slug), organization.updatedAt, 0.5, 'weekly')),
     ...organizations.flatMap((organization) => entry(achievementsPath(organization.slug), organization.updatedAt, 0.5, 'weekly')),
     ...organizations.flatMap((organization) => entry(helpPath(organization.slug), organization.updatedAt, 0.4, 'monthly')),
-    ...initiatives.flatMap((initiative) => entry(initiativePath(initiative.organization.slug, initiative.id), initiative.updatedAt, 0.6, 'weekly'))
+    ...initiatives.flatMap((initiative) => entry(initiativePath(initiative.organization.slug, initiative.id), initiative.updatedAt, 0.6, 'weekly')),
+    // «Así lo consiguió {entidad}» (Sprint 5.25c): una por logro.
+    ...initiatives.filter((initiative) => initiative.status !== 'FUNDRAISING').flatMap((initiative) => entry(achievementPath(initiative.organization.slug, initiative.id), initiative.updatedAt, 0.5, 'monthly'))
   ];
 }
 

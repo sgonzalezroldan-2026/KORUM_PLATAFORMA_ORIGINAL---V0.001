@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { formatCents } from '@/core/finance/money';
 import { provinceByPostalCode } from '@/core/onboarding/provinces';
+import { REFERRAL_INPUT_MAX } from '@/core/entity/referral-rules';
 import { isForProfitSchool } from '@/core/onboarding/for-profit-school';
 import { LEGAL_FORMS_BY_VERTICAL, VERTICALS, type CONTENT_LOCALES } from '@/core/onboarding/registration-rules';
 import type { Locale } from '@/i18n/routing';
@@ -44,6 +45,8 @@ export interface RegistrationDraft {
   cosigner: SignerDraft;
   singleSignatureConfirmed: boolean;
   representationDeclared: boolean;
+  /** Código de quien os recomendó (opcional): llega puesto si se entró por su enlace. */
+  referralCode: string;
 }
 
 export interface StepProps {
@@ -107,6 +110,8 @@ export function CommunityStep({ draft, errors, update, appHost }: StepProps & { 
         ) : null}
       </div>
       <CheckboxField label={t('fields.ley49')} hint={ownerLocked ? t('hints.ley49Owner') : t('hints.ley49')} checked={draft.ley49} disabled={ownerLocked} error={errors.ley49} onChange={(event) => update({ ley49: event.target.checked })} />
+
+      <Field label={t('fields.referralCode')} hint={t('hints.referralCode')} value={draft.referralCode} error={errors.referralCode} onChange={(event) => update({ referralCode: event.target.value })} maxLength={REFERRAL_INPUT_MAX} autoCapitalize="characters" autoComplete="off" spellCheck={false} />
 
       <p className="rounded-xl bg-patio-cream p-3 text-sm text-ink-soft" data-testid="registration-public-defaults">
         {t('publicDefaults', { language: t(`contentLocale.${draft.contentLocale}`) })}

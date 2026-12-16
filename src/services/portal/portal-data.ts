@@ -6,7 +6,7 @@ import { localizeRow, toCardData, toDetailData, type InitiativeCardData, type In
 import { entitySponsorshipBlock, isForProfitSchool } from '@/core/onboarding/for-profit-school';
 import { getPrisma } from '@/lib/prisma';
 import { isIndexable } from '@/lib/seo/indexing';
-import { getIndexingFacts, getPublicImpact, getPublicInitiative, isSelfBoostShown, getPublicOrganization, listPricingFacts, listPublicInitiatives } from '@/repositories/public.repository';
+import { getIndexingFacts, getPublicImpact, getPublicInitiative, isSelfBoostShown, getPublicOrganization, getPublicReferralCode, listPricingFacts, listPublicInitiatives } from '@/repositories/public.repository';
 import { entitySponsorshipAnchor, getSponsorPageFacts, listFriendlySponsors, listSponsorableInitiatives, listThankedSponsors } from '@/repositories/sponsorship.repository';
 import { thankedSponsorNames } from '@/core/sponsors/sponsor-thanks';
 import { hasPublicAchievements } from '@/repositories/achievements.repository';
@@ -152,6 +152,9 @@ export interface PortalSectionsShown {
   sponsors: boolean;
   certificate: boolean;
 }
+
+/** El código de recomendación que lleva el enlace al alta del portal (Sprint 5.25c). */
+export const loadPortalReferralCode = cache(async (slug: string) => getPublicReferralCode(getPrisma(), slug));
 
 /**
  * Qué pestañas enseña el portal (Sprint 5.25a, R-09): «Logros» solo con algún logro, y «Comercios amigos» solo si hay comercios que enseñar, nombres que

@@ -23,28 +23,42 @@ export async function hasPublicAchievements(db: KorumPrismaClient, slug: string)
   return (await db.initiative.findFirst({ where: achievementsWhere(slug), select: { id: true } })) !== null;
 }
 
+const ACHIEVEMENT_SELECT = {
+  id: true,
+  status: true,
+  title: true,
+  description: true,
+  thanksMessage: true,
+  raisedCents: true,
+  totalContributions: true,
+  format: true,
+  closesAt: true,
+  updatedAt: true,
+  translationsJson: true,
+  beforeFile: PUBLIC_FILE,
+  afterFile: PUBLIC_FILE
+} as const;
+
+type PublicFileRow = { id: string; visibility: string; deletedAt: Date | null } | null;
+
+const publicId = (file: PublicFileRow) => (file && file.visibility === 'PUBLIC' && file.deletedAt === null ? file.id : null);
+
+/** Las fotos solo salen con la iniciativa cerrada (ver arriba). */
+const toAchievement = <T extends { status: string; beforeFile: PublicFileRow; afterFile: PublicFileRow }>({ beforeFile, afterFile, status, ...row }: T) => ({
+  ...row,
+  beforeFileId: status === 'CLOSED' ? publicId(beforeFile) : null,
+  afterFileId: status === 'CLOSED' ? publicId(afterFile) : null
+});
+
 export async function listPublicAchievements(db: KorumPrismaClient, slug: string) {
-  const rows = await db.initiative.findMany({
-    where: achievementsWhere(slug),
-    select: {
-      id: true,
-      status: true,
-      title: true,
-      description: true,
-      thanksMessage: true,
-      raisedCents: true,
-      format: true,
-      closesAt: true,
-      updatedAt: true,
-      translationsJson: true,
-      beforeFile: PUBLIC_FILE,
-      afterFile: PUBLIC_FILE
-    },
-    orderBy: [{ closesAt: 'desc' }, { id: 'desc' }],
-    take: PUBLIC_ACHIEVEMENTS_LIMIT
-  });
-  const publicId = (file: { id: string; visibility: string; deletedAt: Date | null } | null) => (file && file.visibility === 'PUBLIC' && file.deletedAt === null ? file.id : null);
-  return rows.map(({ beforeFile, afterFile, status, ...row }) => ({ ...row, beforeFileId: status === 'CLOSED' ? publicId(beforeFile) : null, afterFileId: status === 'CLOSED' ? publicId(afterFile) : null }));
+  const rows = await db.initiative.findMany({ where: achievementsWhere(slug), select: ACHIEVEMENT_SELECT, orderBy: [{ closesAt: 'desc' }, { id: 'desc' }], take: PUBLIC_ACHIEVEMENTS_LIMIT });
+  return rows.map(toAchievement);
+}
+
+/** Un logro de la entidad, para su página «Así lo consiguió» (Sprint 5.25c): `null` si no existe, no es público o es de otra entidad. */
+export async function getPublicAchievement(db: KorumPrismaClient, slug: string, initiativeId: number) {
+  const row = await db.initiative.findFirst({ where: { id: initiativeId, ...achievementsWhere(slug) }, select: ACHIEVEMENT_SELECT });
+  return row ? toAchievement(row) : null;
 }
 
 /** Un fichero público de imagen, para servirlo por la ruta de desarrollo (`/api/files/public/[id]`). Nada más sale de aquí. */

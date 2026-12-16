@@ -6,10 +6,12 @@ import { reportError } from '@/lib/error-reporting';
 import { revalidatePortal } from '@/lib/portal/revalidate-portal';
 import { getPrisma } from '@/lib/prisma';
 import { getKeyring } from '@/config/keyring';
+import { REFERRAL_INPUT_MAX } from '@/core/entity/referral-rules';
 import { findOrganizationIdBySlug } from '@/repositories/organization.repository';
 import { ResourceNotFoundError, TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
 import { buildOutboxDeps } from '@/services/email/outbox-deps';
 import { dispatchOutbox } from '@/services/email/outbox-processor';
+import { ReferralError, setReferrer, type ReferralFailure } from '@/services/entity/referral.service';
 import { EntitySettingsError, saveEntitySettings } from '@/services/panel/entity-settings.service';
 import { saveFiscalAddress } from '@/services/panel/fiscal-address.service';
 import { KybRejectedError, saveKybIdentity, submitKyb, type KybRejection } from '@/services/panel/kyb.service';
@@ -88,4 +90,20 @@ export async function saveEntitySettingsAction(orgSlug: string, payload: unknown
     }
     return { status: 'OK', ideasToDoubleCheck: result.ideasToDoubleCheck.length };
   });
+}
+
+export type ReferrerActionResult = { status: 'OK'; name: string } | { status: 'ERROR'; reason: ReferralFailure | 'FORBIDDEN' };
+
+/** «¿Os ha recomendado otra entidad?» (Sprint 5.25c, R-25): una firmante anota el código mientras la entidad no haya publicado nada. Ya guardado no cambia. */
+export async function setReferrerAction(orgSlug: string, code: string): Promise<ReferrerActionResult> {
+  const context = await panelContext(orgSlug);
+  if (!context) return { status: 'ERROR', reason: 'FORBIDDEN' };
+  try {
+    const { name } = await setReferrer(getPrisma(), context.actor, context.organizationId, String(code).slice(0, REFERRAL_INPUT_MAX), new Date());
+    return { status: 'OK', name };
+  } catch (error) {
+    if (error instanceof ReferralError) return { status: 'ERROR', reason: error.reason };
+    if (error instanceof TenantAccessError || error instanceof ResourceNotFoundError) return { status: 'ERROR', reason: 'FORBIDDEN' };
+    throw error;
+  }
 }

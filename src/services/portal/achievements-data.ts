@@ -1,11 +1,14 @@
 import type { AchievementCardData } from '@/components/achievements/achievement-grid';
 import { formatCents, type MoneyLocale } from '@/core/finance/money';
 import { localizeRow } from '@/core/public/view-model';
+import { cache } from 'react';
+import { notFound } from 'next/navigation';
 import { absoluteUrl } from '@/lib/seo/marketing-routes';
 import { initiativePath } from '@/lib/seo/portal-routes';
 import { getPrisma } from '@/lib/prisma';
-import { listPublicAchievements } from '@/repositories/achievements.repository';
+import { getPublicAchievement, listPublicAchievements } from '@/repositories/achievements.repository';
 import { loadPortalOrganization } from './portal-data';
+import { isSelfBoostShown } from '@/repositories/public.repository';
 
 /** Dirección pública de una imagen de la entidad (ver `src/app/api/files/public/[id]/route.ts`). Nunca una URL firmada ni la clave del objeto. */
 export const publicFileSrc = (fileId: string): string => `/api/files/public/${fileId}`;
@@ -20,20 +23,31 @@ export const publicLogoSrc = (file: { id: string; visibility: string; deletedAt:
  */
 export async function loadAchievements(slug: string, locale: MoneyLocale): Promise<AchievementCardData[]> {
   const [organization, rows] = await Promise.all([loadPortalOrganization(slug), listPublicAchievements(getPrisma(), slug)]);
-  return rows.map((row) => {
-    const { row: localized, lang } = localizeRow(row, locale, organization.contentLocale);
-    return {
-      id: row.id,
-      title: localized.title,
-      description: localized.description,
-      thanksMessage: row.thanksMessage,
-      raised: formatCents(row.raisedCents, locale),
-      beforeSrc: row.beforeFileId ? publicFileSrc(row.beforeFileId) : null,
-      afterSrc: row.afterFileId ? publicFileSrc(row.afterFileId) : null,
-      photosExpected: row.format === 'BUDGET',
-      href: initiativePath(slug, row.id),
-      url: absoluteUrl(locale, initiativePath(slug, row.id)),
-      lang
-    };
-  });
+  return rows.map((row) => toCard(slug, locale, organization.contentLocale, row));
+}
+
+/** Un logro para su página «Así lo consiguió»; uno que no existe o no es público es un `404`. */
+export const loadAchievement = cache(async (slug: string, initiativeId: number, locale: MoneyLocale) => {
+  const [organization, row] = await Promise.all([loadPortalOrganization(slug), getPublicAchievement(getPrisma(), slug, initiativeId)]);
+  if (!row) notFound();
+  // Con la bonificación del Auto-Impulso, la página lo dice siempre, como la ficha (decisión 236).
+  const selfBoostShown = await isSelfBoostShown(getPrisma(), initiativeId);
+  return { card: toCard(slug, locale, organization.contentLocale, row), contributions: row.totalContributions, updatedAt: row.updatedAt, selfBoostShown };
+});
+
+function toCard(slug: string, locale: MoneyLocale, contentLocale: string, row: Awaited<ReturnType<typeof listPublicAchievements>>[number]): AchievementCardData {
+  const { row: localized, lang } = localizeRow(row, locale, contentLocale);
+  return {
+    id: row.id,
+    title: localized.title,
+    description: localized.description,
+    thanksMessage: row.thanksMessage,
+    raised: formatCents(row.raisedCents, locale),
+    beforeSrc: row.beforeFileId ? publicFileSrc(row.beforeFileId) : null,
+    afterSrc: row.afterFileId ? publicFileSrc(row.afterFileId) : null,
+    photosExpected: row.format === 'BUDGET',
+    href: initiativePath(slug, row.id),
+    url: absoluteUrl(locale, initiativePath(slug, row.id)),
+    lang
+  };
 }

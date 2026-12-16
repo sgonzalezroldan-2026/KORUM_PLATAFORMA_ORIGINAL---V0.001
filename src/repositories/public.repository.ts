@@ -1,5 +1,5 @@
 import { academicYearFor } from '@/core/finance/academic-year';
-import { PUBLIC_INITIATIVE_WHERE, PUBLIC_ORGANIZATION_WHERE, suspendedInitiativeIds } from './entity-standing';
+import { NOT_LEAVING_WHERE, PUBLIC_INITIATIVE_WHERE, PUBLIC_ORGANIZATION_WHERE, suspendedInitiativeIds } from './entity-standing';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { ResourceNotFoundError } from './tenant-guard';
 
@@ -235,16 +235,25 @@ export async function listIndexableOrganizations(db: KorumPrismaClient) {
 export async function listIndexableInitiatives(db: KorumPrismaClient) {
   return db.initiative.findMany({
     where: { status: { in: [...PUBLIC_STATUSES] }, ...PUBLIC_INITIATIVE_WHERE, organization: INDEXABLE_ORGANIZATION },
-    select: { id: true, updatedAt: true, organization: { select: { slug: true } } },
+    select: { id: true, status: true, updatedAt: true, organization: { select: { slug: true } } },
     orderBy: { id: 'asc' },
     take: SITEMAP_INITIATIVES_LIMIT
   });
 }
 
+/**
+ * El código de recomendación que el portal de una entidad lleva en su enlace al alta (Sprint 5.25c, R-25). Sin código si la entidad no se puede enseñar, está
+ * suspendida entera (por el motivo que sea) o se va de KORUM (decisión 251): entonces la invitación sale sin él.
+ */
+export async function getPublicReferralCode(db: KorumPrismaClient, slug: string): Promise<string | null> {
+  const organization = await db.organization.findFirst({ where: { slug, ...PUBLIC_ORGANIZATION_WHERE, ...NOT_LEAVING_WHERE, AND: { suspensions: { none: { liftedAt: null, initiativeId: null } } } }, select: { referralCode: true } });
+  return organization?.referralCode ?? null;
+}
+
 /** Tope del directorio que se carga para el buscador de la portada: con más entidades que esto hará falta un índice de búsqueda. */
 export const PUBLIC_DIRECTORY_LIMIT = 2000;
-/** Un sitemap admite 50.000 URL; cada iniciativa ocupa 3 (una por idioma). Con más hará falta `generateSitemaps`. */
-export const SITEMAP_INITIATIVES_LIMIT = 10_000;
+/** Un sitemap admite 50.000 URL; cada iniciativa ocupa hasta 6 (ficha y, si es un logro, su página, en tres idiomas). Con más hará falta `generateSitemaps`. */
+export const SITEMAP_INITIATIVES_LIMIT = 6_000;
 
 /**
  * Directorio público para el buscador de la portada (Entorno 0): solo nombre, enlace, tipo y provincia de las entidades no archivadas que

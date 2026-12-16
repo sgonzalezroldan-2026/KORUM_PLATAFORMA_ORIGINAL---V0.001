@@ -456,7 +456,8 @@
       "selfBoostSubject": "Sorpresa! «{initiative}» s’ha aconseguit: ja podeu liquidar",
       "closedWithSelfBoost": "«{initiative}» ha arribat a la seva data de tancament i KORUM ha completat el que faltava per a la meta. Ja no admet pagaments.",
       "selfBoostRaised": "Les aportacions van reunir {raised} dels {goal} de la meta. Els {boost} que faltaven els cobreix KORUM cobrant menys comissió, com una bonificació comercial: en liquidar rebreu el mateix que si s’hagués arribat a la meta amb aportacions.",
-      "selfBoostInvoice": "A la factura de la liquidació veureu la comissió de KORUM sencera i, a sota, en negatiu, «Bonificació comercial de KORUM sobre la seva comissió (Autoimpuls)», amb l’IVA només sobre el que queda. No és una donació ni una aportació: no entra a la guardiola ni suma al que s’ha recaptat."
+      "selfBoostInvoice": "A la factura de la liquidació veureu la comissió de KORUM sencera i, a sota, en negatiu, «Bonificació comercial de KORUM sobre la seva comissió (Autoimpuls)», amb l’IVA només sobre el que queda. No és una donació ni una aportació: no entra a la guardiola ni suma al que s’ha recaptat.",
+      "storyLink": "Mira «Així ho heu aconseguit»"
     },
     "expired": {
       "subject": "«{initiative}» ha reunit {raised}: decidiu què fer",
@@ -3094,7 +3095,8 @@
       "password": "Contrasenya",
       "passwordRepeat": "Repeteix la contrasenya",
       "representationDeclared": "Declaro que represento {legalName} i que les dades són certes.",
-      "singleSignatureConfirmed": "Confirmo que l’entitat assumeix la responsabilitat que una sola persona aprovi i alliberi els diners, sense que ningú més ho revisi, i que aquest mode és conforme amb els estatuts de l’entitat i amb el que hagi acordat el seu òrgan de govern."
+      "singleSignatureConfirmed": "Confirmo que l’entitat assumeix la responsabilitat que una sola persona aprovi i alliberi els diners, sense que ningú més ho revisi, i que aquest mode és conforme amb els estatuts de l’entitat i amb el que hagi acordat el seu òrgan de govern.",
+      "referralCode": "Us l’ha recomanat una altra entitat? (opcional)"
     },
     "hints": {
       "name": "Com us coneixen les famílies, p. ex. «Escola Cervantes».",
@@ -3108,7 +3110,8 @@
       "password": "Almenys 12 caràcters. Després activaràs la verificació en dos passos.",
       "legalFormOwner": "Una escola amb ànim de lucre ven entrades i vals i rep patrocinis amb publicitat, però no publica campanyes de donació. Si el titular és una fundació, una congregació o una cooperativa sense ànim de lucre, trieu «Fundació» o «Una altra entitat sense ànim de lucre».",
       "postalCode": "La província s’obté del codi postal.",
-      "province": "Província: {province}"
+      "province": "Província: {province}",
+      "referralCode": "Si us van passar un codi de recomanació (comença per REC-), escriviu-lo aquí."
     },
     "legalForm": {
       "PARENTS_ASSOCIATION": "AMPA / AFA",
@@ -3194,7 +3197,8 @@
       "representationDeclared": "Marca la casella per continuar.",
       "cosigner": "Indica qui és la segona persona signant.",
       "singleSignatureConfirmed": "Marca la casella per confirmar la signatura única.",
-      "signatureMode": "Tria quantes persones signen."
+      "signatureMode": "Tria quantes persones signen.",
+      "referralCode": "Revisa el codi: comença per REC- i té sis lletres o números al darrere. Si no el tens, deixa el camp buit."
     },
     "issues": {
       "PUBLIC_SCHOOL_NEEDS_PARENTS_ASSOCIATION": "Una escola pública només es pot donar d’alta a través de la seva AFA.",
@@ -3214,7 +3218,8 @@
       "RATE_LIMITED": "S’han fet massa altes des d’aquesta connexió. Torna-ho a provar d’aquí a una hora.",
       "UNKNOWN": "No hem pogut completar l’alta. Torna-ho a provar d’aquí a uns segons.",
       "LEGAL_CHANGED": "Mentre ompliu el formulari hem publicat una versió nova de les condicions per a entitats o del contracte d’encàrrec. Reviseu-la amb els enllaços de sota i torneu a prémer el botó per crear l’entitat.",
-      "LEGAL_UNAVAILABLE": "Encara no podem donar d’alta entitats: falten per publicar les condicions per a entitats o el contracte d’encàrrec del tractament."
+      "LEGAL_UNAVAILABLE": "Encara no podem donar d’alta entitats: falten per publicar les condicions per a entitats o el contracte d’encàrrec del tractament.",
+      "REFERRAL_UNKNOWN": "No trobem cap entitat amb aquest codi. Revisa’l o deixa el camp buit."
     },
     "verify": {
       "title": "{name} ja és a KORUM!",
@@ -3377,7 +3382,8 @@
       "support": "Suport",
       "supportPending": "{count, plural, one {# consulta espera resposta} other {# consultes esperen resposta}}",
       "gate": "Taquilla i porteria",
-      "audit": "Registre d’activitat"
+      "audit": "Registre d’activitat",
+      "courseReport": "Memòria"
     },
     "header": {
       "label": "Gestió de l’entitat",
@@ -4901,7 +4907,7 @@
         "templatesTitle": "Plantilles a punt per fer servir",
         "templatesHint": "Omplen el títol i la descripció. Són textos d’exemple, orientatius: reviseu-los i adapteu-los, perquè l’entitat respon del que publica. El pressupost el poseu vosaltres amb el pressupost del vostre proveïdor: KORUM no proposa preus.",
         "useTemplate": "Fer servir la plantilla",
-        "existingTitle": "Les vostres campanyes",
+        "existingTitle": "Les vostres campanyes, esdeveniments i vendes de vals",
         "existingEmpty": "Encara no hi ha cap campanya. Comenceu amb una plantilla o en blanc.",
         "edit": "Editar a l’Estudi",
         "open": "Obrir",
@@ -6606,6 +6612,90 @@
       "ideasAttention": "{count, plural, one {1 proposta d’una família espera la vostra resposta o revisió.} other {# propostes de famílies esperen la vostra resposta o revisió.}}",
       "sponsorPlacement": "{count, plural, one {Falta decidir a quina campanya portar el d’1 comerç.} other {Falta decidir a quina campanya portar el de # comerços.}}",
       "sponsorInvoices": "{count, plural, one {Falta pujar la factura de l’entitat a 1 comerç.} other {Falten per pujar les factures de l’entitat a # comerços.}}"
+    },
+    "recommend": {
+      "title": "Recomaneu KORUM a una altra entitat",
+      "achievementsTitle": "Coneixeu una altra AFA o club a qui li aniria bé?",
+      "intro": "Envieu-los aquest missatge. L’enllaç porta el vostre codi, així queda anotat que hi arriben de part vostra.",
+      "codeLabel": "El vostre codi:",
+      "messageLabel": "Missatge llest per enviar",
+      "message": "Hola: a {entity} fem servir KORUM per reunir entre tota la comunitat el que cal. Si la iniciativa no s’aconsegueix, es torna el 100 %. Podeu donar d’alta la vostra entitat aquí:",
+      "messageWithAchievement": "Hola: a {entity} ja hem aconseguit un repte amb KORUM. Així va ser: {achievement}\nSi la iniciativa no s’aconsegueix, es torna el 100 %. Podeu donar d’alta la vostra entitat aquí:",
+      "messageSchool": "Hola: a {entity} fem servir KORUM per a les nostres entrades i vals. A les campanyes de KORUM, si no s’arriba a la meta, es retorna el 100 %. Podeu donar d’alta la vostra entitat aquí:",
+      "messageWithAchievementSchool": "Hola: a {entity} fem servir KORUM per a les nostres entrades i vals. Així va ser un dels nostres assoliments: {achievement}\nA les campanyes de KORUM, si no s’arriba a la meta, es retorna el 100 %. Podeu donar d’alta la vostra entitat aquí:",
+      "copy": "Copia el missatge",
+      "copied": "Missatge copiat.",
+      "copyFailed": "No s’ha pogut copiar. Seleccioneu el text i copieu-lo.",
+      "whatsapp": "Envia per WhatsApp",
+      "seeAchievement": "Mira «Així ho hem aconseguit»",
+      "newTab": "s’obre en una altra pestanya",
+      "unavailable": "Ara mateix no es pot recomanar KORUM des d’aquest tauler.",
+      "referredBy": "Us va recomanar {name}.",
+      "referrer": {
+        "label": "Us ha recomanat una altra entitat?",
+        "hint": "Escriviu el seu codi (comença per REC-). Només es pot abans de publicar la vostra primera campanya, esdeveniment o venda de vals, i després no es canvia.",
+        "submit": "Anota qui ens ha recomanat",
+        "saved": "Anotat: us va recomanar {name}.",
+        "errors": {
+          "INVALID_CODE": "Aquest codi no té el format correcte. És com REC-ABC234.",
+          "UNKNOWN_CODE": "No trobem cap entitat amb aquest codi. Reviseu-lo.",
+          "OWN_CODE": "Aquest és el vostre propi codi.",
+          "ALREADY_SET": "Ja està anotat qui us va recomanar.",
+          "ALREADY_PUBLISHED": "Ja heu publicat alguna cosa: el codi només es podia anotar abans.",
+          "FORBIDDEN": "No es pot anotar amb aquest compte. Cal ser signant i haver confirmat el segon factor.",
+          "FAILED": "No s’ha pogut desar. Torneu-ho a provar."
+        }
+      }
+    },
+    "courseReport": {
+      "title": "Memòria del curs",
+      "intro": "Un full per a l’assemblea: el que heu aconseguit, amb l’abans i el després, les idees que van arribar a campanya, els vostres comerços amics i l’equip que signa. No porta imports per curs ni noms de famílies.",
+      "courseLabel": "Trieu el curs",
+      "courseOption": "Curs {course}",
+      "sheetTitle": "El full del curs {course}",
+      "showNames": "Inclou els noms de qui signa",
+      "download": "Descarrega el PDF",
+      "share": "Comparteix",
+      "preparing": "S’està preparant…",
+      "downloadedInstead": "Aquest navegador no pot compartir el fitxer: s’ha descarregat perquè l’envieu.",
+      "shareError": "No s’ha pogut preparar el PDF. Torneu-ho a provar.",
+      "addPhotos": "Afegiu les fotos d’abans i després",
+      "openStudio": "Preparar una campanya a l’Estudi",
+      "openStudioSchool": "Preparar un esdeveniment o una venda de vals a l’Estudi",
+      "photosLater": "Les fotos sortiran al full quan la liquidació estigui feta.",
+      "handover": {
+        "title": "Canvia la junta?",
+        "body": "Passeu el relleu a les persones noves perquè signin elles. Es fa des d’Ajustos, a l’instant.",
+        "action": "Canvia qui signa"
+      },
+      "pdf": {
+        "title": "Memòria del curs {course}",
+        "figures": {
+          "achievements": "{count, plural, one {repte aconseguit} other {reptes aconseguits}}",
+          "contributions": "{count, plural, one {aportació rebuda} other {aportacions rebudes}}",
+          "raised": "recaptat"
+        },
+        "achievementsHeading": "El que hem aconseguit",
+        "achievementsEmpty": "Aquest curs encara no hi ha reptes aconseguits.",
+        "facts": "{raised} recaptats · {count, plural, one {# aportació} other {# aportacions}}",
+        "before": "Abans",
+        "after": "Després",
+        "ideasHeading": "Idees de la bústia que van arribar a campanya",
+        "sponsorsHeading": "Comerços amics",
+        "signersHeading": "Qui signa",
+        "roles": {
+          "DIRECTOR": "Gestió principal",
+          "COSIGNER": "Segona signatura"
+        },
+        "emptyList": "Cap aquest curs.",
+        "emptyIdeas": "Cap aquest curs.",
+        "more": "i {count} més",
+        "footerBrand": "Amb la tecnologia de KORUM. Els assoliments, a {url}",
+        "footerDate": "Memòria preparada el {date}. Els cobraments els processa PAYCOMET.",
+        "fileName": "memoria-curs-{course}.pdf"
+      },
+      "send": "Envia el PDF",
+      "readyToSend": "El PDF és a punt. Premeu «Envia el PDF»."
     }
   },
   "gate": {
@@ -10073,6 +10163,28 @@
         "NOT_REVIEWED": "Aquest avís ja no està revisat: una altra persona en va desfer la revisió. Torna a carregar la pàgina.",
         "REAUTH_REQUIRED": "El teu codi de verificació ha caducat."
       }
+    },
+    "referrals": {
+      "title": "Recomanacions entre entitats ({count})",
+      "none": "Encara cap entitat ha arribat recomanada.",
+      "region": "Taula de recomanacions",
+      "caption": "Qui va recomanar qui, on es va anotar i quan.",
+      "col": {
+        "referrer": "Va recomanar",
+        "referred": "Va arribar",
+        "source": "Anotat a",
+        "date": "Data"
+      },
+      "source": {
+        "SIGNUP": "L’alta",
+        "SETTINGS": "Ajustos"
+      },
+      "blockTitle": "Recomanacions",
+      "blockHint": "Només informa: l’exempció per recomanar encara no existeix.",
+      "code": "El seu codi",
+      "referredByLabel": "La va recomanar",
+      "referredLabel": "Ha portat",
+      "nobody": "Ningú"
     }
   },
   "forbidden": {
@@ -10341,7 +10453,10 @@
       "achievementsTitle": "{name} · Èxits aconseguits",
       "achievementsDescription": "Tot el que la comunitat de {name} ja ha aconseguit junta, amb l’abans i el després de cada millora.",
       "helpTitle": "{name} · FAQ i suport",
-      "helpDescription": "Respostes als dubtes més habituals de les famílies de {name} i un formulari per escriure al centre o a KORUM."
+      "helpDescription": "Respostes als dubtes més habituals de les famílies de {name} i un formulari per escriure al centre o a KORUM.",
+      "storyTitle": "{title} · Així ho va aconseguir {name}",
+      "storyDescription": "«{title}», aconseguit per la comunitat de {name}. Mira com va anar.",
+      "storyImageAlt": "Repte aconseguit: {title}"
     },
     "og": {
       "progress": "{pct} % aconseguit",
@@ -11100,6 +11215,16 @@
         "title": "Encara no hi ha èxits per mostrar",
         "description": "Quan una iniciativa arribi a la seva meta i el centre acabi la millora, la veuràs aquí amb el seu abans i el seu després.",
         "action": "Veure iniciatives obertes"
+      },
+      "story": {
+        "link": "Així ho van aconseguir",
+        "title": "Així ho va aconseguir {entity}",
+        "contributions": "{count, plural, one {# aportació} other {# aportacions}}",
+        "cta": {
+          "title": "Ho vols a la teva escola o al teu club?",
+          "body": "Amb KORUM, la teva comunitat reuneix entre tots el que cal. Si la iniciativa no s’aconsegueix, es torna el 100 %.",
+          "action": "Doneu d’alta la vostra entitat"
+        }
       }
     },
     "help": {
@@ -11613,7 +11738,8 @@
     "imageRemoval": {
       "link": "Demanar que es retiri aquesta imatge",
       "about": " ({name})"
-    }
+    },
+    "recommendLine": "Ho vols a la teva escola o al teu club?"
   },
   "account": {
     "metaTitle": "El meu compte",
@@ -12355,7 +12481,8 @@
         "panel_support_attachment_denied": "Pujada d’un adjunt de la bústia rebutjada",
         "admin_support_attachment_denied": "Obertura d’un adjunt de la bústia denegada a la consola",
         "panel_debt_receipt_denied": "Penalització: descàrrega del seu justificant denegada",
-        "panel_zero_balance_denied": "Descàrrega del certificat de saldo zero denegada"
+        "panel_zero_balance_denied": "Descàrrega del certificat de saldo zero denegada",
+        "panel_course_report_denied": "Descàrrega de la memòria del curs denegada"
       },
       "double_check": {
         "denied": "Signatura denegada",
@@ -12522,7 +12649,9 @@
         "gateway_rates_updated": "Cost de PAYCOMET de l’entitat canviat",
         "refund_fee_updated": "Cost per devolució de l’entitat canviat",
         "debt_rules_updated": "Llindars propis de deute d’una entitat canviats",
-        "image_removed_by_korum": "KORUM va retirar una imatge publicada"
+        "image_removed_by_korum": "KORUM va retirar una imatge publicada",
+        "course_report_downloaded": "Memòria del curs descarregada",
+        "referral_recorded": "Anotada l’entitat que va recomanar KORUM"
       },
       "payment": {
         "chargeback": "Un cobrament va ser retornat a qui va pagar (retrocessió)",

@@ -462,3 +462,22 @@ describe('alta autónoma: domicilio fiscal (decisión 183)', () => {
     }
   });
 });
+
+describe('Sprint 5.25c · el alta con el código de otra entidad (R-25)', () => {
+  it('anota quién recomendó, con la auditoría en la entidad nueva; un código que no existe se corrige antes de crear nada', async () => {
+    const referrer = await createOrganization(db);
+    const unknown = registration({ referralCode: 'REC-ZZZZZZ' });
+    await expect(registerCommunity(db, unknown, context())).rejects.toMatchObject({ failure: { code: 'REFERRAL_UNKNOWN' } });
+    expect(await db.organization.count({ where: { slug: unknown.slug } })).toBe(0);
+
+    // Tecleado sin el prefijo y en minúsculas vale igual.
+    const result = await registerCommunity(db, registration({ referralCode: ` ${referrer.referralCode.slice(4).toLowerCase()} ` }), context());
+    const referral = await db.entityReferral.findUniqueOrThrow({ where: { referredOrganizationId: result.organizationId } });
+    expect(referral).toMatchObject({ referrerOrganizationId: referrer.id, source: 'SIGNUP' });
+    const audit = await db.auditLog.findFirstOrThrow({ where: { action: 'organization.referral_recorded', organizationId: result.organizationId } });
+    expect(audit.actorUserId).toBe(result.directorUserId);
+
+    const without = await registerCommunity(db, registration({ referralCode: '' }), context());
+    expect(await db.entityReferral.count({ where: { referredOrganizationId: without.organizationId } })).toBe(0);
+  });
+});

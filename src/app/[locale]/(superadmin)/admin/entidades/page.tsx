@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
 import { OrgListTable } from '@/components/admin/org-list-table';
+import { ReferralTable } from '@/components/admin/referral-table';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { requireSuperadminAccess } from '@/lib/auth/guards';
 import { getPrisma } from '@/lib/prisma';
 import { getConsoleOrganizations } from '@/repositories/console.repository';
+import { listReferrals } from '@/repositories/referral-admin.repository';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +22,13 @@ export default async function AdminEntitiesPage({ params }: { params: Promise<{ 
   const { locale } = await params;
   setRequestLocale(locale);
   const { actor } = await requireSuperadminAccess(locale);
-  const [rows, t, format] = await Promise.all([getConsoleOrganizations(getPrisma(), actor), getTranslations({ locale, namespace: 'admin.entities' }), getFormatter({ locale })]);
+  const [rows, t, format, referrals, tReferrals] = await Promise.all([
+    getConsoleOrganizations(getPrisma(), actor),
+    getTranslations({ locale, namespace: 'admin.entities' }),
+    getFormatter({ locale }),
+    listReferrals(getPrisma(), actor),
+    getTranslations({ locale, namespace: 'admin.referrals' })
+  ]);
   const waiting = rows.filter((row) => row.kybStatus === 'SUBMITTED' && !row.archived).sort((a, b) => (a.kybSubmittedAt ?? '').localeCompare(b.kybSubmittedAt ?? ''));
 
   return (
@@ -62,6 +70,13 @@ export default async function AdminEntitiesPage({ params }: { params: Promise<{ 
           {t('allTitle', { count: rows.length })}
         </h2>
         <OrgListTable rows={rows} />
+      </section>
+
+      <section aria-labelledby="referrals-title" className="flex flex-col gap-3">
+        <h2 id="referrals-title" className="font-corp text-2xl font-extrabold text-varsity-navy">
+          {tReferrals('title', { count: referrals.length })}
+        </h2>
+        <ReferralTable rows={referrals} />
       </section>
     </div>
   );

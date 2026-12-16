@@ -84,7 +84,7 @@ describe('menú del panel (R-12)', () => {
 
   it('ordenado por uso, sin «Campañas vencidas» ni «Fondo de actividades» vacíos', () => {
     renderWithIntl(<PanelNav orgSlug="cervantes" hideExpired hideFund />);
-    expect(links()).toEqual(['Cuadro de mandos', 'Aprobaciones', 'Estudio', 'Liquidaciones', 'Taquilla y portería', 'Logros', 'Soporte', 'Ajustes', 'Registro de actividad']);
+    expect(links()).toEqual(['Cuadro de mandos', 'Aprobaciones', 'Estudio', 'Liquidaciones', 'Taquilla y portería', 'Logros', 'Memoria', 'Soporte', 'Ajustes', 'Registro de actividad']);
   });
 
   it('con contenido vuelven tras Liquidaciones y sus direcciones no cambian', () => {

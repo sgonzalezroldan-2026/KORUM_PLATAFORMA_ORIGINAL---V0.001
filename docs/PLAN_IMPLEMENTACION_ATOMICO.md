@@ -1285,12 +1285,17 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
     - alta con la provincia deducida del código postal; emails a quienes firman reescritos; Estudio con «Nueva…», reto plegado y guía de la meta; «iniciativa» para familias y comercios, «documentos de la entidad» y «segunda firma» en el panel;
     - dos pasadas finales: la N.º 1 con 1 `GRAVE` (importes netos llamados «lo recaudado») y 4 `LEVE`; la N.º 2, solo de experiencia, con 2 `LEVE`; todo corregido y confirmado. N158 al 5.25d, N159 al 6.1e, N160 al 5.25c y N161 a la SESIÓN C1.
 
-- [ ] **SPRINT 5.25c — Memoria del curso y recomendación entre entidades (P12):**
+- [x] **SPRINT 5.25c — Memoria del curso y recomendación entre entidades (P12):**
   - 🤖 **IA recomendada:** **Claude Sonnet 5.5 · esfuerzo alto** · auditoría `antifraud-legal-guardian` + `ux-school-director-reviewer` + `qa-e2e-verifier`.
   - ⏱️ **Duración estimada:** 4–6 h.
   - **Alcance:** **memoria del curso** (`R-24`): una página del panel y un PDF de una hoja para la asamblea, con lo conseguido, cuántas aportaciones, los logros con su Antes y Después, las ideas del buzón que llegaron a campaña, los comercios amigos por nombre (nunca importes) y el equipo que firma; sin importes por curso ni nombres de familias; con un botón para compartirla y otro hacia el relevo de firmantes. **Recomendación entre entidades** (`R-25`): cada entidad tiene su **código de recomendación** y un enlace al alta que lo lleva puesto, visibles en su panel con un mensaje listo para enviar; se ofrece tras conseguir una meta (email a quienes firman y página del logro, con la página pública «Así lo consiguió {entidad}») y con una línea discreta en el pie de cada portada («¿Lo quieres en tu colegio o club?»); el alta tiene un campo opcional «¿Os ha recomendado otra entidad?» que acepta el código (también desde Ajustes mientras la entidad no haya publicado nada); una entidad no puede recomendarse a sí misma y solo cuenta una recomendación por entidad nueva. La consola enseña quién recomendó a quién. **Esta entrega no mueve dinero:** la exención es la 5.25e.
   - **Skills:** `korum-nextjs-multitenant-ui`, `korum-brand-design-system`, `korum-seo-discoverability`.
   - **Gate QA:** `QA-PRD03`.
+  - **Hecho (2026-12-16):**
+    - memoria del curso en el panel, con su PDF de una hoja (nombres de quienes firman con una casilla para quitarlos), «Compartir» y el camino al relevo de firmantes;
+    - código de recomendación de cada entidad, con su enlace al alta y un mensaje listo; campo en el alta y en Ajustes; consola con quién recomendó a quién; página pública «Así lo consiguió {entidad}» y la línea del pie de la portada, que lleva el código; **sin dinero** (la exención es la 5.25e);
+    - el email de la meta conseguida lleva solo el enlace a la página del logro, sin invitar a recomendar (decisión 252, que cambia esa parte del alcance);
+    - dos pasadas finales: la N.º 1 con 1 `GRAVE` legal (la invitación de ese email) y 5 `LEVE` de experiencia; la N.º 2, de seguridad y prueba en navegador, sin hallazgos. N162 al 5.25e, N163 al 6.1e y N164 a la SESIÓN C1.
 
 - [ ] **SPRINT 5.25d — Avisos automáticos a la entidad, consola con lo urgente arriba y resumen diario (P12):**
   - 🤖 **IA recomendada:** **Claude Sonnet 5.5 · esfuerzo alto** · auditoría `antifraud-legal-guardian` + `ux-school-director-reviewer` + `qa-e2e-verifier`.

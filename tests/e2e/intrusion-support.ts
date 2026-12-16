@@ -446,6 +446,8 @@ export function entityArguments(slug: string): Record<string, unknown[]> {
     correctCosignerAction: [slug, { name: 'Persona de la entidad A', email: `intrusa-${randomUUID().slice(0, 8)}@familias.example`, roleLabel: 'Presidencia del AFA' }],
     proposeHandoverAction: [slug, { role: 'COSIGNER', name: 'Persona de la entidad A', email: `intrusa-${randomUUID().slice(0, 8)}@familias.example`, roleLabel: 'Presidencia del AFA' }],
     updateRoleLabelAction: [slug, { roleLabel: 'Cargo escrito por la entidad A' }],
+    // Sprint 5.25c: anotar en nombre de otra entidad quién la recomendó.
+    setReferrerAction: [slug, 'REC-ABC234'],
     saveSponsorRenewalRuleAction: [slug, { rule: 'SOONEST' }],
     // Sprint 5.16b: el modo de los comercios y el agradecimiento de otra entidad.
     changeSponsorModeAction: [slug, { mode: 'ADVERTISING', declaresVatInvoicing: true }],

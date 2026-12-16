@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { ShareModal, type ShareTarget } from '@/components/portal/share-modal';
 import { Link } from '@/i18n/navigation';
+import { achievementPath } from '@/lib/seo/portal-routes';
 import { BeforeAfter } from './before-after';
 import { ImageRemovalLink } from '@/components/portal/image-removal-link';
 
@@ -70,9 +71,15 @@ export function AchievementGrid({ items, entityName, orgSlug }: { items: Achieve
               ) : null}
               {item.photosExpected || item.beforeSrc || item.afterSrc ? <BeforeAfter title={item.title} beforeSrc={item.beforeSrc} afterSrc={item.afterSrc} /> : null}
               {item.beforeSrc || item.afterSrc ? <ImageRemovalLink orgSlug={orgSlug} about={item.title} /> : null}
-              <Link href={item.href} className="mt-auto inline-flex min-h-11 items-center font-bold text-varsity-navy underline underline-offset-4">
-                {t('viewInitiative')}
-              </Link>
+              <div className="mt-auto flex flex-wrap gap-x-4">
+                <Link href={achievementPath(orgSlug, item.id)} className="inline-flex min-h-11 items-center font-bold text-varsity-navy underline underline-offset-4">
+                  {t('story.link')}
+                  <span className="sr-only">{`: ${item.title}`}</span>
+                </Link>
+                <Link href={item.href} className="inline-flex min-h-11 items-center font-bold text-varsity-navy underline underline-offset-4">
+                  {t('viewInitiative')}
+                </Link>
+              </div>
             </article>
           </li>
         ))}

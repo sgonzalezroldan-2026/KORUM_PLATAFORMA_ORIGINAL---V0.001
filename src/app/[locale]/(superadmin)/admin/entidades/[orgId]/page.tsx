@@ -34,6 +34,7 @@ import type { Locale } from "@/i18n/routing";
 import { requireSuperadminAccess } from "@/lib/auth/guards";
 import { getPrisma } from "@/lib/prisma";
 import { getOrganization360 } from "@/repositories/console.repository";
+import { getOrganizationReferrals } from "@/repositories/referral-admin.repository";
 import {
   loadKorumPaymentsForAdmin,
   loadServiceRequests,
@@ -83,12 +84,15 @@ export default async function AdminOrganizationPage({
   const { actor } = await requireSuperadminAccess(locale);
   const view = await getOrganization360(getPrisma(), actor, orgId);
   if (!view) notFound();
-  const [t, format, services, korumPayments, images] = await Promise.all([
+  // Con las recomendaciones (Sprint 5.25c).
+  const [t, format, services, korumPayments, images, referrals, tReferrals] = await Promise.all([
     getTranslations({ locale, namespace: "admin.org360" }),
     getFormatter({ locale }),
     loadServiceRequests(getPrisma(), view.organization.id),
     loadKorumPaymentsForAdmin(getPrisma(), view.organization.id),
     loadEntityImages(getPrisma(), view.organization.id),
+    getOrganizationReferrals(getPrisma(), actor, view.organization.id),
+    getTranslations({ locale, namespace: "admin.referrals" }),
   ]);
   const { organization } = view;
   const raisedCents = view.business.initiatives.reduce(
@@ -141,6 +145,7 @@ export default async function AdminOrganizationPage({
               "servicios-korum",
               "imagenes",
               "facturas",
+              "recomendaciones",
               "contacto",
               "negocio",
             ] as const
@@ -150,7 +155,7 @@ export default async function AdminOrganizationPage({
               href={`#${anchor}`}
               className="inline-flex min-h-11 items-center rounded-full border-2 border-varsity-navy/30 px-4 font-semibold text-varsity-navy hover:bg-varsity-navy/5"
             >
-              {t(`nav.${anchor}`)}
+              {anchor === "recomendaciones" ? tReferrals("blockTitle") : t(`nav.${anchor}`)}
             </a>
           ))}
         </nav>
@@ -406,6 +411,38 @@ export default async function AdminOrganizationPage({
         hint={t("invoices.hint")}
       >
         <OrgInvoices invoices={view.invoices} locale={locale} />
+      </Block>
+
+      <Block id="recomendaciones" title={tReferrals("blockTitle")} hint={tReferrals("blockHint")}>
+        <dl className="max-w-xl">
+          <Fact label={tReferrals("code")}>
+            <span className="tabular-nums">{referrals.code}</span>
+          </Fact>
+          <Fact label={tReferrals("referredByLabel")}>
+            {referrals.referredBy ? (
+              <Link href={`/admin/entidades/${referrals.referredBy.referrerId}`} className="inline-flex min-h-11 items-center underline">
+                {referrals.referredBy.referrerName}
+              </Link>
+            ) : (
+              tReferrals("nobody")
+            )}
+          </Fact>
+          <Fact label={tReferrals("referredLabel")}>
+            {referrals.referred.length === 0 ? (
+              tReferrals("nobody")
+            ) : (
+              <ul className="flex flex-col items-end gap-1">
+                {referrals.referred.map((row) => (
+                  <li key={row.id}>
+                    <Link href={`/admin/entidades/${row.referredId}`} className="inline-flex min-h-11 items-center underline">
+                      {row.referredName}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Fact>
+        </dl>
       </Block>
 
       <Block

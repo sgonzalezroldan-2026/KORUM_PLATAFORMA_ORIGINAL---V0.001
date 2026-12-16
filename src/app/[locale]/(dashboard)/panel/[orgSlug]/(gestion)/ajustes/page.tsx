@@ -12,6 +12,8 @@ import { debtReference } from '@/core/finance/entity-debt-rules';
 import { isForProfitSchool } from '@/core/onboarding/for-profit-school';
 import { formatCents } from '@/core/finance/money';
 import { ParticipationGroupsForm } from '@/components/panel/participation-groups-form';
+import { RecommendSection } from '@/components/panel/recommend-section';
+import { ReferrerForm } from '@/components/panel/referrer-form';
 import { SignerTeamSection } from '@/components/panel/signer-team-section';
 import { SponsorSettingsSection } from '@/components/panel/sponsor-settings-section';
 import type { Locale } from '@/i18n/routing';
@@ -19,6 +21,7 @@ import { requirePanelAccess } from '@/lib/auth/guards';
 import { getAuthSession } from '@/lib/auth/session';
 import { panelZeroBalanceHref } from '@/lib/panel/links';
 import { getPrisma } from '@/lib/prisma';
+import { loadReferralInvite } from '@/services/entity/referral-invite';
 import { loadEntityStandingForPanel } from '@/services/entity/standing-view';
 import { loadEntitySettings } from '@/services/panel/entity-settings-data';
 import { ENTITY_IMAGE_MAX_BYTES } from '@/services/panel/entity-branding.service';
@@ -45,7 +48,7 @@ export default async function EntitySettingsPage({ params }: { params: Promise<{
   const { locale, orgSlug } = await params;
   setRequestLocale(locale);
   const { actor, organization } = await requirePanelAccess(locale, orgSlug);
-  const [data, team, sponsorSettings, session, t, tRegistration, standing, format] = await Promise.all([
+  const [data, team, sponsorSettings, session, t, tRegistration, standing, format, referral, tRecommend] = await Promise.all([
     loadEntitySettings(getPrisma(), actor, organization.id),
     loadSignerTeam(getPrisma(), actor, organization.id),
     loadSponsorSettings(getPrisma(), actor, organization.id),
@@ -53,7 +56,9 @@ export default async function EntitySettingsPage({ params }: { params: Promise<{
     getTranslations({ locale, namespace: 'panel.settings' }),
     getTranslations({ locale, namespace: 'registration.legalForm' }),
     loadEntityStandingForPanel(getPrisma(), actor, organization.id, { withBalance: true }),
-    getFormatter({ locale })
+    getFormatter({ locale }),
+    loadReferralInvite(getPrisma(), actor, organization.id, locale),
+    getTranslations({ locale, namespace: 'panel.recommend' })
   ]);
   const exit = standing.exit;
   // Lo que la entidad tiene pendiente con KORUM (decisiones 197 y 216): se enseña antes de pedir la baja y mientras dura; a 0, el certificado de saldo cero (217).
@@ -89,6 +94,8 @@ export default async function EntitySettingsPage({ params }: { params: Promise<{
   // Suspendida la entidad entera, los ajustes que solo cambian cosas quedan en solo lectura (el servidor los rechaza igualmente); los documentos, el equipo y la baja
   // siguen abiertos, que son excepciones de las condiciones §15.2 (revisión de experiencia del 5.10d).
   const settingsEditable = canEdit && standing.entitySuspension === null;
+  // Recomendar KORUM (Sprint 5.25c) no se ofrece a una entidad suspendida o que se va.
+  const canRecommend = standing.entitySuspension === null && !standing.exit;
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8">
@@ -150,6 +157,19 @@ export default async function EntitySettingsPage({ params }: { params: Promise<{
         <ApprovalsNoticeProvider>
           <EntitySettingsForm orgSlug={organization.slug} initial={data.settings} canEdit={settingsEditable} forProfitSchool={sponsorSettings.forProfitSchool} />
         </ApprovalsNoticeProvider>
+      </section>
+
+      {/* Recomendación entre entidades (Sprint 5.25c, R-25): el código propio y, mientras no haya publicado nada, quién os recomendó. */}
+      <section id="recomendar" aria-labelledby="settings-recommend" className="flex scroll-mt-4 flex-col gap-4 border-t-2 border-varsity-navy/10 pt-6">
+        <header className="flex flex-col gap-1">
+          <h2 id="settings-recommend" className="font-corp text-xl font-extrabold text-varsity-navy">
+            {tRecommend('title')}
+          </h2>
+        </header>
+        <div className="flex max-w-3xl flex-col gap-4">
+          {canRecommend ? <RecommendSection locale={locale} invite={referral} /> : <p className="text-sm text-ink-soft">{tRecommend('unavailable')}</p>}
+          {referral.referredBy || (referral.canEnter && settingsEditable) ? <ReferrerForm orgSlug={organization.slug} referredBy={referral.referredBy?.name ?? null} /> : null}
+        </div>
       </section>
 
       <section id="baja" aria-labelledby="settings-exit" className="flex scroll-mt-4 flex-col gap-4 border-t-2 border-varsity-navy/10 pt-6">

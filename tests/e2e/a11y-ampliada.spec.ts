@@ -23,9 +23,9 @@ const MAX_TABS = 80;
 const PUBLIC_ROUTES = [
   '/', '/precios', '/como-funciona', '/para-colegios', '/para-clubes', '/para-entidades-culturales', '/para-comercios', '/seguridad-y-transparencia',
   '/preguntas-frecuentes', '/registro-comunidad', '/login', '/accesibilidad', '/privacidad', '/condiciones', '/cookies', '/aviso-legal',
-  '/cervantes', '/cervantes/ideas', '/cervantes/logros', '/cervantes/comercios', '/cervantes/ayuda', '/cervantes/iniciativas/1', '/cervantes/iniciativas/1/aportar', '/cervantes/votacion'
+  '/cervantes', '/cervantes/ideas', '/cervantes/logros', '/cervantes/comercios', '/cervantes/ayuda', '/cervantes/iniciativas/1', '/cervantes/iniciativas/1/aportar', '/cervantes/votacion', '/cervantes/logros/4'
 ];
-const PANEL_ROUTES = ['', '/ajustes', '/aprobaciones', '/auditoria', '/estudio', '/fondo', '/firmar', '/liquidaciones', '/logros', '/porteria', '/soporte', '/taquilla', '/vencidas'];
+const PANEL_ROUTES = ['', '/ajustes', '/aprobaciones', '/auditoria', '/estudio', '/fondo', '/firmar', '/liquidaciones', '/logros', '/memoria', '/porteria', '/soporte', '/taquilla', '/vencidas'];
 const ACCOUNT_ROUTES = ['/mi-hucha', '/mi-cuenta', '/mi-cuenta/privacidad', '/mi-cuenta/certificados', '/mi-cuenta/propuestas'];
 const CONSOLE_ROUTES = ['/admin', '/admin/ajustes', '/admin/auditoria', '/admin/contracargos', '/admin/deudas', '/admin/entidades', '/admin/reglas', '/admin/revisiones', '/admin/soporte'];
 

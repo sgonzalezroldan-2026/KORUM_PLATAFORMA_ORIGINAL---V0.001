@@ -56,7 +56,7 @@ function toWinAnsi(text: string): number[] {
 }
 
 /** Cadena literal de PDF: `(`, `)` y `\` se escapan; los bytes altos van en octal para que el fichero sea ASCII puro. */
-function pdfString(text: string): string {
+export function pdfString(text: string): string {
   return `(${toWinAnsi(text)
     .map((byte) => (byte === 0x28 || byte === 0x29 || byte === 0x5c ? `\\${String.fromCharCode(byte)}` : byte < 0x80 ? String.fromCharCode(byte) : `\\${byte.toString(8).padStart(3, '0')}`))
     .join('')})`;
@@ -178,6 +178,21 @@ function contentStream(lines: PdfLine[], footer: string | null = null): string {
   return parts.join('\n');
 }
 
+/** Junta los objetos (numerados desde 1, el primero es el catálogo) en un PDF 1.4. Todo su contenido es ASCII: la longitud en caracteres es la de bytes. */
+export function assemblePdf(objects: readonly string[], infoObject: number | null = null): Uint8Array {
+  let pdf = '%PDF-1.4\n';
+  const offsets: number[] = [];
+  objects.forEach((body, index) => {
+    offsets.push(pdf.length);
+    pdf += `${index + 1} 0 obj\n${body}\nendobj\n`;
+  });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map((offset) => `${String(offset).padStart(10, '0')} 00000 n \n`).join('')}`;
+  const info = infoObject === null ? '' : ` /Info ${infoObject} 0 R`;
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R${info} >>\nstartxref\n${xref}\n%%EOF\n`;
+  return new TextEncoder().encode(pdf);
+}
+
 /** Compone el PDF con esas líneas, repartidas en las páginas que hagan falta. */
 export function renderLinesPdf(allLines: PdfLine[], options: PdfDocumentOptions = {}): Uint8Array {
   const pages = paginatePdfLines(allLines, options);
@@ -194,16 +209,5 @@ export function renderLinesPdf(allLines: PdfLine[], options: PdfDocumentOptions 
     add(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
   }
   if (options.title) add(`<< /Title ${pdfString(options.title)} >>`);
-  const info = options.title ? ` /Info ${objects.length} 0 R` : '';
-  let pdf = '%PDF-1.4\n';
-  const offsets: number[] = [];
-  objects.forEach((body, index) => {
-    offsets.push(pdf.length);
-    pdf += `${index + 1} 0 obj\n${body}\nendobj\n`;
-  });
-  const xref = pdf.length;
-  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map((offset) => `${String(offset).padStart(10, '0')} 00000 n \n`).join('')}`;
-  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R${info} >>\nstartxref\n${xref}\n%%EOF\n`;
-  // El contenido es ASCII (los bytes altos van en octal), así que la longitud en caracteres coincide con la de bytes.
-  return new TextEncoder().encode(pdf);
+  return assemblePdf(objects, options.title ? objects.length : null);
 }

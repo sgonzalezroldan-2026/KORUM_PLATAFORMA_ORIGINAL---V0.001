@@ -394,7 +394,7 @@ describe('QA-SEO02 · robots, sitemap y llms.txt', () => {
     it('añade las portadas de las entidades indexables y sus iniciativas públicas, con alternativas de idioma (QA-SEO03)', async () => {
       const touched = new Date('2026-11-01T10:00:00Z');
       repository.listIndexableOrganizations.mockResolvedValue([{ slug: 'cervantes', updatedAt: touched }]);
-      repository.listIndexableInitiatives.mockResolvedValue([{ id: 7, updatedAt: touched, organization: { slug: 'cervantes' } }]);
+      repository.listIndexableInitiatives.mockResolvedValue([{ id: 7, status: 'CLOSED', updatedAt: touched, organization: { slug: 'cervantes' } }]);
       const entries = await sitemap();
       const urls = entries.map((entry) => entry.url);
       for (const locale of LOCALES) {
@@ -402,12 +402,14 @@ describe('QA-SEO02 · robots, sitemap y llms.txt', () => {
         expect(urls).toContain(absoluteUrl(locale, '/cervantes/iniciativas/7'));
         expect(urls).toContain(absoluteUrl(locale, '/cervantes/comercios'));
         expect(urls).toContain(absoluteUrl(locale, '/cervantes/logros'));
+        // «Así lo consiguió {entidad}» de cada logro (Sprint 5.25c).
+        expect(urls).toContain(absoluteUrl(locale, '/cervantes/logros/7'));
         expect(urls).toContain(absoluteUrl(locale, '/cervantes/ayuda'));
         // Las propuestas de familias nunca entran (ficha del Sprint 3.6).
         expect(urls).not.toContain(absoluteUrl(locale, '/cervantes/ideas'));
       }
-      // Portada, comercios, logros y FAQ y soporte de la entidad, más su iniciativa, además de las páginas fijas.
-      expect(entries).toHaveLength((MARKETING_PATHS.length + 2 + 1 + 2 + 1 + 1) * LOCALES.length);
+      // Portada, comercios, logros y FAQ y soporte de la entidad, más su iniciativa y la página de su logro, además de las páginas fijas.
+      expect(entries).toHaveLength((MARKETING_PATHS.length + 2 + 1 + 2 + 1 + 1 + 1) * LOCALES.length);
       const initiative = entries.find((entry) => entry.url === absoluteUrl('ca', '/cervantes/iniciativas/7'));
       expect(initiative?.lastModified).toBe(touched);
       expect(initiative?.alternates?.languages).toEqual(languageAlternates('/cervantes/iniciativas/7'));

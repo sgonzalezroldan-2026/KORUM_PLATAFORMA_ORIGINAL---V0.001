@@ -14,6 +14,8 @@ export const checkoutPath = (orgSlug: string, initiativeId: number): string => `
 export const checkoutResultPath = (orgSlug: string, initiativeId: number): string => `${checkoutPath(orgSlug, initiativeId)}/resultado`;
 /** Página de pago simulada (`?pedido=&sig=`): solo existe con `PAYCOMET_MODE=mock`. */
 export const paymentSimulatorPath = (orgSlug: string, initiativeId: number): string => `${checkoutPath(orgSlug, initiativeId)}/simulador`;
+/** «Así lo consiguió {entidad}» (Sprint 5.25c, R-25): la página pública de un logro, la que se comparte para recomendar KORUM. */
+export const achievementPath = (orgSlug: string, initiativeId: number): string => `/${orgSlug}/logros/${initiativeId}`;
 /** Comercios amigos de la entidad (Sprint 3.5). */
 export const sponsorsPath = (orgSlug: string): string => `/${orgSlug}/comercios`;
 /**

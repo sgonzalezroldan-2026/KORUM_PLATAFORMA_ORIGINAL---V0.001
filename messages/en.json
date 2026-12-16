@@ -456,7 +456,8 @@
       "selfBoostSubject": "Surprise! “{initiative}” has been achieved: you can now request the payout",
       "closedWithSelfBoost": "“{initiative}” has reached its closing date and KORUM has made up what was missing to reach the goal. It no longer accepts payments.",
       "selfBoostRaised": "Contributions raised {raised} of the {goal} goal. KORUM covers the missing {boost} by charging less commission, as a commercial discount: when you request the payout you will receive the same as if the goal had been reached with contributions.",
-      "selfBoostInvoice": "The payout invoice will show KORUM’s full commission and, below it as a negative amount, “KORUM’s commercial discount on its commission (Auto-Boost)”, with VAT only on what remains. It is not a donation or a contribution: it does not go into the piggy bank or count towards the amount raised."
+      "selfBoostInvoice": "The payout invoice will show KORUM’s full commission and, below it as a negative amount, “KORUM’s commercial discount on its commission (Auto-Boost)”, with VAT only on what remains. It is not a donation or a contribution: it does not go into the piggy bank or count towards the amount raised.",
+      "storyLink": "See “How you did it”"
     },
     "expired": {
       "subject": "“{initiative}” raised {raised}: decide what to do",
@@ -3094,7 +3095,8 @@
       "password": "Password",
       "passwordRepeat": "Repeat the password",
       "representationDeclared": "I declare that I represent {legalName} and that the details are true.",
-      "singleSignatureConfirmed": "I confirm that the organisation takes on the responsibility of one person alone approving and releasing the money, with nobody else checking it, and that this mode complies with the organisation’s statutes and with what its governing body has agreed."
+      "singleSignatureConfirmed": "I confirm that the organisation takes on the responsibility of one person alone approving and releasing the money, with nobody else checking it, and that this mode complies with the organisation’s statutes and with what its governing body has agreed.",
+      "referralCode": "Did another organisation recommend us? (optional)"
     },
     "hints": {
       "name": "As families know you, e.g. “CEIP Cervantes”.",
@@ -3108,7 +3110,8 @@
       "password": "At least 12 characters. Next you’ll turn on two-step verification.",
       "legalFormOwner": "A for-profit school sells tickets and vouchers and takes advertising sponsorships, but does not publish donation campaigns. If the owner is a foundation, a religious congregation or a non-profit cooperative, choose “Foundation” or “Other non-profit organisation”.",
       "postalCode": "The province is taken from the postcode.",
-      "province": "Province: {province}"
+      "province": "Province: {province}",
+      "referralCode": "If you were given a referral code (it starts with REC-), type it here."
     },
     "legalForm": {
       "PARENTS_ASSOCIATION": "Parents’ association (AMPA / AFA)",
@@ -3194,7 +3197,8 @@
       "representationDeclared": "Tick the box to continue.",
       "cosigner": "Tell us who the second signatory is.",
       "singleSignatureConfirmed": "Tick the box to confirm single signature.",
-      "signatureMode": "Choose how many people sign."
+      "signatureMode": "Choose how many people sign.",
+      "referralCode": "Check the code: it starts with REC- followed by six letters or numbers. If you do not have one, leave the field empty."
     },
     "issues": {
       "PUBLIC_SCHOOL_NEEDS_PARENTS_ASSOCIATION": "A state school can only register through its parents’ association.",
@@ -3214,7 +3218,8 @@
       "RATE_LIMITED": "Too many registrations from this connection. Try again in an hour.",
       "UNKNOWN": "We couldn’t complete the registration. Try again in a few seconds.",
       "LEGAL_CHANGED": "While you were filling in the form we published a new version of the terms for organisations or of the data processing agreement. Review it with the links below and press the button again to create the organisation.",
-      "LEGAL_UNAVAILABLE": "We cannot sign up organisations yet: the terms for organisations or the data processing agreement have not been published."
+      "LEGAL_UNAVAILABLE": "We cannot sign up organisations yet: the terms for organisations or the data processing agreement have not been published.",
+      "REFERRAL_UNKNOWN": "We cannot find any organisation with that code. Check it or leave the field empty."
     },
     "verify": {
       "title": "{name} is now on KORUM!",
@@ -3377,7 +3382,8 @@
       "support": "Support",
       "supportPending": "{count, plural, one {# enquiry waiting} other {# enquiries waiting}}",
       "gate": "Box office and door",
-      "audit": "Activity log"
+      "audit": "Activity log",
+      "courseReport": "Yearly report"
     },
     "header": {
       "label": "Organisation management",
@@ -4901,7 +4907,7 @@
         "templatesTitle": "Ready-to-use templates",
         "templatesHint": "They fill in the title and the description. They are example texts for guidance only: check them and adapt them, because your organisation is responsible for what it publishes. You enter the budget from your own supplier’s quote: KORUM never suggests prices.",
         "useTemplate": "Use template",
-        "existingTitle": "Your campaigns",
+        "existingTitle": "Your campaigns, events and voucher sales",
         "existingEmpty": "There are no campaigns yet. Start from a template or from scratch.",
         "edit": "Edit in Studio",
         "open": "Open",
@@ -6606,6 +6612,90 @@
       "ideasAttention": "{count, plural, one {1 family proposal is waiting for your reply or check.} other {# family proposals are waiting for your reply or check.}}",
       "sponsorPlacement": "{count, plural, one {You still need to choose a campaign for the money of 1 business.} other {You still need to choose a campaign for the money of # businesses.}}",
       "sponsorInvoices": "{count, plural, one {You still need to upload the organisation’s invoice for 1 business.} other {You still need to upload the organisation’s invoices for # businesses.}}"
+    },
+    "recommend": {
+      "title": "Recommend KORUM to another organisation",
+      "achievementsTitle": "Do you know another parents’ association or club that could use it?",
+      "intro": "Send them this message. The link carries your code, so we record that they came through you.",
+      "codeLabel": "Your code:",
+      "messageLabel": "Message ready to send",
+      "message": "Hi: at {entity} we use KORUM to raise what we need from the whole community. If the initiative is not reached, 100% is refunded. You can register your organisation here:",
+      "messageWithAchievement": "Hi: at {entity} we have already reached a goal with KORUM. Here is how: {achievement}\nIf the initiative is not reached, 100% is refunded. You can register your organisation here:",
+      "messageSchool": "Hi: at {entity} we use KORUM for our tickets and vouchers. In KORUM campaigns, if the goal is not reached, 100% is refunded. You can register your organisation here:",
+      "messageWithAchievementSchool": "Hi: at {entity} we use KORUM for our tickets and vouchers. Here is one of our achievements: {achievement}\nIn KORUM campaigns, if the goal is not reached, 100% is refunded. You can register your organisation here:",
+      "copy": "Copy message",
+      "copied": "Message copied.",
+      "copyFailed": "Could not copy. Select the text and copy it.",
+      "whatsapp": "Send on WhatsApp",
+      "seeAchievement": "See “How we did it”",
+      "newTab": "opens in a new tab",
+      "unavailable": "KORUM cannot be recommended from this dashboard right now.",
+      "referredBy": "{name} recommended KORUM to you.",
+      "referrer": {
+        "label": "Did another organisation recommend KORUM to you?",
+        "hint": "Type their code (it starts with REC-). Only possible before you publish your first campaign, event or voucher sale, and it cannot be changed afterwards.",
+        "submit": "Record who recommended us",
+        "saved": "Recorded: {name} recommended KORUM to you.",
+        "errors": {
+          "INVALID_CODE": "That code is not in the right format. It looks like REC-ABC234.",
+          "UNKNOWN_CODE": "We found no organisation with that code. Please check it.",
+          "OWN_CODE": "That is your own code.",
+          "ALREADY_SET": "Who recommended KORUM to you is already recorded.",
+          "ALREADY_PUBLISHED": "You have already published something: the code could only be recorded before that.",
+          "FORBIDDEN": "This account cannot record it. You need to be a signer and have confirmed the second factor.",
+          "FAILED": "Could not save it. Please try again."
+        }
+      }
+    },
+    "courseReport": {
+      "title": "Yearly report",
+      "intro": "One sheet for your general meeting: what you achieved, with before and after photos, the ideas that became campaigns, your friendly local businesses and the signing team. It shows no amounts per class and no family names.",
+      "courseLabel": "Choose the school year",
+      "courseOption": "Year {course}",
+      "sheetTitle": "The sheet for {course}",
+      "showNames": "Include the names of the signers",
+      "download": "Download PDF",
+      "share": "Share",
+      "preparing": "Preparing…",
+      "downloadedInstead": "This browser cannot share the file: it has been downloaded so you can send it.",
+      "shareError": "Could not prepare the PDF. Please try again.",
+      "addPhotos": "Add the before and after photos",
+      "openStudio": "Set up a campaign in the Studio",
+      "openStudioSchool": "Set up an event or a voucher sale in the Studio",
+      "photosLater": "Photos will appear on the sheet once the payout is done.",
+      "handover": {
+        "title": "New committee?",
+        "body": "Hand over to the new people so they can sign. You do it from Settings, instantly.",
+        "action": "Change who signs"
+      },
+      "pdf": {
+        "title": "Yearly report {course}",
+        "figures": {
+          "achievements": "{count, plural, one {goal reached} other {goals reached}}",
+          "contributions": "{count, plural, one {contribution received} other {contributions received}}",
+          "raised": "raised"
+        },
+        "achievementsHeading": "What we achieved",
+        "achievementsEmpty": "No goals reached yet this year.",
+        "facts": "{raised} raised · {count, plural, one {# contribution} other {# contributions}}",
+        "before": "Before",
+        "after": "After",
+        "ideasHeading": "Ideas from the ideas box that became campaigns",
+        "sponsorsHeading": "Friendly businesses",
+        "signersHeading": "Who signs",
+        "roles": {
+          "DIRECTOR": "Main manager",
+          "COSIGNER": "Second signature"
+        },
+        "emptyList": "None this year.",
+        "emptyIdeas": "None this year.",
+        "more": "and {count} more",
+        "footerBrand": "Powered by KORUM. Achievements at {url}",
+        "footerDate": "Report prepared on {date}. Payments are processed by PAYCOMET.",
+        "fileName": "yearly-report-{course}.pdf"
+      },
+      "send": "Send the PDF",
+      "readyToSend": "The PDF is ready. Press “Send the PDF”."
     }
   },
   "gate": {
@@ -10073,6 +10163,28 @@
         "NOT_REVIEWED": "This notice is no longer reviewed: someone else undid the review. Reload the page.",
         "REAUTH_REQUIRED": "Your verification code has expired."
       }
+    },
+    "referrals": {
+      "title": "Referrals between organisations ({count})",
+      "none": "No organisation has arrived by referral yet.",
+      "region": "Referrals table",
+      "caption": "Who referred whom, where it was recorded and when.",
+      "col": {
+        "referrer": "Referred by",
+        "referred": "Arrived",
+        "source": "Recorded at",
+        "date": "Date"
+      },
+      "source": {
+        "SIGNUP": "Sign-up",
+        "SETTINGS": "Settings"
+      },
+      "blockTitle": "Referrals",
+      "blockHint": "For information only: the referral exemption does not exist yet.",
+      "code": "Their code",
+      "referredByLabel": "Referred by",
+      "referredLabel": "Has brought",
+      "nobody": "Nobody"
     }
   },
   "forbidden": {
@@ -10341,7 +10453,10 @@
       "achievementsTitle": "{name} · Achievements",
       "achievementsDescription": "What the {name} community has already achieved together, with the before and after of each improvement.",
       "helpTitle": "{name} · FAQ and support",
-      "helpDescription": "Answers to the most common questions from {name} families, and a form to write to the school or to KORUM."
+      "helpDescription": "Answers to the most common questions from {name} families, and a form to write to the school or to KORUM.",
+      "storyTitle": "{title} · How {name} did it",
+      "storyDescription": "“{title}”, achieved by the {name} community. See how it went.",
+      "storyImageAlt": "Goal reached: {title}"
     },
     "og": {
       "progress": "{pct}% reached",
@@ -11100,6 +11215,16 @@
         "title": "No achievements to show yet",
         "description": "When an initiative reaches its goal and the school finishes the improvement, you will see it here with its before and after.",
         "action": "See open initiatives"
+      },
+      "story": {
+        "link": "How they did it",
+        "title": "How {entity} did it",
+        "contributions": "{count, plural, one {# contribution} other {# contributions}}",
+        "cta": {
+          "title": "Want this at your school or club?",
+          "body": "With KORUM your community raises what it needs together. If the initiative is not reached, 100% is refunded.",
+          "action": "Register your organisation"
+        }
       }
     },
     "help": {
@@ -11613,7 +11738,8 @@
     "imageRemoval": {
       "link": "Ask for this image to be removed",
       "about": " ({name})"
-    }
+    },
+    "recommendLine": "Want this at your school or club?"
   },
   "account": {
     "metaTitle": "My account",
@@ -12355,7 +12481,8 @@
         "panel_support_attachment_denied": "Inbox attachment upload refused",
         "admin_support_attachment_denied": "Inbox attachment opening refused in the console",
         "panel_debt_receipt_denied": "Penalty: denied download of its receipt",
-        "panel_zero_balance_denied": "Download of the zero-balance certificate denied"
+        "panel_zero_balance_denied": "Download of the zero-balance certificate denied",
+        "panel_course_report_denied": "Yearly report download denied"
       },
       "double_check": {
         "denied": "Signature denied",
@@ -12522,7 +12649,9 @@
         "gateway_rates_updated": "Organisation’s PAYCOMET cost changed",
         "refund_fee_updated": "Organisation’s refund cost changed",
         "debt_rules_updated": "Own debt thresholds of an organisation changed",
-        "image_removed_by_korum": "KORUM removed a published image"
+        "image_removed_by_korum": "KORUM removed a published image",
+        "course_report_downloaded": "Yearly report downloaded",
+        "referral_recorded": "Referring organisation recorded"
       },
       "payment": {
         "chargeback": "A charge was returned to the person who paid (chargeback)",

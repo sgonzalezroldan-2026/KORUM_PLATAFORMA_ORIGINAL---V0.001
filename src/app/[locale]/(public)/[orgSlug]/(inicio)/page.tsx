@@ -5,6 +5,8 @@ import { InitiativeCatalog } from '@/components/portal/initiative-catalog';
 import { PortalHero } from '@/components/portal/portal-hero';
 import { PortalNav } from '@/components/portal/portal-nav';
 import { JsonLd } from '@/components/seo/json-ld';
+import { referralSignupPath } from '@/core/entity/referral-rules';
+import { Link } from '@/i18n/navigation';
 import { isLocale } from '@/i18n/routing';
 import { breadcrumbJsonLd, entityJsonLd } from '@/lib/seo/json-ld';
 import { absoluteUrl } from '@/lib/seo/marketing-routes';
@@ -12,7 +14,7 @@ import { entityCardVersion } from '@/lib/seo/entity-card';
 import { buildPageMetadata, fitText, TITLE_MAX, TITLE_SUFFIX } from '@/lib/seo/metadata';
 import { initiativePath, ogEntityUrl, portalPath } from '@/lib/seo/portal-routes';
 import { publicFileSrc } from '@/services/portal/achievements-data';
-import { loadPortalHome, loadPortalOrganization, loadPortalSections } from '@/services/portal/portal-data';
+import { loadPortalHome, loadPortalOrganization, loadPortalReferralCode, loadPortalSections } from '@/services/portal/portal-data';
 
 interface PageProps {
   params: Promise<{ locale: string; orgSlug: string }>;
@@ -44,11 +46,12 @@ export default async function PortalPage({ params }: PageProps) {
   if (!isLocale(locale)) notFound();
   setRequestLocale(locale);
 
-  const [organization, home, t, shown] = await Promise.all([
+  const [organization, home, t, shown, referralCode] = await Promise.all([
     loadPortalOrganization(orgSlug),
     loadPortalHome(orgSlug, locale, new Date()),
     getTranslations({ locale, namespace: 'portal' }),
-    loadPortalSections(orgSlug)
+    loadPortalSections(orgSlug),
+    loadPortalReferralCode(orgSlug)
   ]);
   const urls = Object.fromEntries(home.cards.map((card) => [card.id, absoluteUrl(locale, initiativePath(orgSlug, card.id))]));
   const description = t(`meta.entityDescription.${organization.vertical}`, { name: organization.name });
@@ -74,6 +77,12 @@ export default async function PortalPage({ params }: PageProps) {
       />
       <PortalNav orgSlug={orgSlug} current="initiatives" shown={shown} />
       <InitiativeCatalog orgSlug={orgSlug} entityName={organization.name} cards={home.cards} urls={urls} groups={home.groups} contentLang={home.contentLang} />
+      {/* Invitación discreta a otra comunidad (Sprint 5.25c, R-25): con el código de esta entidad, si se puede enseñar. */}
+      <p className="border-t border-patio-rule pt-4 text-center text-sm text-ink-soft">
+        <Link href={referralCode ? referralSignupPath(referralCode) : '/registro-comunidad'} className="inline-flex min-h-11 items-center underline underline-offset-4" data-testid="recommend-line">
+          {t('recommendLine')}
+        </Link>
+      </p>
     </div>
   );
 }

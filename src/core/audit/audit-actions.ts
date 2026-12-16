@@ -20,6 +20,7 @@ export const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'account.email_change_reverted',
     'account.certificate_denied',
     'account.passkey_delete_denied',
+    'api.panel_course_report_denied',
     'api.panel_cover_denied',
     'api.panel_exempt_evidence_denied',
     'api.panel_support_attachment_denied',
@@ -283,6 +284,9 @@ export const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'organization.image_published',
     'organization.image_removed', 'organization.image_removed_by_korum',
     'organization.settings_updated',
+    // Memoria del curso y recomendación entre entidades (Sprint 5.25c).
+    'organization.course_report_downloaded',
+    'organization.referral_recorded',
     // Domicilio fiscal de la entidad (Sprint 5.20b, decisión 183): consta que cambió, nunca el valor.
     'organization.fiscal_address_updated',
     'organization.tariffs_updated',

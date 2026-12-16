@@ -456,7 +456,8 @@
       "selfBoostSubject": "¡Sorpresa! «{initiative}» se ha conseguido: ya podéis liquidar",
       "closedWithSelfBoost": "«{initiative}» ha llegado a su fecha de cierre y KORUM ha completado lo que faltaba para la meta. Ya no admite pagos.",
       "selfBoostRaised": "Las aportaciones reunieron {raised} de los {goal} de la meta. Los {boost} que faltaban los cubre KORUM cobrando menos comisión, como una bonificación comercial: al liquidar recibiréis lo mismo que si se hubiera llegado a la meta con aportaciones.",
-      "selfBoostInvoice": "En la factura de la liquidación veréis la comisión de KORUM entera y, debajo, en negativo, «Bonificación comercial de KORUM sobre su comisión (Auto-Impulso)», con el IVA solo sobre lo que queda. No es una donación ni una aportación: no entra en la hucha ni suma a lo recaudado."
+      "selfBoostInvoice": "En la factura de la liquidación veréis la comisión de KORUM entera y, debajo, en negativo, «Bonificación comercial de KORUM sobre su comisión (Auto-Impulso)», con el IVA solo sobre lo que queda. No es una donación ni una aportación: no entra en la hucha ni suma a lo recaudado.",
+      "storyLink": "Ver «Así lo conseguisteis»"
     },
     "expired": {
       "subject": "«{initiative}» ha reunido {raised}: decidid qué hacer",
@@ -3094,7 +3095,8 @@
       "password": "Contraseña",
       "passwordRepeat": "Repite la contraseña",
       "representationDeclared": "Declaro que represento a {legalName} y que los datos son ciertos.",
-      "singleSignatureConfirmed": "Confirmo que la entidad asume la responsabilidad de que una sola persona apruebe y libere el dinero, sin que nadie más lo revise, y que este modo es conforme con los estatutos de la entidad y con lo que haya acordado su órgano de gobierno."
+      "singleSignatureConfirmed": "Confirmo que la entidad asume la responsabilidad de que una sola persona apruebe y libere el dinero, sin que nadie más lo revise, y que este modo es conforme con los estatutos de la entidad y con lo que haya acordado su órgano de gobierno.",
+      "referralCode": "¿Os ha recomendado otra entidad? (opcional)"
     },
     "hints": {
       "name": "Como os conocen las familias, p. ej. «CEIP Cervantes».",
@@ -3108,7 +3110,8 @@
       "password": "Al menos 12 caracteres. Después activarás la verificación en dos pasos.",
       "legalFormOwner": "Un colegio con ánimo de lucro vende entradas y vales y recibe patrocinios con publicidad, pero no publica campañas de donación. Si el titular es una fundación, una congregación o una cooperativa sin ánimo de lucro, elegid «Fundación» u «Otra entidad sin ánimo de lucro».",
       "postalCode": "La provincia se saca del código postal.",
-      "province": "Provincia: {province}"
+      "province": "Provincia: {province}",
+      "referralCode": "Si os pasaron un código de recomendación (empieza por REC-), escribidlo aquí."
     },
     "legalForm": {
       "PARENTS_ASSOCIATION": "AMPA / AFA",
@@ -3194,7 +3197,8 @@
       "representationDeclared": "Marca la casilla para continuar.",
       "cosigner": "Indica quién es la segunda persona firmante.",
       "singleSignatureConfirmed": "Marca la casilla para confirmar la firma única.",
-      "signatureMode": "Elige cuántas personas firman."
+      "signatureMode": "Elige cuántas personas firman.",
+      "referralCode": "Revisa el código: empieza por REC- y tiene seis letras o números detrás. Si no lo tienes, deja el campo vacío."
     },
     "issues": {
       "PUBLIC_SCHOOL_NEEDS_PARENTS_ASSOCIATION": "Un colegio público solo puede darse de alta a través de su AMPA/AFA.",
@@ -3214,7 +3218,8 @@
       "RATE_LIMITED": "Se han hecho demasiadas altas desde esta conexión. Inténtalo dentro de una hora.",
       "UNKNOWN": "No hemos podido completar el alta. Inténtalo de nuevo en unos segundos.",
       "LEGAL_CHANGED": "Mientras rellenabais el formulario hemos publicado una versión nueva de las condiciones para entidades o del contrato de encargo. Revisadla con los enlaces de abajo y pulsad otra vez el botón para crear la entidad.",
-      "LEGAL_UNAVAILABLE": "Aún no podemos dar de alta entidades: faltan por publicar las condiciones para entidades o el contrato de encargo del tratamiento."
+      "LEGAL_UNAVAILABLE": "Aún no podemos dar de alta entidades: faltan por publicar las condiciones para entidades o el contrato de encargo del tratamiento.",
+      "REFERRAL_UNKNOWN": "No encontramos ninguna entidad con ese código. Revísalo o deja el campo vacío."
     },
     "verify": {
       "title": "¡{name} ya está en KORUM!",
@@ -3377,7 +3382,8 @@
       "support": "Soporte",
       "supportPending": "{count, plural, one {# consulta espera respuesta} other {# consultas esperan respuesta}}",
       "gate": "Taquilla y portería",
-      "audit": "Registro de actividad"
+      "audit": "Registro de actividad",
+      "courseReport": "Memoria"
     },
     "header": {
       "label": "Gestión de la entidad",
@@ -4901,7 +4907,7 @@
         "templatesTitle": "Plantillas listas para usar",
         "templatesHint": "Rellenan el título y la descripción. Son textos de ejemplo, orientativos: revisadlos y adaptadlos, porque la entidad responde de lo que publica. El presupuesto lo ponéis vosotros con el presupuesto de vuestro proveedor: KORUM no propone precios.",
         "useTemplate": "Usar plantilla",
-        "existingTitle": "Vuestras campañas",
+        "existingTitle": "Vuestras campañas, eventos y ventas de vales",
         "existingEmpty": "Aún no hay ninguna campaña. Empezad con una plantilla o en blanco.",
         "edit": "Editar en Estudio",
         "open": "Abrir",
@@ -6606,6 +6612,90 @@
       "ideasAttention": "{count, plural, one {1 propuesta de una familia espera vuestra respuesta o revisión.} other {# propuestas de familias esperan vuestra respuesta o revisión.}}",
       "sponsorPlacement": "{count, plural, one {Falta decidir a qué campaña llevar lo de 1 comercio.} other {Falta decidir a qué campaña llevar lo de # comercios.}}",
       "sponsorInvoices": "{count, plural, one {Falta subir la factura de la entidad a 1 comercio.} other {Faltan por subir las facturas de la entidad a # comercios.}}"
+    },
+    "recommend": {
+      "title": "Recomendad KORUM a otra entidad",
+      "achievementsTitle": "¿Conocéis otro AMPA o club al que le vendría bien?",
+      "intro": "Enviadles este mensaje. El enlace lleva vuestro código, así queda anotado que llegan de vuestra parte.",
+      "codeLabel": "Vuestro código:",
+      "messageLabel": "Mensaje listo para enviar",
+      "message": "Hola: en {entity} usamos KORUM para reunir entre toda la comunidad lo que hace falta. Si la iniciativa no se consigue, se devuelve el 100 %. Podéis dar de alta vuestra entidad aquí:",
+      "messageWithAchievement": "Hola: en {entity} ya hemos conseguido un reto con KORUM. Así fue: {achievement}\nSi la iniciativa no se consigue, se devuelve el 100 %. Podéis dar de alta vuestra entidad aquí:",
+      "messageSchool": "Hola: en {entity} usamos KORUM para nuestras entradas y vales. En las campañas de KORUM, si no se llega a la meta, se devuelve el 100 %. Podéis dar de alta vuestra entidad aquí:",
+      "messageWithAchievementSchool": "Hola: en {entity} usamos KORUM para nuestras entradas y vales. Así fue uno de nuestros logros: {achievement}\nEn las campañas de KORUM, si no se llega a la meta, se devuelve el 100 %. Podéis dar de alta vuestra entidad aquí:",
+      "copy": "Copiar mensaje",
+      "copied": "Mensaje copiado.",
+      "copyFailed": "No se ha podido copiar. Seleccionad el texto y copiadlo.",
+      "whatsapp": "Enviar por WhatsApp",
+      "seeAchievement": "Ver «Así lo conseguimos»",
+      "newTab": "se abre en otra pestaña",
+      "unavailable": "Ahora mismo no se puede recomendar KORUM desde este panel.",
+      "referredBy": "Os recomendó {name}.",
+      "referrer": {
+        "label": "¿Os ha recomendado otra entidad?",
+        "hint": "Escribid su código (empieza por REC-). Solo se puede antes de publicar vuestra primera campaña, evento o venta de vales, y después no se cambia.",
+        "submit": "Anotar quién nos recomendó",
+        "saved": "Anotado: os recomendó {name}.",
+        "errors": {
+          "INVALID_CODE": "Ese código no tiene el formato correcto. Es como REC-ABC234.",
+          "UNKNOWN_CODE": "No encontramos ninguna entidad con ese código. Revisadlo.",
+          "OWN_CODE": "Ese es vuestro propio código.",
+          "ALREADY_SET": "Ya está anotado quién os recomendó.",
+          "ALREADY_PUBLISHED": "Ya habéis publicado algo: el código solo se podía anotar antes.",
+          "FORBIDDEN": "No se puede anotar con esta cuenta. Hace falta ser firmante y haber confirmado el segundo factor.",
+          "FAILED": "No se ha podido guardar. Volved a intentarlo."
+        }
+      }
+    },
+    "courseReport": {
+      "title": "Memoria del curso",
+      "intro": "Una hoja para la asamblea: lo que habéis conseguido, con su antes y después, las ideas que llegaron a campaña, vuestros comercios amigos y el equipo que firma. No lleva importes por curso ni nombres de familias.",
+      "courseLabel": "Elegir curso",
+      "courseOption": "Curso {course}",
+      "sheetTitle": "La hoja del curso {course}",
+      "showNames": "Incluir los nombres de quienes firman",
+      "download": "Descargar PDF",
+      "share": "Compartir",
+      "preparing": "Preparando…",
+      "downloadedInstead": "Este navegador no puede compartir el fichero: se ha descargado para que lo enviéis.",
+      "shareError": "No se ha podido preparar el PDF. Volved a intentarlo.",
+      "addPhotos": "Añadir las fotos de antes y después",
+      "openStudio": "Preparar una campaña en el Estudio",
+      "openStudioSchool": "Preparar un evento o una venta de vales en el Estudio",
+      "photosLater": "Las fotos saldrán en la hoja cuando la liquidación esté hecha.",
+      "handover": {
+        "title": "¿Cambia la junta?",
+        "body": "Pasad el relevo a las personas nuevas para que firmen ellas. Se hace desde Ajustes, al momento.",
+        "action": "Cambiar quién firma"
+      },
+      "pdf": {
+        "title": "Memoria del curso {course}",
+        "figures": {
+          "achievements": "{count, plural, one {reto conseguido} other {retos conseguidos}}",
+          "contributions": "{count, plural, one {aportación recibida} other {aportaciones recibidas}}",
+          "raised": "recaudado"
+        },
+        "achievementsHeading": "Lo que hemos conseguido",
+        "achievementsEmpty": "Este curso todavía no hay retos conseguidos.",
+        "facts": "{raised} recaudados · {count, plural, one {# aportación} other {# aportaciones}}",
+        "before": "Antes",
+        "after": "Después",
+        "ideasHeading": "Ideas del buzón que llegaron a campaña",
+        "sponsorsHeading": "Comercios amigos",
+        "signersHeading": "Quienes firman",
+        "roles": {
+          "DIRECTOR": "Gestión principal",
+          "COSIGNER": "Segunda firma"
+        },
+        "emptyList": "Ninguno este curso.",
+        "emptyIdeas": "Ninguna este curso.",
+        "more": "y {count} más",
+        "footerBrand": "Con la tecnología de KORUM. Los logros, en {url}",
+        "footerDate": "Memoria preparada el {date}. Los cobros los procesa PAYCOMET.",
+        "fileName": "memoria-{course}.pdf"
+      },
+      "send": "Enviar el PDF",
+      "readyToSend": "El PDF está listo. Pulsad «Enviar el PDF»."
     }
   },
   "gate": {
@@ -10073,6 +10163,28 @@
         "NOT_REVIEWED": "Este aviso ya no está revisado: otra persona deshizo la revisión. Recarga la página.",
         "REAUTH_REQUIRED": "Tu código de verificación ha caducado."
       }
+    },
+    "referrals": {
+      "title": "Recomendaciones entre entidades ({count})",
+      "none": "Todavía ninguna entidad ha llegado recomendada.",
+      "region": "Tabla de recomendaciones",
+      "caption": "Quién recomendó a quién, por dónde se anotó y cuándo.",
+      "col": {
+        "referrer": "Recomendó",
+        "referred": "Llegó",
+        "source": "Anotado en",
+        "date": "Fecha"
+      },
+      "source": {
+        "SIGNUP": "El alta",
+        "SETTINGS": "Ajustes"
+      },
+      "blockTitle": "Recomendaciones",
+      "blockHint": "Solo informa: la exención por recomendar todavía no existe.",
+      "code": "Su código",
+      "referredByLabel": "La recomendó",
+      "referredLabel": "Ha traído",
+      "nobody": "Nadie"
     }
   },
   "forbidden": {
@@ -10341,7 +10453,10 @@
       "achievementsTitle": "{name} · Logros conseguidos",
       "achievementsDescription": "Lo que la comunidad de {name} ya ha conseguido juntos, con el antes y el después de cada mejora.",
       "helpTitle": "{name} · FAQ y soporte",
-      "helpDescription": "Respuestas a las dudas más habituales de las familias de {name} y un formulario para escribir al centro o a KORUM."
+      "helpDescription": "Respuestas a las dudas más habituales de las familias de {name} y un formulario para escribir al centro o a KORUM.",
+      "storyTitle": "{title} · Así lo consiguió {name}",
+      "storyDescription": "«{title}», conseguido por la comunidad de {name}. Mira cómo fue.",
+      "storyImageAlt": "Reto conseguido: {title}"
     },
     "og": {
       "progress": "{pct} % conseguido",
@@ -11100,6 +11215,16 @@
         "title": "Aún no hay logros que enseñar",
         "description": "Cuando una iniciativa llegue a su meta y el centro termine la mejora, la verás aquí con su antes y su después.",
         "action": "Ver iniciativas abiertas"
+      },
+      "story": {
+        "link": "Así lo consiguieron",
+        "title": "Así lo consiguió {entity}",
+        "contributions": "{count, plural, one {# aportación} other {# aportaciones}}",
+        "cta": {
+          "title": "¿Lo quieres en tu colegio o club?",
+          "body": "Con KORUM, tu comunidad reúne entre todos lo que hace falta. Si la iniciativa no se consigue, se devuelve el 100 %.",
+          "action": "Dad de alta vuestra entidad"
+        }
       }
     },
     "help": {
@@ -11613,7 +11738,8 @@
     "imageRemoval": {
       "link": "Pedir que se retire esta imagen",
       "about": " ({name})"
-    }
+    },
+    "recommendLine": "¿Lo quieres en tu colegio o club?"
   },
   "account": {
     "metaTitle": "Mi cuenta",
@@ -12355,7 +12481,8 @@
         "panel_support_attachment_denied": "Subida de un adjunto del buzón rechazada",
         "admin_support_attachment_denied": "Apertura de un adjunto del buzón denegada en la consola",
         "panel_debt_receipt_denied": "Penalización: descarga de su justificante denegada",
-        "panel_zero_balance_denied": "Descarga del certificado de saldo cero denegada"
+        "panel_zero_balance_denied": "Descarga del certificado de saldo cero denegada",
+        "panel_course_report_denied": "Descarga de la memoria del curso denegada"
       },
       "double_check": {
         "denied": "Firma denegada",
@@ -12522,7 +12649,9 @@
         "gateway_rates_updated": "Coste de PAYCOMET de la entidad cambiado",
         "refund_fee_updated": "Coste por devolución de la entidad cambiado",
         "debt_rules_updated": "Umbrales propios de deuda de una entidad cambiados",
-        "image_removed_by_korum": "KORUM retiró una imagen publicada"
+        "image_removed_by_korum": "KORUM retiró una imagen publicada",
+        "course_report_downloaded": "Memoria del curso descargada",
+        "referral_recorded": "Anotada la entidad que recomendó KORUM"
       },
       "payment": {
         "chargeback": "Un cobro fue devuelto a quien pagó (contracargo)",

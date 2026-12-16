@@ -111,7 +111,7 @@ async function closedCampaign(status: 'REFUNDING' | 'EXPIRED' | 'CLOSED'): Promi
   return withE2eDb(async (db) => {
     const orgColumns = (
       await db.query<{ column_name: string }>(
-        `SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'Organization' AND column_name NOT IN ('id', 'slug', 'name', 'cif', 'walletId', 'paycometSplitId', 'publicIndexing')`
+        `SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'Organization' AND column_name NOT IN ('id', 'slug', 'name', 'cif', 'walletId', 'paycometSplitId', 'publicIndexing', 'referralCode')`
       )
     ).rows.map((row) => `"${row.column_name}"`);
     await db.query(

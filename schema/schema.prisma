@@ -1170,6 +1170,9 @@ model Organization {
   /// Cuántas firmas necesita la entidad para aprobar ideas y liberar fondos (decisión del promotor, 2026-11-12): `DOUBLE` (por defecto) exige a Dirección y
   /// Cofirma, dos personas distintas; `SINGLE` la elige la propia entidad y solo exige la de Dirección, bajo su responsabilidad. Lo cambia Dirección.
   signatureMode             SignatureMode        @default(DOUBLE)
+  /// Código de recomendación (Sprint 5.25c): lo genera la base de datos al crear la entidad (REC-XXXXXX, sin letras que se confundan). Va en el enlace al alta que la
+  /// entidad comparte; no es un secreto ni un dato personal.
+  referralCode              String               @unique @default(dbgenerated("korum_new_referral_code()"))
   /// Email general de la entidad (Sprint 5.10d), distinto del de quien dirige: lo editan las dos personas firmantes y recibe los avisos de la baja y de una
   /// suspensión (y, desde el Sprint 5.19, de cada liberación con firma única). Es de la entidad, no de una persona.
   generalEmail              String?
@@ -1220,6 +1223,29 @@ model Organization {
   model182Filings       Model182Filing[]
   tariffAcceptances     TariffAcceptance[]
   textVersions          InitiativeTextVersion[]
+  referralsGiven        EntityReferral[]          @relation("ReferralsGiven")
+  referredBy            EntityReferral?           @relation("ReferredBy")
+}
+
+/// Dónde escribió el código quien recomienda: en el alta o, mientras la entidad no había publicado nada, en sus Ajustes (Sprint 5.25c).
+enum ReferralSource {
+  SIGNUP
+  SETTINGS
+}
+
+/// Quién recomendó a quién (Sprint 5.25c, decisión 84). Una entidad nueva solo cuenta una recomendación (única por recomendada) y nunca de sí misma (lo vigila la base). No
+/// mueve dinero: la exención por recomendación es del Sprint 5.25e. Quién lo escribió queda en la auditoría. Los dos identificadores y la fecha no se cambian.
+model EntityReferral {
+  id                     Int            @id @default(autoincrement())
+  referrerOrganizationId String
+  referredOrganizationId String         @unique
+  source                 ReferralSource
+  createdAt              DateTime       @default(now())
+
+  referrer Organization @relation("ReferralsGiven", fields: [referrerOrganizationId], references: [id], onDelete: Restrict)
+  referred Organization @relation("ReferredBy", fields: [referredOrganizationId], references: [id], onDelete: Restrict)
+
+  @@index([referrerOrganizationId])
 }
 
 /// Una parte de la exención sin comisión de una entidad, con su importe y su plazo (Sprint 5.18a2, decisión 135): el exento por defecto del curso o del alta y

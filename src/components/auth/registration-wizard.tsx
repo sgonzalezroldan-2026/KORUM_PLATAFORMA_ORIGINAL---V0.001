@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { registerCommunityAction, type RegisterActionResult } from '@/app/[locale]/(auth)/registro-comunidad/actions';
 import type { RegistrationLegalVersions } from '@/core/onboarding/community-registration';
+import { normalizeReferralCode } from '@/core/entity/referral-rules';
 import { ISSUE_FIELD, LEGAL_FORMS_BY_VERTICAL, participationTemplate, registrationIssues, registrationSchema, suggestSlug } from '@/core/onboarding/registration-rules';
 import { InvalidEmailError, normalizeCanonicalEmail } from '@/core/security/email-normalizer';
 import type { Locale } from '@/i18n/routing';
@@ -21,7 +22,7 @@ import { useFocusPainted } from '@/lib/use-focus-painted';
 
 const STEPS = ['community', 'signers', 'activation'] as const;
 const STEP_FIELDS: ReadonlyArray<ReadonlyArray<string>> = [
-  ['vertical', 'name', 'slug', 'city', 'postalCode', 'fiscalAddress', 'legalName', 'legalForm', 'centerOwnership', 'ley49'],
+  ['vertical', 'name', 'slug', 'city', 'postalCode', 'fiscalAddress', 'legalName', 'legalForm', 'centerOwnership', 'ley49', 'referralCode'],
   ['director', 'signatureMode', 'cosigner', 'singleSignatureConfirmed'],
   ['representationDeclared']
 ];
@@ -34,7 +35,7 @@ function payloadOf(draft: RegistrationDraft, legal: RegistrationLegalVersions) {
   return { ...rest, ...signers, centerOwnership: draft.vertical === 'SCHOOL' ? draft.centerOwnership : 'NOT_APPLICABLE', director, acceptedLegal: { entityTerms: legal.entityTerms.contentSha256, processingContract: legal.processingContract.contentSha256 } };
 }
 
-export function RegistrationWizard({ exemptLimitCents, exemptTerms, appHost, legal: initialLegal, legalContact }: { exemptLimitCents: number; exemptTerms: ExemptTerms; appHost: string; legal: RegistrationLegalVersions; legalContact: LegalContact }) {
+export function RegistrationWizard({ initialReferralCode, exemptLimitCents, exemptTerms, appHost, legal: initialLegal, legalContact }: { initialReferralCode: string; exemptLimitCents: number; exemptTerms: ExemptTerms; appHost: string; legal: RegistrationLegalVersions; legalContact: LegalContact }) {
   const focusFirstInvalid = useFocusFirstInvalid();
   const focusPainted = useFocusPainted();
   const t = useTranslations('registration');
@@ -57,7 +58,8 @@ export function RegistrationWizard({ exemptLimitCents, exemptTerms, appHost, leg
     signatureMode: 'DOUBLE',
     cosigner: { name: '', email: '', roleLabel: roleDefaults('SCHOOL').cosigner },
     singleSignatureConfirmed: false,
-    representationDeclared: false
+    representationDeclared: false,
+    referralCode: initialReferralCode
   }));
   // Versiones de los textos que la persona tiene delante: si al enviar ya hay otras, el servidor las devuelve y se aceptan al volver a pulsar.
   const [legal, setLegal] = useState(initialLegal);
@@ -99,6 +101,7 @@ export function RegistrationWizard({ exemptLimitCents, exemptTerms, appHost, leg
     const allowed = new Set(STEP_FIELDS.slice(0, upTo + 1).flat());
     if (!parsed.success) for (const issue of parsed.error.issues) if (allowed.has(String(issue.path[0]))) found[issue.path.join('.')] ??= fieldMessage(issue.path.join('.'));
     for (const issue of registrationIssues({ ...payloadOf(draft, legal), legalForm: draft.legalForm as never, centerOwnership: payloadOf(draft, legal).centerOwnership as never })) found[ISSUE_FIELD[issue]] ??= t(`issues.${issue}`);
+    if (draft.referralCode.trim() !== '' && !normalizeReferralCode(draft.referralCode)) found.referralCode ??= t('fieldErrors.referralCode');
     if (upTo >= 1) {
       if (draft.director.passwordRepeat !== draft.director.password) found['director.passwordRepeat'] = t('fieldErrors.passwordRepeat');
       // La regla entre campos del esquema (`superRefine`) no se evalúa mientras falte algo de otro paso: la confirmación de la firma única se mira aquí también.
@@ -152,6 +155,7 @@ export function RegistrationWizard({ exemptLimitCents, exemptTerms, appHost, leg
         for (const issue of failure.issues) found[ISSUE_FIELD[issue]] = t(`issues.${issue}`);
       } else if (failure.code === 'SLUG_TAKEN') found.slug = t('failures.SLUG_TAKEN');
       else if (failure.code === 'SAME_INBOX' || failure.code === 'COSIGNER_UNAVAILABLE') found['cosigner.email'] = t(`failures.${failure.code}`);
+      else if (failure.code === 'REFERRAL_UNKNOWN') found.referralCode = t('failures.REFERRAL_UNKNOWN');
       else if (failure.code === 'DIRECTOR_EMAIL_IN_USE') found['director.email'] = t('failures.DIRECTOR_EMAIL_IN_USE');
       else if (failure.code === 'DISPOSABLE_EMAIL') found[failure.field] = t('failures.DISPOSABLE_EMAIL');
       else if (failure.code === 'LEGAL_CHANGED') setLegal(failure.legal);

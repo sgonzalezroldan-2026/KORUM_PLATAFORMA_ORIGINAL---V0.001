@@ -12,6 +12,8 @@ import { privacyContactEmail } from '@/services/legal/legal-page-data';
 import { isKnownAccount } from '@/services/panel/team-common';
 import { createInvitation, INVITATION_HOURS, invitationUrl, listPendingCosignerInvitations } from './invitations';
 import { provinceByPostalCode } from './provinces';
+import { normalizeReferralCode } from '@/core/entity/referral-rules';
+import { findReferrer, recordReferral } from '@/services/entity/referral.service';
 import { ownershipFor, participationTemplate, registrationIssues, registrationSchema, type RegistrationInput, type RegistrationIssue } from './registration-rules';
 import { grantExemptionLot } from '@/core/finance/exemption-lots';
 import { courseExemptionStart } from '@/core/finance/exemption-rules';
@@ -26,8 +28,9 @@ import { notifyGrantedLots } from '@/core/finance/quota-renewal';
  * 2. La persona `DIRECTOR` (cuenta nueva con contraseña, pendiente de verificar el email con un código) y, con doble firma, la invitación a la `COSIGNER`,
  *    que solo pasa a firmar cuando la acepta. Con firma única (decisión 95) la entidad nace en `SINGLE`, sin segunda persona, y la confirmación de que
  *    asume esa responsabilidad queda en la auditoría del alta.
- * 3. El email de invitación al cofirmante, en la bandeja de salida (solo con doble firma).
- * 4. La aceptación de las condiciones para entidades y del contrato de encargo (Sprint 5.10a, `QA-LEG02`): solo las versiones vigentes y publicadas, las
+ * 3. Si alguien os recomendó (código opcional, Sprint 5.25c), queda anotado quién.
+ * 4. El email de invitación al cofirmante, en la bandeja de salida (solo con doble firma).
+ * 5. La aceptación de las condiciones para entidades y del contrato de encargo (Sprint 5.10a, `QA-LEG02`): solo las versiones vigentes y publicadas, las
  *    que la persona tenía delante; si mientras tanto se publicó otra, el alta se para y se le enseña la nueva.
  *
  * Una cuenta que ya existe nunca recibe una contraseña elegida por otra persona: si el email de quien dirige ya tiene cuenta, el alta exige
@@ -41,6 +44,8 @@ export type RegistrationFailure =
   | { code: 'DISPOSABLE_EMAIL'; field: 'director.email' | 'cosigner.email' }
   | { code: 'DIRECTOR_EMAIL_IN_USE' }
   | { code: 'COSIGNER_UNAVAILABLE' }
+  /** El código de quien os recomendó no es de ninguna entidad: se corrige o se borra. */
+  | { code: 'REFERRAL_UNKNOWN' }
   /** Se publicó otra versión de las condiciones o del contrato mientras se rellenaba el formulario: van las vigentes para enseñarlas. */
   | { code: 'LEGAL_CHANGED'; legal: RegistrationLegalVersions }
   /** Aún no hay condiciones para entidades o contrato de encargo publicados: sin ellos no se puede dar de alta ninguna entidad. */
@@ -141,6 +146,14 @@ export async function registerCommunity(db: Db, raw: unknown, context: Registrat
     if (!legal) throw new RegistrationError({ code: 'LEGAL_UNAVAILABLE' });
     if (legal.versions.entityTerms.contentSha256 !== input.acceptedLegal.entityTerms || legal.versions.processingContract.contentSha256 !== input.acceptedLegal.processingContract) throw new RegistrationError({ code: 'LEGAL_CHANGED', legal: legal.versions });
     if (await tx.organization.findUnique({ where: { slug: input.slug }, select: { id: true } })) throw new RegistrationError({ code: 'SLUG_TAKEN' });
+    // Un código mal escrito para el alta antes de crear nada: ignorarlo en silencio perdería la recomendación sin que nadie lo supiera.
+    let referrerId: string | null = null;
+    if (input.referralCode !== '') {
+      const code = normalizeReferralCode(input.referralCode);
+      const referrer = code ? await findReferrer(tx, code) : null;
+      if (!referrer) throw new RegistrationError({ code: 'REFERRAL_UNKNOWN' });
+      referrerId = referrer.id;
+    }
     const [existingDirector, existingCosigner] = await Promise.all([
       tx.user.findUnique({ where: { canonicalEmail: directorCanonical }, select: { id: true, isSuperadmin: true, gdprAnonymizedAt: true, accounts: { where: { providerId: 'credential', password: { not: null } }, select: { id: true } } } }),
       cosignerCanonical ? tx.user.findUnique({ where: { canonicalEmail: cosignerCanonical }, select: { id: true, email: true, isSuperadmin: true, gdprAnonymizedAt: true } }) : null
@@ -212,6 +225,7 @@ export async function registerCommunity(db: Db, raw: unknown, context: Registrat
       await tx.account.create({ data: { id: randomUUID(), userId: directorUserId, accountId: directorUserId, providerId: 'credential', password: await hashPassword(input.director.password) } });
     }
     await tx.organizationMember.create({ data: { organizationId, userId: directorUserId, role: 'DIRECTOR', roleLabel: input.director.roleLabel } });
+    if (referrerId) await recordReferral(tx, { referrerOrganizationId: referrerId, referredOrganizationId: organizationId, source: 'SIGNUP', actorUserId: directorUserId, now });
     // El exento del alta es una parte con su plazo (Sprint 5.18a2, decisiones 135 y 137): cuenta desde el alta (o desde el 1 de septiembre, si el curso aún no ha
     // empezado) y se avisa de su fecha a quien firma.
     const signupPeriod = academicYearFor(now);

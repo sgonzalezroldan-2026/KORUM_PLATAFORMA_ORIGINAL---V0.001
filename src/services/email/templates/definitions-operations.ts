@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { legalPathOf } from '@/core/legal/legal-catalog';
 import { inviterDisplayName } from '@/core/panel/team-rules';
-import type { EmailContent, TemplateDefinition } from './email-content';
+import { achievementPath } from '@/lib/seo/portal-routes';
+import type { EmailContent, TemplateContext, TemplateDefinition } from './email-content';
 import { initiativeOf, organizationOf } from './template-guards';
 
 /**
@@ -143,6 +144,15 @@ const goalReachedPayload = z.object({
    */
   raisedCents: z.number().int().nonnegative().optional()
 });
+/**
+ * El enlace a la página «Así lo consiguió» del aviso de una meta conseguida (Sprint 5.25c), mientras el logro se pueda ver. El aviso no invita a recomendar
+ * KORUM: sería publicidad en un mensaje del servicio y sin forma de darse de baja (LSSI; decisión 252). La recomendación está en el panel y en esa página.
+ */
+function storyLinks(context: TemplateContext, organization: NonNullable<TemplateContext['organization']>, initiative: NonNullable<TemplateContext['initiative']>): { links?: Array<{ label: string; url: string }> } {
+  const shown = !initiative.suspended && (initiative.status === 'GOAL_REACHED' || initiative.status === 'CLOSED');
+  return shown ? { links: [{ label: context.t('goalReached.storyLink'), url: context.url(achievementPath(organization.slug, initiative.id)) }] } : {};
+}
+
 export const initiativeGoalReached: TemplateDefinition<z.infer<typeof goalReachedPayload>> = {
   schema: goalReachedPayload,
   needs: 'initiative',
@@ -173,6 +183,7 @@ export const initiativeGoalReached: TemplateDefinition<z.infer<typeof goalReache
           t('goalReached.selfBoostInvoice'),
           t('goalReached.next')
         ],
+        ...storyLinks(context, organization, initiative),
         facts: [],
         button: { label: t('goalReached.payoutCta'), url: context.url(`/panel/${organization.slug}/liquidaciones`) },
         footer: 'organization'
@@ -184,6 +195,7 @@ export const initiativeGoalReached: TemplateDefinition<z.infer<typeof goalReache
       preheader: t('goalReached.preheader'),
       title: t('goalReached.title'),
       paragraphs: [...(closed ? [closed, t('goalReached.closedRaised', { raised: context.formatMoney(payload.raisedCents ?? initiative.raisedCents), goal: context.formatMoney(initiative.goalCents) })] : [body]), t('goalReached.next')],
+      ...storyLinks(context, organization, initiative),
       facts: [],
       button: { label: t(closed ? 'goalReached.payoutCta' : 'goalReached.cta'), url: context.url(`/panel/${organization.slug}${closed ? '/liquidaciones' : ''}`) },
       footer: 'organization'

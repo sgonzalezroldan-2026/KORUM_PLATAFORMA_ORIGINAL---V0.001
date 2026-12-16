@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { REFERRAL_INPUT_MAX } from '@/core/entity/referral-rules';
 import { PILLAR_PAGES } from '@/lib/seo/marketing-routes';
 import { OFFICIAL_CULTURAL_GROUPS, OFFICIAL_SCHOOL_13_COURSES, OFFICIAL_SPORTS_CLUB_GROUPS, type ParticipationGroupCluster } from '@/types/korum.types';
 import { optionalFiscalAddressSchema } from './fiscal-address';
@@ -90,6 +91,8 @@ export const registrationSchema = z.object({
   /** Con firma única, la confirmación expresa de que la entidad asume esa responsabilidad (la misma que pide el panel al cambiar de modo). */
   singleSignatureConfirmed: z.literal(true).optional(),
   representationDeclared: z.literal(true),
+  /** Código de quien os recomendó (Sprint 5.25c, R-25): opcional. Que exista lo comprueba el alta; vacío = sin recomendación. */
+  referralCode: z.string().trim().max(REFERRAL_INPUT_MAX).default(''),
   /**
    * Huella SHA-256 de las condiciones para entidades y del contrato de encargo que la persona tenía delante al crear la entidad (Sprint 5.10a, primeras capas §4):
    * identifica el texto exacto (versión e idioma), no solo su número de versión.

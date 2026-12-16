@@ -22,6 +22,7 @@ export function PanelNav({ orgSlug, pendingApprovals = 0, pendingSupport = 0, hi
     { key: 'fund', href: `${base}/fondo`, active: pathname.startsWith(`${base}/fondo`) },
     { key: 'gate', href: `${base}/taquilla`, active: pathname.startsWith(`${base}/taquilla`) },
     { key: 'achievements', href: `${base}/logros`, active: pathname.startsWith(`${base}/logros`) },
+    { key: 'courseReport', href: `${base}/memoria`, active: pathname.startsWith(`${base}/memoria`) },
     { key: 'support', href: `${base}/soporte`, active: pathname.startsWith(`${base}/soporte`) },
     { key: 'settings', href: `${base}/ajustes`, active: pathname.startsWith(`${base}/ajustes`) },
     { key: 'audit', href: `${base}/auditoria`, active: pathname.startsWith(`${base}/auditoria`) }

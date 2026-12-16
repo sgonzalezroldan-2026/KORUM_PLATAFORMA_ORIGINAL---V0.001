@@ -1102,3 +1102,32 @@ ${email.text}`, 'utf8');
     expect((await readdir(directory)).filter((file) => file.endsWith('.html'))).toHaveLength(Object.keys(SAMPLES).length * LOCALES.length);
   });
 });
+
+describe('Sprint 5.25c · la página del logro desde el aviso de una meta conseguida (R-25, decisión 252)', () => {
+  const reached = { ...initiative(), status: 'GOAL_REACHED' };
+
+  it('con la meta cerrada, también con el Auto-Impulso: el enlace a «Así lo conseguisteis», sin invitar a recomendar', async () => {
+    for (const payload of [{ initiativeId: 7, closedEarly: false }, { initiativeId: 7, selfBoostCents: 30_000 }]) {
+      const mail = await render('initiative.goalReached', 'es', { initiative: reached, payload });
+      expect(mail.text).toContain(`${APP_URL}/colegio-sol/logros/7`);
+      expect(mail.text).not.toContain('recomienda=');
+      expect(mail.text).not.toMatch(/REC-|AMPA o club/);
+    }
+  });
+
+  it('con la campaña aún abierta o suspendida, sin enlace', async () => {
+    const open = await render('initiative.goalReached', 'es', { payload: { initiativeId: 7, stillOpen: true } });
+    const suspended = await render('initiative.goalReached', 'es', { initiative: { ...reached, suspended: true } });
+    for (const mail of [open, suspended]) expect(mail.text).not.toContain('/logros/7');
+  });
+
+  it('el enlace depende del estado al enviar: con la campaña liquidada va; reabierta por un contracargo o devuelta, no', async () => {
+    const payload = { initiativeId: 7, closedEarly: false };
+    const settled = await render('initiative.goalReached', 'es', { initiative: { ...reached, status: 'CLOSED' }, payload });
+    expect(settled.text).toContain('/colegio-sol/logros/7');
+    for (const status of ['FUNDRAISING', 'REFUNDED']) {
+      const mail = await render('initiative.goalReached', 'es', { initiative: { ...reached, status }, payload });
+      expect(mail.text).not.toContain('/logros/7');
+    }
+  });
+});
