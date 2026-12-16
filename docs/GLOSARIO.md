@@ -4,6 +4,19 @@
 >
 > **Decisiones del promotor del 2026-11-17 al 2026-11-19, pendientes de construir salvo las que ya dicen que están construidas.** **Las rifas se retiraron** (papeletas, sorteo, acta y ronda extra) en los Sprints 5.12a y 5.12b, y llegan los **vales** en el 5.14. Los términos de rifa (papeleta, sorteo, acta, ronda extra) se retiraron con ellas; se añaden abajo «vale», «modo donación», «modo publicidad», «regla de los 14 días» y «entrega automática». Hasta el sprint indicado, lo que sigue describe lo que el código hace hoy y **no se adelanta la regla nueva**. Lista completa en [CUMPLIMIENTO §8](CUMPLIMIENTO_LEGAL_Y_PRIVACIDAD.md) (decisiones 21 a 67); orden y fichas en el [plan](PLAN_IMPLEMENTACION_ATOMICO.md).
 
+## Una palabra para cada cosa (Sprint 5.25b, decisión del promotor del 2026-11-21)
+
+Lo que **se ve** en la aplicación y en los emails. Los códigos internos (`Initiative`, `COSIGNER`, `KYB`) no cambian.
+
+| Lo que es | A las familias y a los comercios | En el panel de la entidad |
+| :--- | :--- | :--- |
+| Objetivo de recaudación | **iniciativa** (nunca «campaña») | **campaña** (presupuesto), **evento** (entradas), **venta de vales** |
+| Verificación de la entidad | — | **documentos de la entidad** (nunca «KYB» ni «documentos del titular») |
+| Rol `COSIGNER` | **segunda firma** | **segunda firma** (nunca «cofirma») |
+| Pasar lo recaudado a la cuenta de la entidad | — | **liquidación**; la primera vez, «cobrar lo recaudado» |
+
+La landing y los textos legales versionados no cambian con esta regla. Una prueba (`tests/unit/vocabulary-5-25b.spec.ts`) impide que «campaña» vuelva a los textos de las familias y de los comercios.
+
 ## Entidades y personas
 
 | Término | Significado |

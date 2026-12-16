@@ -58,3 +58,6 @@ export const PROVINCES: ReadonlyArray<{ code: string; name: string }> = [
 ];
 
 export const provinceByCode = (code: string) => PROVINCES.find((province) => province.code === code);
+
+/** La provincia de un código postal: sus dos primeros dígitos (Sprint 5.25b, R-15: el alta ya no la pregunta). */
+export const provinceByPostalCode = (postalCode: string) => provinceByCode(postalCode.slice(0, 2));

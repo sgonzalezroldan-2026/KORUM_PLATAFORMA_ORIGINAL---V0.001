@@ -151,7 +151,7 @@ function view(row: ModerationSponsorRow, context: RenewalContext, now: Date, key
     renewalInvitable: active && renewableKind && !row.autoRenew && !optedOut && row.renewalInvitedAt === null && renewalWindowOpen(row.expiresAt, now),
     renewalInvitedAt: row.renewalInvitedAt?.toISOString() ?? null,
     assignable:
-      status === 'CREDIT_POOL' && row.contribution
+      status === 'CREDIT_POOL' && row.contribution && row.duplicateHeldUntil === null
         ? context.targets.filter((target) => isEligibleTarget(target, row.contribution?.createdAt ?? now, now)).map((target) => ({ id: target.id, title: target.title, closesAt: target.closesAt.toISOString() }))
         : [],
     decisionDeadline: row.status === 'PENDING' ? (row.decisionDeadlineAt?.toISOString() ?? null) : null,

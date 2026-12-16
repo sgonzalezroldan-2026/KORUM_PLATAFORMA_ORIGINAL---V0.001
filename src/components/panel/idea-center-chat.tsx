@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import { replyIdeaAction } from '@/app/[locale]/(dashboard)/panel/[orgSlug]/(gestion)/aprobaciones/actions';
 import { FormAlert } from '@/components/auth/auth-ui';
+import { useApprovalsNotice } from './approvals-notice';
+import { ideaNeedsMe } from '@/core/panel/approvals-turn';
 import { CHAT_MESSAGE_MAX } from '@/core/support/support-text';
 import type { ModerationIdeaView } from '@/services/panel/approvals-data';
 
@@ -14,11 +16,12 @@ import type { ModerationIdeaView } from '@/services/panel/approvals-data';
  * firma con su cargo. Al responder, la familia recibe un aviso por email **sin el texto** y lo lee en *Mi cuenta*. Rechazada o convertida, la
  * conversación solo se lee.
  */
-export function IdeaCenterChat({ orgSlug, idea, canWrite }: { orgSlug: string; idea: ModerationIdeaView; canWrite: boolean }) {
+export function IdeaCenterChat({ orgSlug, idea, canWrite, minVotes }: { orgSlug: string; idea: ModerationIdeaView; canWrite: boolean; minVotes: number }) {
   const t = useTranslations('panel.approvals.chat');
   const tErrors = useTranslations('panel.approvals.errors');
   const format = useFormatter();
   const router = useRouter();
+  const announce = useApprovalsNotice();
   const ids = { title: useId(), field: useId(), hint: useId() };
   const logRef = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -36,6 +39,9 @@ export function IdeaCenterChat({ orgSlug, idea, canWrite }: { orgSlug: string; i
     event.preventDefault();
     setError(null);
     setSent(false);
+    // Si la propuesta estaba en «Te toca a ti» solo por este mensaje, al contestar pasa a «En marcha» y la tarjeta se vuelve a montar (Sprint 5.25b):
+    // la confirmación va arriba, donde sigue a la vista.
+    const moves = ideaNeedsMe(idea, minVotes) && !ideaNeedsMe({ ...idea, messages: [...idea.messages, { role: 'ORGANIZATION' }] }, minVotes);
     startTransition(async () => {
       try {
         const result = await replyIdeaAction(orgSlug, {
@@ -44,13 +50,14 @@ export function IdeaCenterChat({ orgSlug, idea, canWrite }: { orgSlug: string; i
         });
         if (result.status === 'OK') {
           setBody('');
-          setSent(true);
+          if (moves) announce(t('sentMoved'));
+          else setSent(true);
           router.refresh();
         } else setError(tErrors(result.reason));
       } catch {
         setError(tErrors('failed'));
       }
-      field.current?.focus();
+      if (!moves) field.current?.focus();
     });
   }
 

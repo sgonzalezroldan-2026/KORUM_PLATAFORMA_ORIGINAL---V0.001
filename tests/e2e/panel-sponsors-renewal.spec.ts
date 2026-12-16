@@ -4,7 +4,7 @@ import { emailTo, uniqueEmail, withE2eDb } from './auth-support';
 import { E2E_SCHEMA } from './e2e-database';
 import { E2E_SERVER_ENV } from './e2e-env';
 import { expectMobileStackIsOneColumn, expectNoHorizontalOverflow, expectNoMissingTranslations, expectNoSeriousA11yViolations, trackConsoleErrors } from './helpers';
-import { registerEntityAndEnterPanel } from './panel-support';
+import { registerEntityAndEnterPanel, openRunning } from './panel-support';
 
 /**
  * Sprint 4.2d · Renovación de comercios amigos, reasignación y `CREDIT_POOL` (QA-S02), como personas reales con cobros simulados: un comercio patrocina
@@ -91,6 +91,7 @@ test.describe('Sprint 4.2d · renovación y reasignación de comercios amigos', 
     const email = uniqueEmail('faro');
     await sponsor(shop, entity.slug, name, email);
     await page.goto(`/panel/${entity.slug}/aprobaciones`);
+    await openRunning(page);
     const card = page.getByTestId('moderation-sponsor').filter({ hasText: name });
     await card.getByRole('button', { name: /Aprobar comercio/ }).click();
     const notice = page.locator('#comercios').getByTestId('approvals-notice');
@@ -116,7 +117,7 @@ test.describe('Sprint 4.2d · renovación y reasignación de comercios amigos', 
     await card.getByText('Ficha / Renovar').click();
     const detail = card.getByTestId('sponsor-detail');
     await expect(detail.getByTestId('sponsor-money')).toContainText(/100,00\s€ esperando campaña, retenidos en PAYCOMET hasta el/);
-    const pooled = await emailTo(email, since, (text) => text.includes('espera una nueva campaña'));
+    const pooled = await emailTo(email, since, (text) => text.includes('espera una nueva iniciativa'));
     expect(pooled).toContain('Mientras tanto sigues apareciendo como comercio amigo');
     await shop.goto(`/${entity.slug}/comercios`);
     await server(shop.getByRole('list', { name: 'Comercios amigos' })).toContainText(name);
@@ -160,7 +161,7 @@ test.describe('Sprint 4.2d · renovación y reasignación de comercios amigos', 
     await expect(shop.getByTestId('sponsor-justificante')).toContainText(name, NAVIGATION);
     const renewed = await emailTo(email, since, (text) => text.includes('Gracias por un año más'));
     // Con la regla «lo elegimos nosotros», la renovación espera retenida en PAYCOMET hasta que la entidad elija campaña.
-    expect(renewed).toContain('elegirá a qué campaña llevar tus');
+    expect(renewed).toContain('elegirá a qué iniciativa llevar tus');
     // El mismo enlace ya no vuelve a cobrar.
     await shop.goto(link![1]!);
     await expect(shop.getByRole('heading', { level: 1 })).toHaveText('Ya has renovado');
@@ -169,6 +170,7 @@ test.describe('Sprint 4.2d · renovación y reasignación de comercios amigos', 
     await shop.goto(`/${entity.slug}/comercios`);
     await expect(shop.getByRole('list', { name: 'Comercios amigos' }).getByText(name)).toHaveCount(1);
     await page.goto(`/ca/panel/${entity.slug}/aprobaciones`);
+    await openRunning(page);
     await expect(page.getByTestId('sponsor-renewal-rule')).toContainText('On van els diners de les renovacions');
     await expectNoMissingTranslations(page);
     await expectNoSeriousA11yViolations(page);

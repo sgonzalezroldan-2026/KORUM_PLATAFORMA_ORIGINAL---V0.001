@@ -118,7 +118,6 @@ test.describe('Alta autónoma de una entidad (QA-M02)', () => {
     // Paso 1: un colegio público con una fundación como titular no se admite.
     await page.getByLabel('Nombre público').fill(`CEIP Prueba ${suffix}`);
     await expect(page.getByLabel('Dirección de vuestra página')).toHaveValue(`ceip-prueba-${suffix}`);
-    await page.getByLabel('Provincia').selectOption('08');
     await page.getByLabel('Municipio').fill('Sabadell');
     await page.getByLabel('Código postal').fill('08201');
     await page.getByLabel('Razón social del titular').fill(`AFA CEIP Prueba ${suffix}`);

@@ -32,7 +32,6 @@ export async function registerEntityAndEnterPanel(page: Page, isMobile: boolean,
   await page.setExtraHTTPHeaders({ 'x-forwarded-for': `10.${octet()}.${octet()}.${octet()}` });
   await page.goto('/registro-comunidad');
   await page.getByLabel('Nombre público').fill(name);
-  await page.getByLabel('Provincia').selectOption('08');
   await page.getByLabel('Municipio').fill('Sabadell');
   await page.getByLabel('Código postal').fill('08201');
   await page.getByLabel('Razón social del titular').fill(`AFA CEIP Panel ${suffix}`);
@@ -99,4 +98,19 @@ export async function activateCosigner(browser: Browser, entity: RegisteredEntit
   await page.getByRole('button', { name: 'Activar y continuar' }).click();
   await server(page).toHaveURL(new RegExp(`/panel/${entity.slug}$`));
   return { context, page, totpSecret };
+}
+
+/** Abre un bloque plegado del panel (Sprint 5.25b): medallas, cupos, «Nueva…», el reto y lo que está «En marcha» en Aprobaciones. No hace nada si ya está abierto o no existe. */
+export async function openFold(page: Page, testId: string): Promise<void> {
+  const fold = page.getByTestId(testId);
+  if ((await fold.count()) === 0) return;
+  if ((await fold.getAttribute('open')) === null) await fold.locator('summary').first().click();
+  await expect(fold).toHaveAttribute('open', '');
+}
+
+/** Aprobaciones enseña abierto solo lo que pide actuar: abre también lo que está en marcha, para comprobar su estado. */
+export async function openRunning(page: Page): Promise<void> {
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await openFold(page, 'ideas-running');
+  await openFold(page, 'sponsors-running');
 }

@@ -85,7 +85,25 @@ export async function getPanelOverview(db: KorumPrismaClient, actor: SessionActo
   const shown = { ...withoutAddress, forProfitSchool, hideBudgetSections, fiscalAddressMissing: !fiscalAddress?.trim(), exemptRemainingCents: Math.max(0, organization.exemptRemainingCents - dueOf('DEFAULT')), medalGrantAvailableCents: Math.max(0, organization.medalGrantAvailableCents - dueOf('MEDAL')) };
   // Primera firma (dirección) antes que la segunda (cofirmante): es el orden en que se firma y en que lo cuenta la pantalla.
   const byRole = (role: string) => (role === 'DIRECTOR' ? 0 : 1);
-  return { organization: { ...shown, exemptionLots, expiredLots }, signers: [...signers].sort((a, b) => byRole(a.role) - byRole(b.role)), tiers };
+  return { organization: { ...shown, exemptionLots, expiredLots }, signers: [...signers].sort((a, b) => byRole(a.role) - byRole(b.role)), tiers, menu: await loadMenuContent(db, organizationId, now) };
+}
+
+/**
+ * «Campañas vencidas» y «Fondo de actividades» solo salen en el menú cuando tienen algo que enseñar (Sprint 5.25b, R-12): la primera, alguna campaña vencida,
+ * en votación, devolviéndose o ya resuelta; el segundo, algún ingreso o liquidación. Sus direcciones no cambian (los emails siguen llevando a ellas).
+ */
+async function loadMenuContent(db: KorumPrismaClient, organizationId: string, now: Date): Promise<{ expired: boolean; fund: boolean }> {
+  const [expired, deposits, payouts] = await Promise.all([
+    db.initiative.count({
+      where: {
+        organizationId,
+        OR: [{ status: { in: ['EXPIRED', 'RESIZE_VOTING', 'REFUNDING'] } }, { status: 'REFUNDED', closesAt: { lt: now } }, { status: { in: ['GOAL_REACHED', 'CLOSED'] }, resizePoll: { status: 'CLOSED_APPROVED' } }]
+      }
+    }),
+    db.activityFundDeposit.count({ where: { organizationId } }),
+    db.activityFundPayout.count({ where: { organizationId } })
+  ]);
+  return { expired: expired > 0, fund: deposits + payouts > 0 };
 }
 
 /** Cuadro de mandos: las iniciativas de la entidad (todas, sin PIN de portería) y los comercios activos. */

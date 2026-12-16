@@ -78,7 +78,7 @@ test.describe('Sprint 5.17b · campaña que supera la meta y pagos cerrados 20 m
 
     // --- La ficha: el aviso, la hora a la que se cierran los pagos y la quinta línea del desglose ---
     await family.goto(`/${entity.slug}/iniciativas/${surpassedId}`);
-    await server(family.getByTestId('detail-goal-surpassed')).toContainText('La meta ya está conseguida y la campaña sigue abierta: lo que se aporte ahora va a la reserva adicional del proyecto.');
+    await server(family.getByTestId('detail-goal-surpassed')).toContainText('La meta ya está conseguida y la iniciativa sigue abierta: lo que se aporte ahora va a la reserva adicional del proyecto.');
     await expect(family.getByTestId('payments-close-note')).toContainText(/Los pagos se cierran 20 minutos antes de la hora de cierre, a las \d{1,2}:\d{2} \(hora de España\)\./);
     await expect(family.locator('#fview-detail')).toContainText(/Fecha límite: .+\d{1,2}:\d{2} \(hora de España\)/);
     await expect(family.locator('#fview-detail')).toContainText('Meta: 100,00 € (superada)');
@@ -117,7 +117,7 @@ test.describe('Sprint 5.17b · campaña que supera la meta y pagos cerrados 20 m
     await coveredModal.getByLabel('📧 Tu email para enviarte al instante tu recibo o tus entradas QR').fill(`cubierta-${Date.now().toString(36)}@familia.example`);
     await coveredModal.getByTestId('payment-terms-check').check();
     await coveredModal.getByRole('button', { name: /^Pagar .+ con Bizum$/ }).click();
-    await server(coveredModal).toContainText('La pasarela de pago de esta campaña ya no la paga KORUM: se ha actualizado mientras elegías. No se te ha cobrado nada. Ahora el coste de la pasarela de tu pago se descuenta de lo que va a la reserva adicional del proyecto');
+    await server(coveredModal).toContainText('La pasarela de pago de esta iniciativa ya no la paga KORUM: se ha actualizado mientras elegías. No se te ha cobrado nada. Ahora el coste de la pasarela de tu pago se descuenta de lo que va a la reserva adicional del proyecto');
     await expect(coveredModal.getByTestId('checkout-goal-surpassed')).toContainText('con la comisión de la plataforma y el coste de la pasarela de tu pago ya descontados.');
     await expect(coveredModal.getByTestId('checkout-goal-surpassed')).not.toContainText('la paga KORUM');
     // El botón estaba desactivado mientras se enviaba: el foco va al aviso, para no tener que recorrer el diálogo desde el principio.

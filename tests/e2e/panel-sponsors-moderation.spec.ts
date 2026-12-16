@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { emailTo, uniqueEmail, withE2eDb } from './auth-support';
 import { E2E_SCHEMA } from './e2e-database';
 import { expectMobileStackIsOneColumn, expectNoHorizontalOverflow, expectNoMissingTranslations, expectNoSeriousA11yViolations, trackConsoleErrors } from './helpers';
-import { registerEntityAndEnterPanel } from './panel-support';
+import { registerEntityAndEnterPanel, openRunning } from './panel-support';
 
 /**
  * Sprint 4.2b · Moderación de comercios amigos (QA-S02), como personas reales con cobros simulados: una entidad nueva con una campaña abierta recibe
@@ -86,6 +86,7 @@ test.describe('Sprint 4.2b · comercios amigos en Aprobaciones', () => {
 
     // --- Bandeja: contador en la pestaña, tarjetas con importe íntegro y gestión aparte ---
     await page.goto(`/panel/${entity.slug}/aprobaciones`);
+    await openRunning(page);
     await expect(page).toHaveTitle(/Aprobaciones/);
     await server(page.getByRole('link', { name: /Aprobaciones.*2 decisiones pendientes/ })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: 'Comercios amigos · 2 por revisar' })).toBeVisible();
@@ -172,6 +173,7 @@ test.describe('Sprint 4.2b · comercios amigos en Aprobaciones', () => {
 
     // --- En catalán ---
     await page.goto(`/ca/panel/${entity.slug}/aprobaciones`);
+    await openRunning(page);
     await expect(page.getByRole('heading', { level: 2, name: 'Comerços amics' })).toBeVisible();
     await expect(page.getByTestId('moderation-sponsor').filter({ hasText: approvedName })).toContainText('Aprovat · visible');
     await expectNoMissingTranslations(page);

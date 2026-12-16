@@ -59,7 +59,7 @@ test.describe('Mi Hucha · aportación mensual', () => {
     await page.getByText('5,00 € al mes').click();
     await page.getByLabel('¿Durante cuántos meses?').selectOption('3');
     const summary = page.getByTestId('pledge-summary');
-    await expect(summary).toContainText('Cada mes: 5,00 € para la campaña + 0,25 € de gestión de Mi Hucha = 5,25 €');
+    await expect(summary).toContainText('Cada mes: 5,00 € para la iniciativa + 0,25 € de gestión de Mi Hucha = 5,25 €');
     await expect(summary).toContainText('durante 3 meses');
     await expect(summary).toContainText('Como mucho, 15,75 € en total');
     // El aviso de la tarjeta (la ventana de las condiciones, cerrada, también lo dice).

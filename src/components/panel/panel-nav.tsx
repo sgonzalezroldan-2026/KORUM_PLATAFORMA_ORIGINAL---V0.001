@@ -8,28 +8,31 @@ import { Link, usePathname } from '@/i18n/navigation';
  * Secciones del panel de la entidad. Solo aparecen las que ya existen. La sección activa se marca con `aria-current` y con estilo, nunca solo con color. «Aprobaciones» lleva cuántas decisiones esperan, con
  * texto para el lector de pantalla (no solo el número).
  */
-export function PanelNav({ orgSlug, pendingApprovals = 0, pendingSupport = 0, hideExpired = false }: { orgSlug: string; pendingApprovals?: number; pendingSupport?: number; hideExpired?: boolean }) {
+export function PanelNav({ orgSlug, pendingApprovals = 0, pendingSupport = 0, hideExpired = false, hideFund = false }: { orgSlug: string; pendingApprovals?: number; pendingSupport?: number; hideExpired?: boolean; hideFund?: boolean }) {
   const t = useTranslations('panel.nav');
   const pathname = usePathname();
   const base = `/panel/${orgSlug}`;
+  // Ordenadas por uso (Sprint 5.25b, R-12).
   const items = [
     { key: 'dashboard', href: base, active: pathname === base },
-    { key: 'studio', href: `${base}/estudio`, active: pathname.startsWith(`${base}/estudio`) },
     { key: 'approvals', href: `${base}/aprobaciones`, active: pathname.startsWith(`${base}/aprobaciones`) },
+    { key: 'studio', href: `${base}/estudio`, active: pathname.startsWith(`${base}/estudio`) },
     { key: 'payouts', href: `${base}/liquidaciones`, active: pathname.startsWith(`${base}/liquidaciones`) },
     { key: 'expired', href: `${base}/vencidas`, active: pathname.startsWith(`${base}/vencidas`) },
+    { key: 'fund', href: `${base}/fondo`, active: pathname.startsWith(`${base}/fondo`) },
     { key: 'gate', href: `${base}/taquilla`, active: pathname.startsWith(`${base}/taquilla`) },
     { key: 'achievements', href: `${base}/logros`, active: pathname.startsWith(`${base}/logros`) },
     { key: 'support', href: `${base}/soporte`, active: pathname.startsWith(`${base}/soporte`) },
-    { key: 'fund', href: `${base}/fondo`, active: pathname.startsWith(`${base}/fondo`) },
-    { key: 'audit', href: `${base}/auditoria`, active: pathname.startsWith(`${base}/auditoria`) },
-    { key: 'settings', href: `${base}/ajustes`, active: pathname.startsWith(`${base}/ajustes`) }
+    { key: 'settings', href: `${base}/ajustes`, active: pathname.startsWith(`${base}/ajustes`) },
+    { key: 'audit', href: `${base}/auditoria`, active: pathname.startsWith(`${base}/auditoria`) }
   ] as const;
+  // Una sección vacía no se enseña, salvo que se esté en ella (se llega desde un email).
+  const hidden = (item: (typeof items)[number]) => !item.active && ((hideExpired && item.key === 'expired') || (hideFund && item.key === 'fund'));
 
   return (
     <nav aria-label={t('label')}>
       <ul className="flex flex-wrap gap-2">
-        {items.filter((item) => !(hideExpired && item.key === 'expired')).map((item) => (
+        {items.filter((item) => !hidden(item)).map((item) => (
           <li key={item.key}>
             <Link
               href={item.href}

@@ -125,7 +125,7 @@ test.describe('Sprint 4.2f · Fondo de actividades de la entidad', () => {
     const summary = page.getByTestId('fund-summary');
     await server(summary).toContainText(/100,00\s€/);
     await expect(summary).toContainText('Liquidadlo antes del');
-    await expect(summary).toContainText('necesitáis los documentos del titular verificados');
+    await expect(summary).toContainText('necesitáis los documentos de la entidad verificados');
     await expect(page.getByTestId('fund-request')).toHaveCount(0);
     await expect(page.getByTestId('fund-deposits')).toContainText(name);
     await expect(page.getByTestId('fund-deposits')).toContainText('Toldos para el patio');

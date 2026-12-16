@@ -248,7 +248,7 @@ async function reachTenEuroGoal(request: APIRequestContext, slug: string, initia
 }
 
 async function signingEmail(address: string, since: number, title: string): Promise<{ path: string; otp: string }> {
-  const text = await emailTo(address, since, (body) => body.includes(`Liberar los fondos de «${title}»`));
+  const text = await emailTo(address, since, (body) => body.includes(`Cobrar lo recaudado de «${title}»`));
   const link = /https?:\/\/\S+\/firmar#t=[A-Za-z0-9_-]+/.exec(text)?.[0];
   const otp = /Tu código de 6 dígitos: (\d{6})/.exec(text)?.[1];
   expect(link, 'enlace de firma').toBeTruthy();

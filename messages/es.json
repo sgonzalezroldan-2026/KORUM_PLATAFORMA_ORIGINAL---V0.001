@@ -227,7 +227,7 @@
         "reply": "Respuesta",
         "synced": "Sincronizada entre dispositivos",
         "pledgeFee": "Gestión por mes",
-        "pledgeCampaign": "Campaña preferida",
+        "pledgeCampaign": "Iniciativa preferida",
         "nextCharge": "Próximo cobro",
         "alias": "Código",
         "sender": "Remitente",
@@ -402,7 +402,7 @@
       "title": "¡Gracias por sumar!",
       "body": "Hemos recibido tu aportación de {amount} para «{initiative}», de {organization}.",
       "guarantee": "El dinero queda retenido en Paycomet hasta lograr la meta. Si la iniciativa no se consigue, te devolvemos el 100 % de lo que has pagado al mismo medio de pago.",
-      "fiscalCertificate": "Si has indicado tu NIF, la parte donada a la entidad se incluirá en tu certificado fiscal de donación (Ley 49/2002) cuando la campaña se consiga, y contará en el año en que se consiga. Te avisaremos en enero para descargarlo. La aportación voluntaria a KORUM no cuenta para el certificado.",
+      "fiscalCertificate": "Si has indicado tu NIF, la parte donada a la entidad se incluirá en tu certificado fiscal de donación (Ley 49/2002) cuando la iniciativa se consiga, y contará en el año en que se consiga. Te avisaremos en enero para descargarlo. La aportación voluntaria a KORUM no cuenta para el certificado.",
       "fiscalReceipt": "Guarda este email: sirve como justificante nominativo de tu aportación.",
       "contribution": "Aportación",
       "voluntary": "Aportación voluntaria a KORUM",
@@ -442,7 +442,7 @@
       "preheader": "Celebradlo: ya está.",
       "title": "¡Meta conseguida!",
       "body": "«{initiative}» ha llegado a los {goal} que necesitaba gracias a {count, plural, one {# aportación} other {# aportaciones}}.",
-      "next": "El siguiente paso es la liquidación: la firman las personas firmantes de la entidad.",
+      "next": "El siguiente paso es cobrar lo recaudado: se pide la liquidación en el panel y la firman las personas firmantes de la entidad.",
       "cta": "Ir al panel",
       "openSubject": "¡«{initiative}» ha superado su meta!",
       "openPreheader": "Celebradlo. La campaña sigue abierta hasta su fecha.",
@@ -484,7 +484,7 @@
       "cta": "Ver la entidad",
       "pledgeFee": {
         "subject": "Te hemos devuelto la gestión de tu aportación mensual a {organization}",
-        "body": "Como cancelaste tu aportación mensual en sus primeros 14 días, te hemos devuelto {amount} de gestión al mismo medio de pago. Tu donación sigue en «{initiative}» y te la devolvemos entera si la campaña no se consigue."
+        "body": "Como cancelaste tu aportación mensual en sus primeros 14 días, te hemos devuelto {amount} de gestión al mismo medio de pago. Tu donación sigue en «{initiative}» y te la devolvemos entera si la iniciativa no se consigue."
       }
     },
     "doubleCheck": {
@@ -494,11 +494,13 @@
       "body": "Para completar esta operación hace falta tu firma. Abre el enlace con tu sesión iniciada e introduce el código de 6 dígitos. Caduca el {expires}.",
       "what": "Qué se firma",
       "ideaApproval": "Aprobar la idea «{title}»",
-      "payout": "Liberar los fondos de «{title}»",
+      "payout": "Cobrar lo recaudado de «{title}»",
       "codeLabel": "Tu código de 6 dígitos",
       "cta": "Firmar ahora",
       "footnote": "El enlace sirve una sola vez. Si no esperabas esta firma, no la completes y avisa a la entidad.",
-      "activityFund": "Liquidar el Fondo de actividades: «{title}»"
+      "activityFund": "Liquidar el Fondo de actividades: «{title}»",
+      "subjectMissing": "{missing, plural, one {Solo falta tu firma} other {Faltan # firmas, una es la tuya}} (1 minuto) en {organization}: {what}",
+      "missing": "{missing, plural, one {Cuando se pidió este enlace solo faltaba tu firma.} other {Cuando se pidió este enlace faltaban # firmas: la tuya y la de la otra persona que firma.}} Firmar lleva 1 minuto."
     },
     "split": {
       "expiring": {
@@ -541,11 +543,11 @@
         "levelLabel": "Categoría",
         "until": "Válido hasta",
         "cta": "Ver mis documentos y mi cartel",
-        "summary": "Desde hoy tu patrocinio ya no se devuelve. Si su campaña no sale adelante, va a otro proyecto de {organization} o, si no puede ir a ninguno, a su Fondo de actividades: solo espera a una campaña nueva hasta 70 días desde tu pago.",
+        "summary": "Desde hoy tu patrocinio ya no se devuelve. Si su iniciativa no sale adelante, va a otro proyecto de {organization} o, si no puede ir a ninguno, a su Fondo de actividades: solo espera a una iniciativa nueva hasta 70 días desde tu pago.",
         "bodyTacit": "{organization} no ha respondido en los 14 días que tenía para revisar tu patrocinio, así que quedas admitido, como dicen las condiciones. Tu distintivo de categoría {level} ya aparece en su página de comercios amigos y vale hasta el {date}.",
         "poster": "Puedes exhibir el cartel en tu escaparate hasta el {date}, la fecha que lleva impresa. Cuando caduque, retíralo: desde entonces ya no puedes usar el nombre de {organization}.",
         "summaryFund": "Desde hoy tu patrocinio ya no se devuelve. Llega íntegro al Fondo de actividades de {organization}, para sus actividades.",
-        "summaryForProfit": "Desde hoy tu patrocinio ya no se devuelve. Suma a su campaña y, si no sale adelante, pasa íntegro al Fondo de actividades de {organization}, para sus actividades."
+        "summaryForProfit": "Desde hoy tu patrocinio ya no se devuelve. Suma a su iniciativa y, si no sale adelante, pasa íntegro al Fondo de actividades de {organization}, para sus actividades."
       },
       "rejected": {
         "subject": "{organization} no ha admitido tu patrocinio",
@@ -571,7 +573,7 @@
         "poster": "Si no renuevas, retira desde hoy el cartel de tu escaparate: tu distintivo ya no está vigente."
       },
       "renewal": {
-        "footnote": "El pago se hace en la página segura de PAYCOMET, la entidad de pago autorizada que procesa el cobro. El 100 % de tu patrocinio va a las campañas de la entidad según su regla; la gestión publicitaria y su IVA van aparte, con su factura.",
+        "footnote": "El pago se hace en la página segura de PAYCOMET, la entidad de pago autorizada que procesa el cobro. El 100 % de tu patrocinio va a las iniciativas de la entidad según su regla; la gestión publicitaria y su IVA van aparte, con su factura.",
         "unsubscribe": "No quiero recibir más emails de renovación de {organization}"
       },
       "renewed": {
@@ -587,24 +589,24 @@
       },
       "reassigned": {
         "subject": "Tu patrocinio a {organization} sigue sumando",
-        "preheader": "Tu aportación ha pasado a otra campaña.",
+        "preheader": "Tu aportación ha pasado a otra iniciativa.",
         "title": "Tu aportación sigue sumando",
         "body": "Según la regla de {organization}, tus {amount} íntegros se han llevado a: {list}.",
-        "why": "Así funciona el patrocinio: si la campaña que apoyabas no sale adelante o, al acabar, le sobra parte de tu aportación Matching 2x, tu dinero no se pierde: pasa a otra campaña de la entidad. Sigues apareciendo como comercio amigo.",
+        "why": "Así funciona el patrocinio: si la iniciativa que apoyabas no sale adelante o, al acabar, le sobra parte de tu aportación Matching 2x, tu dinero no se pierde: pasa a otra iniciativa de la entidad. Sigues apareciendo como comercio amigo.",
         "listMore": "{list} y {more, plural, one {# más} other {# más}}",
         "cta": "Ver los comercios amigos",
         "subjectDonation": "Tu donación a {organization} sigue sumando",
-        "whyDonation": "Así funciona tu donación: si la campaña que apoyabas no sale adelante o, al acabar, le sobra parte de tu aportación Matching 2x, tu dinero no se pierde: pasa a otra campaña de la entidad."
+        "whyDonation": "Así funciona tu donación: si la iniciativa que apoyabas no sale adelante o, al acabar, le sobra parte de tu aportación Matching 2x, tu dinero no se pierde: pasa a otra iniciativa de la entidad."
       },
       "creditPool": {
-        "subject": "Tu patrocinio a {organization} espera una nueva campaña",
+        "subject": "Tu patrocinio a {organization} espera una nueva iniciativa",
         "preheader": "Tu aportación sigue retenida en PAYCOMET, con su plazo.",
-        "title": "Tu aportación espera una campaña",
-        "bodyWaiting": "Ahora mismo {organization} no tiene ninguna campaña a la que llevar tus {amount}. Siguen retenidos en PAYCOMET hasta el {deadline}: en cuanto abra una, irán a ella. Si para entonces no se han llevado a ninguna, pasarán a la entidad para sus actividades del curso.",
-        "bodyManual": "{organization} elegirá a qué campaña llevar tus {amount}. Siguen retenidos en PAYCOMET hasta el {deadline}; si para entonces no se han llevado a ninguna, pasarán a la entidad para sus actividades del curso.",
+        "title": "Tu aportación espera una iniciativa",
+        "bodyWaiting": "Ahora mismo {organization} no tiene ninguna iniciativa a la que llevar tus {amount}. Siguen retenidos en PAYCOMET hasta el {deadline}: en cuanto abra una, irán a ella. Si para entonces no se han llevado a ninguna, pasarán a la entidad para sus actividades del curso.",
+        "bodyManual": "{organization} elegirá a qué iniciativa llevar tus {amount}. Siguen retenidos en PAYCOMET hasta el {deadline}; si para entonces no se han llevado a ninguna, pasarán a la entidad para sus actividades del curso.",
         "visible": "Mientras tanto sigues apareciendo como comercio amigo.",
         "deadline": "Retenido hasta",
-        "subjectDonation": "Tu donación a {organization} espera una nueva campaña"
+        "subjectDonation": "Tu donación a {organization} espera una nueva iniciativa"
       },
       "renewalInvite": {
         "subject": "Publicidad: {organization} te invita a seguir siendo Comercio amigo",
@@ -619,14 +621,14 @@
       },
       "toEntityFund": {
         "subject": "Tu aportación pasa a {organization} para sus actividades",
-        "preheader": "No había ninguna campaña a la que llevarla a tiempo.",
+        "preheader": "No había ninguna iniciativa a la que llevarla a tiempo.",
         "title": "Tu aportación sigue sumando",
         "titleDirect": "Tu patrocinio ya está en su Fondo de actividades",
-        "preheaderForProfit": "Ya no hay campañas a las que llevarla.",
-        "bodyForProfit": "{organization} ya no recibe patrocinios en sus campañas. Por eso tus {amount} pasan a su Fondo de actividades: la entidad los usará para sus actividades del curso, con las firmas que exige la entidad.",
+        "preheaderForProfit": "Ya no hay iniciativas a las que llevarla.",
+        "bodyForProfit": "{organization} ya no recibe patrocinios en sus iniciativas. Por eso tus {amount} pasan a su Fondo de actividades: la entidad los usará para sus actividades del curso, con las firmas que exige la entidad.",
         "preheaderDirect": "Tu patrocinio va a sus actividades.",
         "bodyDirect": "Tus {amount} pasan al Fondo de actividades de {organization}: es tu patrocinio del colegio, que la entidad usará para sus actividades del curso, con las firmas que exige la entidad.",
-        "body": "{organization} no ha tenido ninguna campaña a la que llevar tus {amount} antes de que venciera su plazo. Por eso pasan a su Fondo de actividades: la entidad los usará para sus actividades del curso, con las firmas que exige la entidad.",
+        "body": "{organization} no ha tenido ninguna iniciativa a la que llevar tus {amount} antes de que venciera su plazo. Por eso pasan a su Fondo de actividades: la entidad los usará para sus actividades del curso, con las firmas que exige la entidad.",
         "why": "Así lo prevén las condiciones del patrocinio: tu aportación es para la entidad y no se devuelve una vez admitido el comercio. Tu publicidad sigue igual.",
         "whyDonation": "Así lo prevén las condiciones para comercios: tu donación es para la entidad y no se devuelve."
       },
@@ -641,25 +643,25 @@
         "bodyLate": "Un comercio ha pagado un patrocinio de {amount}, pero su pago llegó con la campaña ya cerrada: su dinero espera retenido en PAYCOMET. Tenéis hasta el {deadline} para admitirlo o no. Si no decidís, quedará admitido y su dinero irá a vuestras campañas según vuestra regla o a vuestro Fondo de actividades."
       },
       "lateReceived": {
-        "subject": "Tu pago a {organization} llegó con la campaña ya cerrada",
+        "subject": "Tu pago a {organization} llegó con la iniciativa ya cerrada",
         "preheader": "La entidad decidirá; tu dinero sigue retenido en PAYCOMET.",
         "title": "Tu pago llegó un poco tarde",
-        "body": "Hemos recibido tu patrocinio de {amount}, pero cuando llegó la campaña de {organization} ya no recaudaba. Tu dinero sigue retenido en PAYCOMET mientras la entidad decide si te admite como comercio amigo.",
-        "next": "Si {organization} te admite, tu aportación irá a otra de sus campañas o, si no hay ninguna a tiempo, a su Fondo de actividades. Si no te admite, te devolveremos el 100 % de lo que pagaste, también la gestión y su IVA.",
-        "nextDeadline": "{organization} tiene hasta el {deadline} para decidir. Si te admite, o si no responde en ese plazo, tu aportación irá a otra de sus campañas o, si no hay ninguna a tiempo, a su Fondo de actividades. Si no te admite, te devolveremos el 100 % de lo que pagaste, también la gestión y su IVA."
+        "body": "Hemos recibido tu patrocinio de {amount}, pero cuando llegó la iniciativa de {organization} ya no recaudaba. Tu dinero sigue retenido en PAYCOMET mientras la entidad decide si te admite como comercio amigo.",
+        "next": "Si {organization} te admite, tu aportación irá a otra de sus iniciativas o, si no hay ninguna a tiempo, a su Fondo de actividades. Si no te admite, te devolveremos el 100 % de lo que pagaste, también la gestión y su IVA.",
+        "nextDeadline": "{organization} tiene hasta el {deadline} para decidir. Si te admite, o si no responde en ese plazo, tu aportación irá a otra de sus iniciativas o, si no hay ninguna a tiempo, a su Fondo de actividades. Si no te admite, te devolveremos el 100 % de lo que pagaste, también la gestión y su IVA."
       },
       "donationThanks": {
         "subject": "Gracias por tu donación a {organization}",
         "preheader": "Gracias: tu donación ya está con {organization}.",
         "title": "¡Gracias por apoyar a {organization}!",
-        "body": "Tu donación de {amount} ya suma, íntegra, a la campaña de {organization}.",
-        "bodyLate": "Tu donación de {amount} llegó con la campaña ya cerrada. No se pierde: va a otra campaña de {organization} y, si no hay ninguna a tiempo, a sus actividades.",
+        "body": "Tu donación de {amount} ya suma, íntegra, a la iniciativa de {organization}.",
+        "bodyLate": "Tu donación de {amount} llegó con la iniciativa ya cerrada. No se pierde: va a otra iniciativa de {organization} y, si no hay ninguna a tiempo, a sus actividades.",
         "matching": "Además, tu donación duplica las de las familias hasta agotarse: cada una suma el doble gracias a ti.",
         "documents": "Desde el botón tienes tu certificado o justificante de donación y la factura de la gestión de KORUM. Guarda este email: el enlace es personal.",
         "amount": "Importe donado",
         "cta": "Ver mis documentos",
-        "summary": "Tu donación no se devuelve. Si su campaña no sale adelante, va a otro proyecto de {organization} o, si no puede ir a ninguno, a su Fondo de actividades: solo espera a una campaña nueva hasta 70 días desde tu pago.",
-        "bodyPool": "Tu donación de {amount} va, íntegra, a la bolsa Matching 2x de la campaña de {organization}: suma a medida que duplica las donaciones de las familias."
+        "summary": "Tu donación no se devuelve. Si su iniciativa no sale adelante, va a otro proyecto de {organization} o, si no puede ir a ninguno, a su Fondo de actividades: solo espera a una iniciativa nueva hasta 70 días desde tu pago.",
+        "bodyPool": "Tu donación de {amount} va, íntegra, a la bolsa Matching 2x de la iniciativa de {organization}: suma a medida que duplica las donaciones de las familias."
       },
       "amplified": {
         "subject": "Has ampliado tu apoyo a {organization}",
@@ -817,15 +819,15 @@
         "preheader": "Este mes ha ido a «{initiative}».",
         "title": "¡Este mes también sumas!",
         "body": "Hemos cobrado tu aportación mensual de {amount} y ha ido íntegra a «{initiative}», de {organization}.",
-        "fiscalCertificate": "Si indicaste tu NIF al programarla, cada mes donado se incluirá en tu certificado fiscal de donación (Ley 49/2002) cuando su campaña se consiga, y contará en el año en que se consiga. Te avisaremos en enero para descargarlo. La gestión de Mi Hucha no cuenta para el certificado.",
+        "fiscalCertificate": "Si indicaste tu NIF al programarla, cada mes donado se incluirá en tu certificado fiscal de donación (Ley 49/2002) cuando su iniciativa se consiga, y contará en el año en que se consiga. Te avisaremos en enero para descargarlo. La gestión de Mi Hucha no cuenta para el certificado.",
         "welcome": "Puedes pausar o cancelar tu aportación cuando quieras. Si la cancelas antes del {date}, te devolvemos la gestión cobrada; tu donación sigue en su campaña y la recuperas si esa campaña no se consigue."
       },
       "skipped": {
         "subject": "Este mes no te hemos cobrado tu aportación a {organization}",
-        "preheader": "No había ninguna campaña recaudando.",
+        "preheader": "No había ninguna iniciativa recaudando.",
         "title": "Este mes no hay cobro",
-        "body": "{organization} no tiene ahora mismo ninguna campaña recaudando, así que este mes no te hemos cobrado los {amount} de tu aportación mensual.",
-        "next": "No tienes que hacer nada: el mes que viene lo intentaremos de nuevo con la campaña que esté abierta.",
+        "body": "{organization} no tiene ahora mismo ninguna iniciativa recaudando, así que este mes no te hemos cobrado los {amount} de tu aportación mensual.",
+        "next": "No tienes que hacer nada: el mes que viene lo intentaremos de nuevo con la iniciativa que esté abierta.",
         "last": "Era el último mes de tu aportación, así que ya ha terminado. Si quieres seguir, puedes programar una nueva en Mi Hucha."
       },
       "failed": {
@@ -844,12 +846,12 @@
         "bodyWithdrawal": "Como nos pediste, hemos cancelado tu aportación mensual a {organization}. No se te volverá a cobrar nada y hemos pedido a PAYCOMET que borre tu tarjeta guardada.",
         "bodyDisabled": "Mi Hucha ha dejado de estar disponible, así que hemos cancelado tu aportación mensual a {organization}. No se te volverá a cobrar nada y hemos pedido a PAYCOMET que borre tu tarjeta guardada.",
         "feeRefund": "Como estabas en los primeros 14 días, te devolvemos {amount} de gestión al mismo medio de pago. Te avisaremos cuando salga.",
-        "donations": "Lo que ya aportaste sigue en su campaña y, si esa campaña no se consigue, te lo devolvemos entero.",
+        "donations": "Lo que ya aportaste sigue en su iniciativa y, si esa iniciativa no se consigue, te lo devolvemos entero.",
         "cta": "Ver {organization}",
         "outside": "La gestión de los meses ya cobrados no se devuelve: han pasado más de 14 días desde el alta.",
         "nothing": "No había ninguna gestión cobrada que devolver.",
         "bodyNotStarted": "Mi Hucha ha dejado de estar disponible, así que hemos cancelado el alta de tu aportación mensual a {organization}, que aún no habías pagado.",
-        "notStarted": "No se te cobrará ningún mes. Si el pago del primer mes que estabas haciendo llega a completarse, irá a la campaña como una donación y te devolveremos la gestión."
+        "notStarted": "No se te cobrará ningún mes. Si el pago del primer mes que estabas haciendo llega a completarse, irá a la iniciativa como una donación y te devolveremos la gestión."
       },
       "termsChange": {
         "subject": "Cambian las condiciones de tu aportación mensual",
@@ -996,8 +998,9 @@
         "preheader": "Una idea del buzón ya tiene las firmas necesarias.",
         "title": "¡Una idea ha logrado el quórum!",
         "body": "La propuesta «{title}» ({alias}) ya tiene las firmas verificadas que pide vuestra entidad.",
-        "next": "Para convertirla en iniciativa hace falta la firma de la dirección y, si la entidad firma con dos personas, también la de la cofirma. Entrad en Aprobaciones y pedid vuestro enlace de firma.",
-        "cta": "Ir a Aprobaciones"
+        "next": "Para convertirla en iniciativa hace falta la firma de la dirección y, si la entidad firma con dos personas, también la segunda firma. Entrad en Aprobaciones y pedid vuestro enlace de firma.",
+        "cta": "Ir a Aprobaciones",
+        "subjectSignatures": "«{title}» logra el quórum: {count, plural, one {falta una firma (1 minuto)} other {faltan dos firmas (1 minuto cada una)}}"
       },
       "centerReplied": {
         "reply": {
@@ -1026,10 +1029,10 @@
     "signer": {
       "handover": {
         "requested": {
-          "subject": "{organization}: han propuesto sustituirte en tu puesto de firma",
+          "subject": "{organization}: se prepara un relevo en tu puesto de firma",
           "preheader": "El cambio se hará cuando la persona nueva acepte su invitación.",
-          "title": "Proponen quién te sustituye",
-          "body": "La otra persona que firma por {organization} ha invitado a otra persona a ocupar tu puesto ({role}). No necesita tu visto bueno: cuando la persona nueva acepte, el cambio será inmediato y dejarás de firmar por la entidad. Si no estás de acuerdo, habla con la otra persona que firma. El cambio queda registrado."
+          "title": "Se prepara un relevo en tu puesto",
+          "body": "La otra persona que firma por {organization} ha invitado a alguien a ocupar tu puesto ({role}). El relevo no necesita tu visto bueno: cuando la persona nueva acepte, el cambio será inmediato y dejarás de firmar por la entidad. Si no estás de acuerdo, habla con la otra persona que firma. El cambio queda registrado. Gracias por el tiempo que has dedicado a {organization}."
         },
         "completedLeaving": {
           "subject": "{organization}: ya no firmas por la entidad",
@@ -1047,25 +1050,25 @@
         "cta": "Ver el equipo que firma",
         "modeSingle": {
           "subject": "{organization}: la entidad pasa a firma única",
-          "preheader": "Tu puesto de cofirma ya no existe.",
+          "preheader": "Tu puesto de segunda firma ya no existe.",
           "title": "La entidad pasa a firma única",
           "body": "La dirección de {organization} ha decidido que la entidad firme con una sola persona. Tu puesto ({role}) ya no existe: no puedes firmar ni entrar al panel de la entidad, y los códigos de portería que tuvieras han dejado de valer. Tu cuenta sigue existiendo. El cambio queda registrado."
         },
         "seat": {
           "DIRECTOR": "Dirección",
-          "COSIGNER": "Cofirma"
+          "COSIGNER": "Segunda firma"
         },
         "modeChangedSingle": {
           "subject": "{organization}: la entidad firma ahora con una sola firma",
           "preheader": "Aprobar y liberar dinero exige solo la firma de Dirección.",
           "title": "Cambio en la forma de firmar",
-          "body": "Se ha cambiado la forma de firmar de {organization}: ahora basta la firma de Dirección para aprobar ideas y liberar dinero, y el puesto de Cofirma ha desaparecido. Si este cambio no lo has hecho tú, escribe a soporte cuanto antes."
+          "body": "Se ha cambiado la forma de firmar de {organization}: ahora basta la firma de Dirección para aprobar ideas y liberar dinero, y el puesto de Segunda firma ha desaparecido. Si este cambio no lo has hecho tú, escribe a soporte cuanto antes."
         },
         "modeChangedDouble": {
           "subject": "{organization}: la entidad vuelve a doble firma",
-          "preheader": "Hay que invitar a la cofirma para poder aprobar.",
+          "preheader": "Hay que invitar a la segunda firma para poder aprobar.",
           "title": "Cambio en la forma de firmar",
-          "body": "{organization} vuelve a firmar con dos personas (Dirección y Cofirma). Hasta que la cofirma acepte su invitación no se podrá aprobar nada. Si este cambio no lo has hecho tú, escribe a soporte cuanto antes."
+          "body": "{organization} vuelve a firmar con dos personas (Dirección y Segunda firma). Hasta que la segunda firma acepte su invitación no se podrá aprobar nada. Si este cambio no lo has hecho tú, escribe a soporte cuanto antes."
         },
         "expired": {
           "subject": "{organization}: la invitación para el relevo ha caducado",
@@ -1173,7 +1176,7 @@
         "next": "El dinero sigue en la hucha de la iniciativa en PAYCOMET hasta que {organization} firme su liquidación. Cuando esté hecho, te enseñaremos el Antes y el Después.",
         "cta": "Compartir el logro",
         "nextSettled": "{organization} ya ha firmado la liquidación y el dinero ha salido de la hucha de la iniciativa hacia el proyecto. Muy pronto te enseñaremos el Antes y el Después.",
-        "stillOpen": "La campaña sigue abierta hasta el {date} (hora de España): si alguien más quiere sumarse, lo que aporte irá a la reserva adicional del proyecto.",
+        "stillOpen": "La iniciativa sigue abierta hasta el {date} (hora de España): si alguien más quiere sumarse, lo que aporte irá a la reserva adicional del proyecto.",
         "selfBoost": "La plataforma KORUM también ayudó a conseguir el reto. ¡Gracias a ti y a toda la comunidad!",
         "preheaderBoosted": "{organization} ha conseguido su meta con tu ayuda y la de toda la comunidad.",
         "bodyBoosted": "«{initiative}» de {organization} ha conseguido su meta. Se {count, plural, one {ha sumado una aportación: la tuya} other {han sumado # aportaciones, y una de ellas es la tuya}}. ¡Gracias!"
@@ -1192,7 +1195,7 @@
         "preheader": "Faltan {missing} para la meta.",
         "title": "Ya queda poco",
         "body": "«{initiative}», de {organization}, va por el {pct} %: faltan {missing} para la meta. Se puede aportar hasta el {date}.",
-        "guarantee": "Si no se llega a la meta, te devolvemos el 100 % de lo que pagaste, sin que tengas que pedirlo. Solo se queda en la campaña si {organization} propone un proyecto más pequeño y tú votas por mantenerla.",
+        "guarantee": "Si no se llega a la meta, te devolvemos el 100 % de lo que pagaste, sin que tengas que pedirlo. Solo se queda en la iniciativa si {organization} propone un proyecto más pequeño y tú votas por mantenerla.",
         "share": "Tú ya has hecho tu parte. Si te apetece, compártelo con quien pueda sumarse.",
         "footnote": "Te escribimos solo esta vez porque aportaste a esta iniciativa."
       }
@@ -1276,7 +1279,7 @@
           "subject": "{organization}: vuestros documentos están verificados",
           "preheader": "Ya puedes publicar campañas.",
           "title": "Documentos verificados",
-          "body": "KORUM ha revisado los documentos del titular de {organization} y están verificados. Ya podéis publicar campañas.",
+          "body": "KORUM ha revisado los documentos de {organization} y están verificados. Ya podéis publicar campañas.",
           "ley49": {
             "VERIFIED": "También hemos verificado vuestro régimen de la Ley 49/2002: vuestras familias recibirán certificado fiscal de donación.",
             "NOT_ACCREDITED": "El documento de la Ley 49/2002 no acredita el régimen: de momento las donaciones emiten justificante nominativo de aportación, no certificado fiscal. Podéis volver a enviarlo desde vuestros ajustes."
@@ -1287,7 +1290,7 @@
           "subject": "{organization}: faltan o hay que corregir documentos",
           "preheader": "Te contamos qué hay que cambiar.",
           "title": "Hay que corregir unos documentos",
-          "body": "KORUM ha revisado los documentos del titular de {organization} y no puede verificarlos todavía.",
+          "body": "KORUM ha revisado los documentos de {organization} y no puede verificarlos todavía.",
           "note": "Qué hay que corregir: {note}",
           "next": "Corregidlos en vuestros ajustes y volved a enviarlos a revisión. Si tenéis dudas, escribid a soporte desde el panel.",
           "cta": "Corregir los documentos"
@@ -1320,7 +1323,7 @@
           "ETHICS_HARMFUL_CONTENT": "Contenidos ofensivos, discriminatorios, violentos o que incitan al odio",
           "ETHICS_FOREIGN_PURPOSE": "Uso para fines ajenos a los de la entidad",
           "ETHICS_MISLEADING_MONEY": "Engaño a las familias sobre el destino del dinero",
-          "KYB_DOCUMENTS": "Los documentos del titular no son correctos",
+          "KYB_DOCUMENTS": "Los documentos de la entidad no son correctos",
           "SERIOUS_BREACH": "Incumplimiento grave de las condiciones",
           "OVERDUE_DEBT": "Deuda vencida con KORUM sin pagar",
           "PSP_OR_AUTHORITY": "Lo exige PAYCOMET o una autoridad"
@@ -1717,7 +1720,7 @@
         "CLOSING_PAST": "su fecha de cierre ya ha pasado.",
         "CLOSING_TOO_LATE": "su fecha de cierre pasa del plazo máximo de una campaña.",
         "QUOTA": "el mantenimiento superaría el tope anual de la entidad.",
-        "KYB": "los documentos del titular no están verificados.",
+        "KYB": "los documentos de la entidad no están verificados.",
         "ENTITY_LEAVING": "la entidad ha pedido la baja en KORUM.",
         "ENTITY_DEBT_OVERDUE": "la entidad tiene una deuda vencida con KORUM.",
         "NOT_PUBLISHABLE": "la entidad o la campaña están suspendidas, o falta algo para publicarla.",
@@ -2814,7 +2817,7 @@
               },
               {
                 "q": "¿Quién firma las decisiones de la entidad?",
-                "a": "Por defecto, dos personas distintas: la gestión principal (dirección, presidencia del club…) y un cofirmante (presidencia del AMPA/AFA, tesorería del club…). Hacen falta las dos para aprobar una idea y para liberar fondos. La entidad puede decidir, bajo su responsabilidad, que firme solo la gestión principal."
+                "a": "Por defecto, dos personas distintas: la gestión principal (dirección, presidencia del club…) y una segunda firma (presidencia del AMPA/AFA, tesorería del club…). Hacen falta las dos para aprobar una idea y para liberar fondos. La entidad puede decidir, bajo su responsabilidad, que firme solo la gestión principal."
               },
               {
                 "q": "¿Podemos vender entradas para una fiesta o un torneo?",
@@ -3074,11 +3077,9 @@
     },
     "legalTitle": "Titular de los fondos",
     "legalIntro": "Es la entidad con CIF que recibe el dinero y firma. Antes de vuestra primera campaña con cobro subiréis sus documentos.",
-    "publicTitle": "Vuestra página en KORUM",
     "fields": {
       "name": "Nombre público",
       "slug": "Dirección de vuestra página",
-      "province": "Provincia",
       "city": "Municipio",
       "postalCode": "Código postal",
       "fiscalAddress": "Domicilio fiscal (calle y número, opcional)",
@@ -3086,8 +3087,6 @@
       "legalForm": "Forma jurídica",
       "centerOwnership": "Titularidad del colegio",
       "ley49": "Estamos acogidos a la Ley 49/2002 (certificados fiscales de donación)",
-      "contentLocale": "Idioma en el que escribiréis vuestras campañas",
-      "publicIndexing": "Que nuestra página aparezca en buscadores",
       "roleLabel": "Cargo",
       "personName": "Nombre y apellidos",
       "email": "Email",
@@ -3105,11 +3104,11 @@
       "publicSchool": "Un colegio público se da de alta a través de su AMPA/AFA.",
       "ley49": "Solo si la entidad lo puede acreditar. Si no, las familias recibirán un justificante nominativo.",
       "ley49Owner": "Un colegio con ánimo de lucro no puede emitir certificados de donación.",
-      "contentLocale": "La web de KORUM se ve en castellano, catalán e inglés; vuestros textos, en este idioma.",
-      "publicIndexing": "Podéis cambiarlo cuando queráis desde el panel.",
       "roleLabel": "Como aparecerá junto a su firma.",
       "password": "Al menos 12 caracteres. Después activarás la verificación en dos pasos.",
-      "legalFormOwner": "Un colegio con ánimo de lucro vende entradas y vales y recibe patrocinios con publicidad, pero no publica campañas de donación. Si el titular es una fundación, una congregación o una cooperativa sin ánimo de lucro, elegid «Fundación» u «Otra entidad sin ánimo de lucro»."
+      "legalFormOwner": "Un colegio con ánimo de lucro vende entradas y vales y recibe patrocinios con publicidad, pero no publica campañas de donación. Si el titular es una fundación, una congregación o una cooperativa sin ánimo de lucro, elegid «Fundación» u «Otra entidad sin ánimo de lucro».",
+      "postalCode": "La provincia se saca del código postal.",
+      "province": "Provincia: {province}"
     },
     "legalForm": {
       "PARENTS_ASSOCIATION": "AMPA / AFA",
@@ -3167,10 +3166,10 @@
       "exempt": "<strong>{amount}</strong> sin comisión de plataforma durante {months} meses desde el 1 de septiembre (o desde el alta). Cada campaña usa como mucho el {capPct}, hasta {cap}.",
       "groups": "{count} grupos para los retos ({vertical}), que podréis ajustar.",
       "signers": "Doble firma: {director} y {cosigner}.",
-      "kyb": "Antes de la primera campaña con cobro subiréis los documentos del titular (CIF, estatutos o acta, DNI de quien representa y titularidad de la cuenta).",
+      "kyb": "Antes de la primera campaña con cobro subiréis los documentos de la entidad (CIF, estatutos o acta, DNI de quien representa y titularidad de la cuenta).",
       "money": "El dinero de las familias queda retenido en PAYCOMET hasta lograr cada meta. KORUM es la tecnología: no guarda vuestro dinero.",
       "signersSingle": "Firma única: {director}, bajo la responsabilidad de la entidad.",
-      "kybSchoolOwner": "Antes de la primera venta o patrocinio con cobro subiréis los documentos del titular (CIF, estatutos o escrituras, DNI de quien representa y titularidad de la cuenta).",
+      "kybSchoolOwner": "Antes de la primera venta o patrocinio con cobro subiréis los documentos de la entidad (CIF, estatutos o escrituras, DNI de quien representa y titularidad de la cuenta).",
       "moneySchoolOwner": "El dinero que paguen las familias y los comercios queda retenido en PAYCOMET hasta que se os liquida. KORUM es la tecnología: no guarda vuestro dinero."
     },
     "fieldErrors": {
@@ -3202,8 +3201,7 @@
       "SCHOOL_OWNER_NO_LEY49": "Un colegio con ánimo de lucro no puede marcar la Ley 49/2002.",
       "LEGAL_FORM_NOT_FOR_VERTICAL": "Esa forma jurídica no corresponde a este tipo de entidad.",
       "OWNERSHIP_REQUIRED": "Elige si el colegio es público, concertado o privado.",
-      "UNKNOWN_PROVINCE": "Elige la provincia de la lista.",
-      "POSTAL_CODE_PROVINCE_MISMATCH": "Ese código postal no es de la provincia elegida.",
+      "UNKNOWN_PROVINCE": "Ese código postal no es de España: los de España empiezan por un número del 01 al 52.",
       "SLUG_INVALID": "Usa entre 3 y 40 minúsculas, números o guiones (sin empezar ni acabar en guion).",
       "SLUG_RESERVED": "Esa dirección la usa KORUM. Prueba con otra."
     },
@@ -3252,7 +3250,8 @@
       "privacy": "Política de privacidad",
       "newTab": "se abre en otra pestaña"
     },
-    "legalIntroSchoolOwner": "Es la entidad con CIF que recibe el dinero y firma. Antes de vuestra primera venta o patrocinio con cobro subiréis sus documentos."
+    "legalIntroSchoolOwner": "Es la entidad con CIF que recibe el dinero y firma. Antes de vuestra primera venta o patrocinio con cobro subiréis sus documentos.",
+    "publicDefaults": "Escribiréis vuestros textos en este idioma: {language}. Vuestra página aparecerá en buscadores cuando KORUM verifique los documentos de la entidad. Las dos cosas se cambian en Ajustes."
   },
   "panel": {
     "headerSubtitle": "Panel de la entidad",
@@ -3269,7 +3268,7 @@
       "title": "Doble firma ({ready} de {total} listas)",
       "role": {
         "DIRECTOR": "Dirección",
-        "COSIGNER": "Cofirma"
+        "COSIGNER": "Segunda firma"
       },
       "status": {
         "ACTIVE": "Lista para firmar (verificación en dos pasos activa)",
@@ -3286,7 +3285,7 @@
       "titleSingle": "Firma única ({ready} de 1 lista)"
     },
     "kyb": {
-      "title": "Documentos del titular",
+      "title": "Documentos de la entidad",
       "status": {
         "PENDING": "Pendientes. Podéis preparar ideas y campañas; para publicar la primera con cobro hacen falta los documentos.",
         "SUBMITTED": "Enviados. Los estamos revisando.",
@@ -3385,7 +3384,7 @@
       "kyb": {
         "PENDING": "Documentos pendientes",
         "SUBMITTED": "Documentos en revisión",
-        "VERIFIED": "Titular verificado",
+        "VERIFIED": "Documentos verificados",
         "REJECTED": "Hay que corregir documentos"
       },
       "quotas": {
@@ -3497,7 +3496,7 @@
       },
       "empty": {
         "title": "Vuestra primera campaña empieza aquí",
-        "description": "Cuando las firmas y los documentos del titular estén listos, crearéis la primera campaña en el Estudio. Mientras tanto, esto es lo que falta.",
+        "description": "Cuando las firmas y los documentos de la entidad estén listos, crearéis la primera campaña en el Estudio. Mientras tanto, esto es lo que falta.",
         "stepsLabel": "Pasos hasta la primera campaña",
         "steps": {
           "signers": {
@@ -3507,13 +3506,13 @@
             "todoSingle": "Falta activar tu verificación en dos pasos para poder firmar."
           },
           "documents": {
-            "title": "Documentos del titular",
+            "title": "Documentos de la entidad",
             "done": "Verificados: podéis publicar campañas con cobro.",
-            "todo": "Faltan los documentos del titular (CIF, estatutos o acta, DNI de quien representa a la entidad y certificado de titularidad de la cuenta) para publicar la primera campaña con cobro.",
+            "todo": "Faltan los documentos de la entidad (CIF, estatutos o acta, DNI de quien representa a la entidad y certificado de titularidad de la cuenta) para publicar la primera campaña con cobro.",
             "cta": "Ir a los documentos",
             "review": "Enviados: están en revisión y os avisaremos por email.",
             "doneSchool": "Verificados: podéis publicar ventas con cobro.",
-            "todoSchool": "Faltan los documentos del titular (CIF, estatutos o escrituras, DNI de quien representa a la entidad y certificado de titularidad de la cuenta) para publicar la primera venta con cobro."
+            "todoSchool": "Faltan los documentos de la entidad (CIF, estatutos o escrituras, DNI de quien representa a la entidad y certificado de titularidad de la cuenta) para publicar la primera venta con cobro."
           },
           "studio": {
             "title": "Crear la campaña",
@@ -3526,11 +3525,11 @@
           }
         },
         "titleSchool": "Vuestra primera iniciativa empieza aquí",
-        "descriptionSchool": "Cuando las firmas y los documentos del titular estén listos, prepararéis la primera iniciativa en el Estudio. Mientras tanto, esto es lo que falta.",
+        "descriptionSchool": "Cuando las firmas y los documentos de la entidad estén listos, prepararéis la primera iniciativa en el Estudio. Mientras tanto, esto es lo que falta.",
         "stepsLabelSchool": "Pasos hasta la primera iniciativa"
       },
-      "newInitiative": "+ Nueva iniciativa",
-      "newTicketing": "+ Nueva taquilla",
+      "newInitiative": "+ Nueva campaña",
+      "newTicketing": "+ Nuevo evento",
       "metaTitle": "Cuadro de mandos",
       "earlyClose": {
         "open": "Cerrar «{title}» ya para liquidarla",
@@ -3757,7 +3756,7 @@
         "progress": "{total, plural, =1 {Firma única: {signed} de 1} other {Doble firma: {signed} de {total}}}",
         "roles": {
           "DIRECTOR": "Dirección",
-          "COSIGNER": "Cofirma"
+          "COSIGNER": "Segunda firma"
         },
         "signedBy": "Firmado por {name} el {date}",
         "pending": "Pendiente de firma",
@@ -3803,9 +3802,12 @@
         "sending": "Enviando…",
         "sent": "Mensaje enviado.",
         "closed": "La conversación está cerrada.",
-        "readOnly": "Solo las personas firmantes de la entidad pueden escribir en esta conversación."
+        "readOnly": "Solo las personas firmantes de la entidad pueden escribir en esta conversación.",
+        "sentMoved": "Mensaje enviado. La propuesta pasa a «En marcha»."
       },
-      "metaShort": "{category} · propuesta el {date}."
+      "metaShort": "{category} · propuesta el {date}.",
+      "turnTitle": "{count, plural, =0 {Ideas: no os toca nada ahora} one {Ideas: te toca a ti (#)} other {Ideas: te toca a ti (#)}}",
+      "runningTitle": "{count, plural, one {En marcha: # idea} other {En marcha: # ideas}}"
     },
     "sign": {
       "title": "Firma",
@@ -3833,7 +3835,7 @@
           "executed": "Las firmas necesarias están registradas y el dinero ya va de camino a la cuenta de la entidad. Tenéis el justificante en el Fondo de actividades.",
           "pending": "Las firmas necesarias están registradas. El envío a la cuenta de la entidad aún no ha terminado: lo reintentamos y veréis cómo va en el Fondo de actividades.",
           "changed": "El Fondo ha cambiado desde que se pidió la liquidación (un comercio ha anulado su pago). La hemos anulado: pedidla de nuevo con lo que hay ahora.",
-          "blocked": "Las firmas necesarias están registradas, pero aún no podemos enviar el dinero: faltan los documentos del titular verificados o la cuenta destino. Revisadlo en Ajustes.",
+          "blocked": "Las firmas necesarias están registradas, pero aún no podemos enviar el dinero: faltan los documentos de la entidad verificados o la cuenta destino. Revisadlo en Ajustes.",
           "changedTitle": "La liquidación se ha anulado",
           "blockedTitle": "Firmada, pero aún no se puede enviar",
           "expiredTitle": "La liquidación se ha anulado",
@@ -3841,7 +3843,7 @@
           "debtChangedTitle": "La liquidación se ha anulado",
           "debtChanged": "Desde que se pidió ha cambiado lo que se descuenta de vuestra deuda con KORUM (otra liquidación, un pago, una rebaja o un vencimiento), así que lo firmado ya no vale. La hemos anulado: pedidla de nuevo con las cifras de hoy."
         },
-        "ctaDocuments": "Ir a los documentos del titular",
+        "ctaDocuments": "Ir a los documentos de la entidad",
         "ctaPayouts": "Volver a Liquidaciones",
         "payout": {
           "celebrate": "¡Logro conseguido! El dinero ya va de camino.",
@@ -3851,7 +3853,7 @@
           "changedTitle": "Las cifras han cambiado",
           "changed": "Lo recaudado ha cambiado desde que se pidió la liquidación (un contracargo). Pedidla de nuevo en Liquidaciones: se volverá a firmar.",
           "blockedTitle": "Firmada, pero aún no se puede enviar",
-          "blocked": "Las firmas necesarias están registradas, pero faltan los documentos del titular verificados o la cuenta en PAYCOMET. Se enviará en cuanto estén.",
+          "blocked": "Las firmas necesarias están registradas, pero faltan los documentos de la entidad verificados o la cuenta en PAYCOMET. Se enviará en cuanto estén.",
           "notReadyTitle": "Firmada, pero la campaña aún no se puede liquidar",
           "notReady": "Las firmas necesarias están registradas, pero falta algo antes de liquidar (por ejemplo, decidir sobre un comercio). Lo veréis en Liquidaciones.",
           "invoiceTitle": "El justificante ya no es válido",
@@ -4100,15 +4102,16 @@
           "FILE_TOO_LARGE": "El PDF pasa de {max} MB."
         }
       },
-      "toSchoolFund": "Patrocinio íntegro al Fondo de actividades"
+      "toSchoolFund": "Patrocinio íntegro al Fondo de actividades",
+      "runningTitle": "{count, plural, one {En marcha: # comercio} other {En marcha: # comercios}}"
     },
     "settings": {
       "metaTitle": "Ajustes de la entidad",
       "title": "Ajustes de la entidad",
-      "intro": "Los documentos del titular, los importes que ven las familias y los comercios, el teléfono de la entidad y cómo se muestra vuestro portal.",
+      "intro": "Los documentos de la entidad, los importes que ven las familias y los comercios, el teléfono de la entidad y cómo se muestra vuestro portal.",
       "readOnly": "Solo lectura: estos ajustes los cambian las personas que firman por la entidad.",
       "kyb": {
-        "title": "Documentos del titular",
+        "title": "Documentos de la entidad",
         "intro": "Sirven para comprobar quién recibe el dinero antes de cobrar la primera campaña. Se guardan en privado: solo los veis las personas firmantes y el equipo de verificación.",
         "status": {
           "PENDING": "Aún no los habéis enviado. Podéis preparar campañas mientras tanto, pero no cobrar.",
@@ -4298,7 +4301,7 @@
             "en": "Inglés"
           },
           "publicIndexing": "Mostrar el portal en buscadores (Google, Bing…) y asistentes de IA",
-          "publicIndexingHint": "Solo aparece cuando los documentos del titular estén verificados. Sin marcar, el portal sigue abierto a quien tenga el enlace.",
+          "publicIndexingHint": "Solo aparece cuando los documentos de la entidad estén verificados. Sin marcar, el portal sigue abierto a quien tenga el enlace.",
           "contentLocaleSchool": "Idioma en que escribís vuestros eventos y ventas"
         },
         "save": "Guardar los ajustes",
@@ -4321,11 +4324,11 @@
       },
       "team": {
         "title": "Equipo que firma",
-        "intro": "Las personas que firman para aprobar ideas y liberar dinero. Cada entidad elige si hacen falta dos firmas (Dirección y Cofirma) o una sola (Dirección) y cambia a sus firmantes por sí misma: KORUM no interviene y cada cambio queda registrado.",
+        "intro": "Las personas que firman para aprobar ideas y liberar dinero. Cada entidad elige si hacen falta dos firmas (Dirección y Segunda firma) o una sola (Dirección) y cambia a sus firmantes por sí misma: KORUM no interviene y cada cambio queda registrado.",
         "seatsLabel": "Puestos que firman",
         "seat": {
           "DIRECTOR": "Dirección",
-          "COSIGNER": "Cofirma"
+          "COSIGNER": "Segunda firma"
         },
         "you": "Tú",
         "noRoleLabel": "Sin cargo indicado",
@@ -4333,9 +4336,9 @@
         "needsTwoFactor": "Aún no puede firmar: le falta activar la verificación en dos pasos.",
         "pending": "Invitación enviada a {email}, aún sin aceptar.",
         "pendingExpired": "La invitación a {email} ha caducado sin aceptarse. Reenvíala o corrígela.",
-        "correctTitle": "Corregir la invitación de la cofirma",
+        "correctTitle": "Corregir la invitación de la segunda firma",
         "proposeTitle": "Proponer un relevo",
-        "rule": "Puedes ceder tu puesto o proponer quién sustituye a la otra persona (por ejemplo, si la Dirección ya no está, la Cofirma propone a su sustituto). La invitación sale al momento y la otra persona recibe un aviso: no necesita su visto bueno. El cambio se hace cuando quien entra acepta. Lo confirmas con el código de tu app de verificación.",
+        "rule": "Puedes ceder tu puesto o proponer quién sustituye a la otra persona (por ejemplo, si la Dirección ya no está, la Segunda firma propone a su sustituto). La invitación sale al momento y la otra persona recibe un aviso: no necesita su visto bueno. El cambio se hace cuando quien entra acepta. Lo confirmas con el código de tu app de verificación.",
         "form": {
           "seatLegend": "¿Qué puesto se releva?",
           "seatMine": "Mi puesto ({seat})",
@@ -4361,8 +4364,8 @@
             "roleLabel": "Escribe su cargo (al menos 3 letras, sin enlaces ni direcciones).",
             "REAUTH_REQUIRED": "Para hacer este cambio, confirma el código de tu app de verificación.",
             "ALREADY_OPEN": "Ya hay un relevo en curso. Termínalo o retíralo antes de proponer otro.",
-            "SEAT_EMPTY": "Ese puesto está vacío: invita a la cofirma desde «Invitar a la cofirma».",
-            "SEAT_TAKEN": "La cofirma ya ha aceptado: para cambiarla propón un relevo de su puesto.",
+            "SEAT_EMPTY": "Ese puesto está vacío: invita a la segunda firma desde «Invitar a la segunda firma».",
+            "SEAT_TAKEN": "La segunda firma ya ha aceptado: para cambiarla propón un relevo de su puesto.",
             "SAME_INBOX": "Ese email es de una persona que ya firma por la entidad. Las dos firmas deben ser personas distintas.",
             "DISPOSABLE_EMAIL": "Ese email es temporal. Usa una dirección permanente.",
             "UNAVAILABLE": "Ese email no puede recibir un cargo en una entidad. Usa otro.",
@@ -4370,7 +4373,7 @@
             "FORBIDDEN": "Para hacer este cambio tienes que haber entrado con tu código de verificación. Cierra la sesión, vuelve a entrar con él y prueba de nuevo.",
             "generic": "No hemos podido guardarlo. Prueba de nuevo en unos segundos.",
             "INVITEE_BUSY": "Esa persona ya tiene otra invitación pendiente en la entidad. Espera a que la acepte o retírala antes.",
-            "SINGLE_MODE": "La entidad firma con una sola firma. Para invitar a una cofirma, vuelve antes a doble firma."
+            "SINGLE_MODE": "La entidad firma con una sola firma. Para invitar a una segunda firma, vuelve antes a doble firma."
           }
         },
         "handover": {
@@ -4416,12 +4419,12 @@
           }
         },
         "needsTwoFactorMine": "Aún no puedes firmar: activa la verificación en dos pasos.",
-        "inviteTitle": "Invitar a la cofirma",
-        "cosignerEmpty": "Sin cofirma: hasta que alguien acepte este puesto no se pueden aprobar ideas ni liberar fondos.",
+        "inviteTitle": "Invitar a la segunda firma",
+        "cosignerEmpty": "Sin segunda firma: hasta que alguien acepte este puesto no se pueden aprobar ideas ni liberar fondos.",
         "mode": {
           "title": "Cuántas firmas exige la entidad",
           "current": {
-            "DOUBLE": "Doble firma: aprobar ideas y liberar dinero exige a Dirección y a Cofirma, dos personas distintas.",
+            "DOUBLE": "Doble firma: aprobar ideas y liberar dinero exige a Dirección y a Segunda firma, dos personas distintas.",
             "SINGLE": "Firma única: aprobar ideas y liberar dinero exige solo la firma de Dirección."
           },
           "help": {
@@ -4435,7 +4438,7 @@
           "change": {
             "SINGLE": {
               "open": "Pasar a firma única",
-              "intro": "Al pasar a firma única, el puesto de Cofirma desaparece al momento: esa persona deja de firmar y de entrar al panel (su cuenta no se borra) y recibe un aviso. A partir de ahora aprobar ideas y liberar dinero lo hace solo Dirección.",
+              "intro": "Al pasar a firma única, el puesto de Segunda firma desaparece al momento: esa persona deja de firmar y de entrar al panel (su cuenta no se borra) y recibe un aviso. A partir de ahora aprobar ideas y liberar dinero lo hace solo Dirección.",
               "above": "Con la firma única, una sola persona aprueba y libera el dinero, sin que nadie más lo revise, y el cambio es inmediato.",
               "confirm": "Confirmo que la entidad asume esa responsabilidad y que este modo es conforme con los estatutos de la entidad y con lo que haya acordado su órgano de gobierno.",
               "emailNotice": "Con la firma única, cada liberación de dinero se avisará al email general de la entidad.",
@@ -4443,20 +4446,20 @@
               "submit": "Pasar a firma única",
               "effects": {
                 "noReview": "Nadie más comprobará lo que firmes: KORUM no revisa los cambios y cualquier aprobación o pago dependerá solo de Dirección.",
-                "gate": "Se anulan los PIN y las sesiones de portería de todos los eventos, no solo los de la Cofirma: crea PIN nuevos si hay alguna puerta en marcha.",
-                "pending": "Lo que ya lleve tu firma y esté esperando a la Cofirma (ideas y liquidaciones) quedará aprobado sin otra firma: las ideas, al momento; las liquidaciones, al reintentarlas o con la revisión automática de mañana a primera hora."
+                "gate": "Se anulan los PIN y las sesiones de portería de todos los eventos, no solo los de la Segunda firma: crea PIN nuevos si hay alguna puerta en marcha.",
+                "pending": "Lo que ya lleve tu firma y esté esperando a la Segunda firma (ideas y liquidaciones) quedará aprobado sin otra firma: las ideas, al momento; las liquidaciones, al reintentarlas o con la revisión automática de mañana a primera hora."
               }
             },
             "DOUBLE": {
               "open": "Volver a doble firma",
-              "intro": "Al volver a doble firma, el puesto de Cofirma queda vacío hasta que invites a la persona. Mientras tanto no se podrá aprobar nada: faltará su firma.",
-              "confirm": "Entiendo que, hasta que la cofirma acepte, no se aprobarán ideas ni se liberará dinero.",
+              "intro": "Al volver a doble firma, el puesto de Segunda firma queda vacío hasta que invites a la persona. Mientras tanto no se podrá aprobar nada: faltará su firma.",
+              "confirm": "Entiendo que, hasta que la segunda firma acepte, no se aprobarán ideas ni se liberará dinero.",
               "submit": "Volver a doble firma"
             }
           },
           "done": {
             "SINGLE": "La entidad firma ahora con una sola firma (Dirección).",
-            "DOUBLE": "La entidad vuelve a doble firma. Invita a la cofirma para poder aprobar."
+            "DOUBLE": "La entidad vuelve a doble firma. Invita a la segunda firma para poder aprobar."
           },
           "saving": "Guardando…",
           "cancel": "Cancelar",
@@ -4663,7 +4666,7 @@
           "generated": "Generado el {date}."
         }
       },
-      "suspendedReadOnly": "La entidad está suspendida: mientras dure, estos ajustes no se pueden cambiar. Los documentos del titular, el equipo que firma y la baja siguen abiertos. Mirad el aviso de arriba.",
+      "suspendedReadOnly": "La entidad está suspendida: mientras dure, estos ajustes no se pueden cambiar. Los documentos de la entidad, el equipo que firma y la baja siguen abiertos. Mirad el aviso de arriba.",
       "sponsors": {
         "title": "Comercios",
         "intro": "Cómo apoyan los comercios del barrio vuestras campañas y cómo se lo agradecéis. Cada cambio lo hace una persona firmante y queda en el registro de actividad.",
@@ -4728,7 +4731,7 @@
         "deadline": "Liquidadlo antes del {date}: después PAYCOMET ya no podría enviarlo.",
         "where": "Mientras tanto, el dinero sigue retenido en PAYCOMET, la entidad de pago autorizada que hace los cobros y los envíos.",
         "stuck": "{amount} ya no se pueden enviar porque ha pasado el plazo de PAYCOMET. El equipo de KORUM lo revisa con PAYCOMET y os escribirá.",
-        "notPayable": "Para recibir el Fondo necesitáis los documentos del titular verificados y la cuenta destino.",
+        "notPayable": "Para recibir el Fondo necesitáis los documentos de la entidad verificados y la cuenta destino.",
         "notPayableCta": "Ir a los documentos",
         "inPayout": "En liquidación: {amount}",
         "autoDelivery": "Si nadie lo liquida antes, a partir del {date} la plataforma entregará todo lo disponible, de forma automática y sin firmas, a la cuenta verificada de la entidad.",
@@ -4834,7 +4837,7 @@
         "NOT_FOUND": "No encontramos esta liquidación en vuestra entidad. Recargad la página.",
         "NOTHING_TO_PAY": "Ahora no hay nada que se pueda liquidar del Fondo.",
         "PAYOUT_PENDING": "Ya hay una liquidación esperando la firma: firmadla o retiradla antes de pedir otra.",
-        "KYB_NOT_VERIFIED": "Para liquidar el Fondo necesitáis los documentos del titular verificados.",
+        "KYB_NOT_VERIFIED": "Para liquidar el Fondo necesitáis los documentos de la entidad verificados.",
         "DESTINATION_ACCOUNT_MISSING": "La entidad aún no tiene cuenta destino en PAYCOMET.",
         "WRONG_STATUS": "Esta liquidación ya ha cambiado: otra persona la ha firmado o retirado. Recargad la página.",
         "FUND_CHANGED": "El Fondo ha cambiado desde que se pidió (un comercio ha anulado su pago). La liquidación se ha anulado: pedidla de nuevo.",
@@ -4890,10 +4893,10 @@
       "back": "← Volver al Estudio",
       "formLabel": "Datos de la campaña",
       "picker": {
-        "newTitle": "Empezar una campaña",
+        "newTitle": "Empezar algo nuevo",
         "newTitleSchool": "Empezar una taquilla o una venta de vales",
-        "newBudget": "+ Nueva iniciativa",
-        "newTicketing": "+ Nueva taquilla",
+        "newBudget": "Nueva campaña con presupuesto",
+        "newTicketing": "Nuevo evento con entradas",
         "tooManyDrafts": "Ya tenéis {max} borradores abiertos. Publicad o terminad alguno antes de crear otro.",
         "templatesTitle": "Plantillas listas para usar",
         "templatesHint": "Rellenan el título y la descripción. Son textos de ejemplo, orientativos: revisadlos y adaptadlos, porque la entidad responde de lo que publica. El presupuesto lo ponéis vosotros con el presupuesto de vuestro proveedor: KORUM no propone precios.",
@@ -4902,10 +4905,11 @@
         "existingEmpty": "Aún no hay ninguna campaña. Empezad con una plantilla o en blanco.",
         "edit": "Editar en Estudio",
         "open": "Abrir",
-        "newVouchers": "+ Nueva venta de vales",
+        "newVouchers": "Nueva venta de vales",
         "forProfitSchool": "Como colegio con ánimo de lucro, podéis vender entradas y vales y recibir el patrocinio con publicidad de los comercios. Las campañas con presupuesto (donaciones) no están disponibles.",
         "existingTitleSchool": "Vuestras iniciativas",
-        "existingEmptySchool": "Aún no hay ninguna iniciativa. Empezad con una plantilla o en blanco."
+        "existingEmptySchool": "Aún no hay ninguna iniciativa. Empezad con una plantilla o en blanco.",
+        "new": "Nueva…"
       },
       "format": {
         "BUDGET": "Presupuesto / obra",
@@ -5066,7 +5070,8 @@
         "amountNegative": "El importe no puede ser negativo",
         "amountTooBig": "El importe es demasiado grande",
         "publicTitle": "Lo que ven las familias",
-        "closesOnHintExempt": "Como la revisión puede tardar {review} días, una campaña al 0 % debe cerrar al menos {days} días después de hoy."
+        "closesOnHintExempt": "Como la revisión puede tardar {review} días, una campaña al 0 % debe cerrar al menos {days} días después de hoy.",
+        "rewardOn": "Activado"
       },
       "board": {
         "label": "Pizarra TCO de la campaña",
@@ -5124,7 +5129,7 @@
       "blockers": {
         "title": "Para publicar falta:",
         "kybLink": "Ir a los documentos",
-        "KYB": "Los documentos del titular aún no están verificados.",
+        "KYB": "Los documentos de la entidad aún no están verificados.",
         "GOAL_ZERO": "Falta el presupuesto: la meta no puede ser 0,00 €.",
         "STAGE_MISSING": "Indicad a quién beneficia la campaña.",
         "DESCRIPTION_MISSING": "Falta la descripción.",
@@ -5441,7 +5446,7 @@
           "CLOSING_PAST": "Su fecha de cierre ya ha pasado: elegid otra.",
           "CLOSING_TOO_LATE": "Su fecha de cierre pasa del plazo máximo de una campaña: elegid una anterior.",
           "QUOTA": "El mantenimiento superaría el tope anual de la entidad.",
-          "KYB": "Los documentos del titular no están verificados.",
+          "KYB": "Los documentos de la entidad no están verificados.",
           "ENTITY_LEAVING": "La entidad ha pedido la baja en KORUM.",
           "ENTITY_DEBT_OVERDUE": "La entidad tiene una deuda vencida con KORUM.",
           "NOT_PUBLISHABLE": "La entidad o la campaña están suspendidas, o falta algo para publicarla.",
@@ -5514,12 +5519,16 @@
         "gatewayAlways": "El 0 % es de la comisión de la plataforma; la pasarela de pago se aplica siempre.",
         "exhaustedTitle": "{cap, plural, =0 {Vuestra entidad no tiene campañas al 0 % este curso.} other {Ya habéis usado {used, plural, one {# campaña} other {# campañas}} al 0 % de este curso (tope: {cap}).}}",
         "exhaustedBody": "{cap, plural, =0 {Esta campaña se publica como una campaña normal, con la comisión de su tramo (y lo que os quede de importe exento y de beca), sin pasar por la revisión. La pizarra ya lo aplica.} other {Esta campaña se publica como una campaña normal, con la comisión de su tramo (y lo que os quede de importe exento y de beca), sin pasar por la revisión. La pizarra ya lo aplica. Una plaza vuelve si una campaña al 0 % se rechaza, se retira, se descarta su borrador o se devuelve.}}"
+      },
+      "goalGuide": {
+        "needed": "Con aportaciones de {amount}, {count, plural, one {haría falta # aportación} other {harían falta unas # aportaciones}}.",
+        "last": "La última campaña que conseguisteis, «{title}», tuvo {count, plural, =0 {cero aportaciones} one {# aportación} other {# aportaciones}}."
       }
     },
     "payouts": {
       "metaTitle": "Liquidaciones",
       "title": "Liquidaciones de las campañas conseguidas",
-      "intro": "Cuando una campaña llega a su meta, el dinero sigue en la hucha de la iniciativa en PAYCOMET hasta que la entidad firma su liquidación (dos personas distintas, o solo Dirección si la entidad eligió firma única). El dinero se entrega solo a la cuenta verificada de la entidad: confirmad a qué se destina, adjuntad un justificante si lo tenéis y firmad con vuestro código.",
+      "intro": "Cuando una campaña llega a su meta, el dinero sigue en la hucha de la iniciativa en PAYCOMET hasta que la entidad firma su liquidación, que es como se cobra lo recaudado (dos personas distintas, o solo Dirección si la entidad eligió firma única). El dinero se entrega solo a la cuenta verificada de la entidad: confirmad a qué se destina, adjuntad un justificante si lo tenéis y firmad con vuestro código.",
       "generalEmailMissing": "Firmáis con firma única y la entidad no tiene email general: el aviso de cada liberación de dinero no le llega a nadie más.",
       "generalEmailCta": "Añadir el email general en Ajustes",
       "badge": "100 % conseguido · liquidación",
@@ -5537,7 +5546,7 @@
       "blockers": {
         "NOT_READY": "Esta campaña no está lista para liquidar.",
         "SPONSORS_PENDING": "Hay comercios cobrados que aún no habéis admitido ni rechazado.",
-        "KYB_NOT_VERIFIED": "Faltan los documentos del titular verificados.",
+        "KYB_NOT_VERIFIED": "Faltan los documentos de la entidad verificados.",
         "DESTINATION_ACCOUNT_MISSING": "La entidad aún no tiene su cuenta en PAYCOMET.",
         "NOTHING_TO_PAY": "No queda nada que liquidar en esta campaña.",
         "WINDOW_EXPIRED": "Algunos cobros han pasado los 90 días en que PAYCOMET puede enviarlos. El equipo de KORUM lo revisará con vosotros.",
@@ -5550,7 +5559,7 @@
       },
       "blockerCta": {
         "SPONSORS_PENDING": "Revisar los comercios",
-        "KYB_NOT_VERIFIED": "Ir a los documentos del titular",
+        "KYB_NOT_VERIFIED": "Ir a los documentos de la entidad",
         "REFUND_WINDOW_OPEN": "Ver la taquilla"
       },
       "readOnly": "Solo las personas firmantes de la entidad pueden pedir y firmar la liquidación.",
@@ -5594,7 +5603,7 @@
         "NOT_FOUND": "No encontramos esa campaña en vuestra entidad.",
         "NOT_READY": "Esta campaña ya no está lista para liquidar (puede que un contracargo la haya devuelto a recaudar).",
         "SPONSORS_PENDING": "Hay comercios cobrados que aún no habéis admitido ni rechazado.",
-        "KYB_NOT_VERIFIED": "Faltan los documentos del titular verificados.",
+        "KYB_NOT_VERIFIED": "Faltan los documentos de la entidad verificados.",
         "DESTINATION_ACCOUNT_MISSING": "La entidad aún no tiene su cuenta en PAYCOMET para recibir el dinero.",
         "INVOICE_INVALID": "Ese justificante ya no está disponible. Subidlo de nuevo o quitadlo.",
         "NOTHING_TO_PAY": "No queda nada que liquidar en esta campaña.",
@@ -5658,7 +5667,7 @@
           "SPONSORS_PENDING": "No se ha podido aprobar: hay comercios cobrados sin admitir ni rechazar.",
           "FIGURES_CHANGED": "Las cifras han cambiado desde que se firmó (un contracargo o lo que se descuenta de vuestra deuda con KORUM). Pedid la liquidación de nuevo: se volverá a firmar.",
           "ESCROW_MISMATCH": "La hucha no cuadra con lo recaudado. El equipo de KORUM lo está revisando.",
-          "KYB_NOT_VERIFIED": "Las firmas ya cuentan, pero faltan los documentos del titular verificados. Se enviará en cuanto estén.",
+          "KYB_NOT_VERIFIED": "Las firmas ya cuentan, pero faltan los documentos de la entidad verificados. Se enviará en cuanto estén.",
           "DESTINATION_ACCOUNT_MISSING": "Las firmas ya cuentan, pero la entidad aún no tiene su cuenta en PAYCOMET.",
           "INVOICE_INVALID": "El justificante adjunto ya no es válido. Subid otro o quitadlo y volved a pedir la liquidación.",
           "PROVIDER_UNAVAILABLE": "El dinero se entrega solo a la cuenta de la entidad. Pedid la liquidación de nuevo.",
@@ -6496,7 +6505,7 @@
         "ETHICS_HARMFUL_CONTENT": "Contenidos ofensivos, discriminatorios, violentos o que incitan al odio",
         "ETHICS_FOREIGN_PURPOSE": "Uso para fines ajenos a los de la entidad",
         "ETHICS_MISLEADING_MONEY": "Engaño a las familias sobre el destino del dinero",
-        "KYB_DOCUMENTS": "Los documentos del titular no son correctos",
+        "KYB_DOCUMENTS": "Los documentos de la entidad no son correctos",
         "SERIOUS_BREACH": "Incumplimiento grave de las condiciones",
         "OVERDUE_DEBT": "Deuda vencida con KORUM sin pagar",
         "PSP_OR_AUTHORITY": "Lo exige PAYCOMET o una autoridad"
@@ -6550,7 +6559,54 @@
         }
       }
     },
-    "introSchool": "Desde aquí gestionaréis las ideas, vuestros eventos y ventas y los pagos, siempre con las firmas que haya decidido la entidad."
+    "introSchool": "Desde aquí gestionaréis las ideas, vuestros eventos y ventas y los pagos, siempre con las firmas que haya decidido la entidad.",
+    "today": {
+      "title": "Hoy toca",
+      "allDone": "Todo al día",
+      "allDoneBody": "Ahora mismo no tienes firmas ni decisiones esperando. Aquí saldrán las firmas y los plazos de campañas y comercios.",
+      "expired": "«{title}» venció sin llegar a la meta. Decidid si devolvéis el dinero o proponéis a votación un proyecto más pequeño. {days, plural, one {Queda 1 día contando hoy} other {Quedan # días contando hoy}}; después se devuelve el 100 % automáticamente.",
+      "expiredNoDate": "«{title}» venció sin llegar a la meta. Decidid si devolvéis el dinero o proponéis a votación un proyecto más pequeño.",
+      "debtOverdue": "Tenéis una deuda vencida con KORUM.",
+      "signIDEA": "Falta tu firma para aprobar la propuesta «{title}».",
+      "signPAYOUT": "Falta tu firma para cobrar lo recaudado de «{title}».",
+      "signFUND": "Falta tu firma para liquidar el Fondo de actividades ({title}).",
+      "payoutRedo": "La liquidación de «{title}» no se puede firmar tal como está: revisadla.",
+      "cashPayout": "«{title}» ya está lista: podéis cobrar lo recaudado. A la cuenta de la entidad llegarán {amount}.",
+      "cashFund": "Del Fondo de actividades podéis cobrar {amount}.",
+      "closingSoon": "«{title}» se cierra {days, plural, =0 {hoy mismo} =1 {mañana mismo} other {dentro de # días}} y le faltan {amount}. Compartid su enlace.",
+      "sponsors": "{count, plural, one {1 comercio espera vuestra decisión.} other {# comercios esperan vuestra decisión.}}",
+      "sponsorsDeadline": "{days, plural, =0 {El primer plazo acaba hoy: si no decidís, ese comercio queda admitido.} one {El primer plazo acaba en 1 día: si no decidís, ese comercio queda admitido.} other {El primer plazo acaba en # días: si no decidís, ese comercio queda admitido.}}",
+      "ideas": "{count, plural, one {Hay 1 idea nueva por revisar.} other {Hay # ideas nuevas por revisar.}}",
+      "gatePin": "«{title}» es {days, plural, =0 {para hoy} =1 {para mañana} other {dentro de # días}} y no tiene PIN de puerta.",
+      "documentsPending": "Faltan por enviar los documentos de la entidad: sin ellos no podréis publicar nada con cobro ni cobrar lo recaudado.",
+      "documentsRejected": "KORUM rechazó los documentos de la entidad: enviadlos de nuevo.",
+      "secondSignerINVITED": "La segunda firma aún no ha aceptado su invitación.",
+      "secondSignerNEEDS_TWO_FACTOR": "La segunda firma aún no ha activado la verificación en dos pasos.",
+      "secondSignerMISSING": "Falta invitar a la segunda firma: sin ella no se aprueban ideas ni se cobra lo recaudado.",
+      "photosOne": "Falta la foto del «Después» de «{title}».",
+      "photosMany": "Faltan las fotos del «Después» de {count} campañas.",
+      "cta": {
+        "EXPIRED_DECIDE": "Decidir",
+        "DEBT_OVERDUE": "Ver y pagar",
+        "SIGN": "Firmar",
+        "PAYOUT_REDO": "Revisar",
+        "CASH_PAYOUT": "Cobrar",
+        "CASH_FUND": "Ver el Fondo",
+        "CLOSING_SOON": "Abrir la ficha",
+        "SPONSORS": "Decidir",
+        "IDEAS_REVIEW": "Revisar",
+        "GATE_PIN": "Crear PIN",
+        "DOCUMENTS": "Subir documentos",
+        "SECOND_SIGNER": "Ver el equipo",
+        "PHOTOS": "Subir fotos",
+        "IDEAS_ATTENTION": "Revisar",
+        "SPONSOR_PLACEMENT": "Elegir campaña",
+        "SPONSOR_INVOICES": "Subir factura"
+      },
+      "ideasAttention": "{count, plural, one {1 propuesta de una familia espera vuestra respuesta o revisión.} other {# propuestas de familias esperan vuestra respuesta o revisión.}}",
+      "sponsorPlacement": "{count, plural, one {Falta decidir a qué campaña llevar lo de 1 comercio.} other {Falta decidir a qué campaña llevar lo de # comercios.}}",
+      "sponsorInvoices": "{count, plural, one {Falta subir la factura de la entidad a 1 comercio.} other {Faltan por subir las facturas de la entidad a # comercios.}}"
+    }
   },
   "gate": {
     "mode": "Portería y puestos",
@@ -7091,7 +7147,7 @@
         "since": "le toca desde el {date}",
         "retry": "La tarea diaria lo reintenta sola; la alerta se cierra cuando sale.",
         "reason": {
-          "KYB_NOT_VERIFIED": "Los documentos del titular no están verificados",
+          "KYB_NOT_VERIFIED": "Los documentos de la entidad no están verificados",
           "DESTINATION_ACCOUNT_MISSING": "La entidad no tiene su cuenta en PAYCOMET",
           "ENTITY_SUSPENDED": "La entidad o la campaña están suspendidas y nadie ha decidido qué pasa con su dinero",
           "REFUND_WINDOW_OPEN": "Sigue abierto un plazo de devolución de 14 días (es lo esperado tras una venta de vales o un cambio de fecha recientes: saldrá sola cuando se cierre)",
@@ -7555,11 +7611,11 @@
       "allTitle": "Todas las entidades ({count})",
       "none": "Todavía no hay entidades.",
       "region": "Todas las entidades",
-      "caption": "Entidades de la plataforma con el estado de sus documentos del titular",
+      "caption": "Entidades de la plataforma con el estado de sus documentos",
       "col": {
         "name": "Entidad",
         "province": "Provincia",
-        "kyb": "Documentos del titular",
+        "kyb": "Documentos de la entidad",
         "submitted": "Enviados el",
         "medal": "Medalla",
         "manage": "Gestión"
@@ -7677,7 +7733,7 @@
         "CULTURAL": "Entidad cultural"
       },
       "kyb": {
-        "title": "Documentos del titular (KYB)",
+        "title": "Documentos de la entidad",
         "hint": "Revisa los documentos, verifícalos o devuélvelos con una nota. Cada apertura de un documento queda registrada.",
         "status": {
           "PENDING": "Sin enviar",
@@ -7908,7 +7964,7 @@
           "ETHICS_HARMFUL_CONTENT": "Contenidos ofensivos, discriminatorios, violentos o que incitan al odio",
           "ETHICS_FOREIGN_PURPOSE": "Uso para fines ajenos a los de la entidad",
           "ETHICS_MISLEADING_MONEY": "Engaño a las familias sobre el destino del dinero",
-          "KYB_DOCUMENTS": "Los documentos del titular no son correctos",
+          "KYB_DOCUMENTS": "Los documentos de la entidad no son correctos",
           "SERIOUS_BREACH": "Incumplimiento grave de las condiciones",
           "OVERDUE_DEBT": "Deuda vencida con KORUM sin pagar",
           "PSP_OR_AUTHORITY": "Lo exige PAYCOMET o una autoridad"
@@ -10098,7 +10154,7 @@
     "catalog": {
       "heading": "Iniciativas abiertas",
       "empty": {
-        "title": "Todavía no hay campañas abiertas",
+        "title": "Todavía no hay iniciativas abiertas",
         "description": "¿Tienes una idea para el cole? Propónla en el Buzón.",
         "action": "Proponer idea"
       },
@@ -10240,9 +10296,9 @@
       "ticketSalesClosed": "La venta de entradas de este evento ha terminado",
       "voucherSalesClosed": "La venta de vales ha terminado",
       "vouchersSoldOut": "Vales agotados. ¡Gracias por querer sumar!",
-      "surpassedNote": "La meta ya está conseguida y la campaña sigue abierta: lo que se aporte ahora va a la reserva adicional del proyecto.",
+      "surpassedNote": "La meta ya está conseguida y la iniciativa sigue abierta: lo que se aporte ahora va a la reserva adicional del proyecto.",
       "goalSurpassed": "Meta: {goal} (superada)",
-      "socialReviewedNote": "KORUM revisó esta campaña antes de publicarla: el destino que declara la entidad corresponde a una causa social. De la campaña y de su dinero responde la entidad que la organiza.",
+      "socialReviewedNote": "KORUM revisó esta iniciativa antes de publicarla: el destino que declara la entidad corresponde a una causa social. De la iniciativa y de su dinero responde la entidad que la organiza.",
       "allHeld": "Todo reservado mientras se terminan otros pagos. Vuelve en unos minutos.",
       "about": "Sobre esta iniciativa"
     },
@@ -10303,7 +10359,7 @@
           "SPORTS_CLUB": "Club deportivo",
           "CULTURAL": "Entidad cultural"
         },
-        "promise": "Ideas, campañas y logros de toda la comunidad. Si no se llega a la meta, se devuelve el 100 %.",
+        "promise": "Ideas, iniciativas y logros de toda la comunidad. Si no se llega a la meta, se devuelve el 100 %.",
         "poweredBy": "Con la tecnología de {brand}"
       },
       "vouchers": "{sold} de {max} vales vendidos",
@@ -10476,7 +10532,7 @@
         "unavailable": "No hemos podido abrir el pago seguro. No se te ha cobrado nada: vuelve a intentarlo en unos minutos.",
         "network": "Se ha cortado la conexión. No se te ha cobrado nada: comprueba tu conexión y vuelve a intentarlo.",
         "changed": "La venta ha cambiado mientras elegías (vuelve a haber vales a la venta). No se te ha cobrado nada: vuelve a abrir la ficha.",
-        "gatewayChanged": "La pasarela de pago de esta campaña ya no la paga KORUM: se ha actualizado mientras elegías. No se te ha cobrado nada. Ahora el coste de la pasarela de tu pago se descuenta de lo que va a la reserva adicional del proyecto; si te parece bien, vuelve a pulsar el botón."
+        "gatewayChanged": "La pasarela de pago de esta iniciativa ya no la paga KORUM: se ha actualizado mientras elegías. No se te ha cobrado nada. Ahora el coste de la pasarela de tu pago se descuenta de lo que va a la reserva adicional del proyecto; si te parece bien, vuelve a pulsar el botón."
       },
       "closed": {
         "title": "Ya no se puede aportar",
@@ -10613,8 +10669,8 @@
       "closesAt": "Abierta hasta el {when}. Los pagos se cierran a las {time} (hora de España).",
       "surpassed": {
         "title": "¡Meta superada!",
-        "body": "La meta ya está conseguida y la campaña sigue abierta hasta su fecha. Lo que aportes ahora irá a la reserva adicional del proyecto, con la comisión de la plataforma y el coste de la pasarela de tu pago ya descontados.",
-        "bodyCovered": "La meta ya está conseguida y la campaña sigue abierta hasta su fecha. Lo que aportes ahora irá a la reserva adicional del proyecto, con la comisión de la plataforma ya descontada; la pasarela de tu pago la paga KORUM."
+        "body": "La meta ya está conseguida y la iniciativa sigue abierta hasta su fecha. Lo que aportes ahora irá a la reserva adicional del proyecto, con la comisión de la plataforma y el coste de la pasarela de tu pago ya descontados.",
+        "bodyCovered": "La meta ya está conseguida y la iniciativa sigue abierta hasta su fecha. Lo que aportes ahora irá a la reserva adicional del proyecto, con la comisión de la plataforma ya descontada; la pasarela de tu pago la paga KORUM."
       },
       "refundNoteSurpassed": "Como la meta ya está conseguida, tu aportación no depende de lograrla: solo se devuelve si un pago anterior se devuelve y la meta deja de cumplirse."
     },
@@ -10712,8 +10768,8 @@
         "whole": {
           "escrow": "Tus {amount} llegan íntegros a la hucha de la iniciativa",
           "pool": "Tus {amount} quedan en la bolsa Matching 2x: duplicarán las donaciones de las familias cuando el centro apruebe tu comercio",
-          "creditPool": "La campaña ya no recaudaba cuando llegó tu pago: tus {amount} siguen retenidos en PAYCOMET hasta que el centro decida. Si te admite, irán íntegros a otra de sus campañas o, si no hay ninguna a tiempo, a su Fondo de actividades (el dinero del centro para sus actividades del curso). Si no te admite, te devolvemos el 100 %.",
-          "moved": "Tu aportación de {amount} sigue siendo íntegra para la entidad: como esta campaña ya no recauda, pasa a otra de sus campañas abiertas o a su Fondo de actividades. Te avisamos por email de adónde va.",
+          "creditPool": "La iniciativa ya no recaudaba cuando llegó tu pago: tus {amount} siguen retenidos en PAYCOMET hasta que el centro decida. Si te admite, irán íntegros a otra de sus iniciativas o, si no hay ninguna a tiempo, a su Fondo de actividades (el dinero del centro para sus actividades del curso). Si no te admite, te devolvemos el 100 %.",
+          "moved": "Tu aportación de {amount} sigue siendo íntegra para la entidad: como esta iniciativa ya no recauda, pasa a otra de sus iniciativas abiertas o a su Fondo de actividades. Te avisamos por email de adónde va.",
           "poolActive": "Tus {amount} están en la bolsa Matching 2x: ya duplican las donaciones de las familias hasta agotarse"
         },
         "review": "El centro revisará tu comercio. En cuanto lo apruebe, aparecerás en el directorio como Comercio amigo {level}. Si no lo admitiera, te devolveríamos el 100 % de lo que has pagado.",
@@ -10782,7 +10838,7 @@
         "title": "Aún no hay comercios amigos",
         "description": "Cuando un comercio del barrio apoye una iniciativa y el centro lo apruebe, aparecerá aquí con su categoría y sus ventajas para las familias.",
         "titleDonation": "Tu comercio puede ser el primero",
-        "descriptionDonation": "Los comercios del barrio pueden apoyar las campañas de la entidad con una donación íntegra."
+        "descriptionDonation": "Los comercios del barrio pueden apoyar las iniciativas de la entidad con una donación íntegra."
       },
       "level": {
         "ORO": "Comercio amigo · Categoría ORO",
@@ -10800,27 +10856,27 @@
       "shareMessage": "¡Gracias a {name} por apoyar a {entity} en KORUM! Cupón: {code}",
       "shareCard": "Compartir",
       "shareMessageNoCode": "¡Gracias a {name} por apoyar a {entity} en KORUM!",
-      "introDonation": "Los comercios del barrio también pueden apoyar nuestras campañas con una donación que llega íntegra.",
+      "introDonation": "Los comercios del barrio también pueden apoyar nuestras iniciativas con una donación que llega íntegra.",
       "gets": {
         "title": "¿Qué recibe tu comercio?",
         "donationIntro": "{name} recibe el apoyo de los comercios como donación.",
         "advertisingIntro": "{name} ofrece a los comercios un patrocinio con publicidad.",
-        "donationWhole": "Tu donación llega íntegra a la campaña que elijas y suma al momento.",
+        "donationWhole": "Tu donación llega íntegra a la iniciativa que elijas y suma al momento.",
         "donationCertificate": "Un certificado de donación (Ley 49/2002) para tu declaración.",
         "donationReceipt": "Un justificante de tu donación.",
         "donationInvoice": "La factura de la gestión de KORUM, que se paga aparte.",
         "donationThanks": "Si {name} lo activa, tu nombre en su lista de agradecimientos durante 12 meses.",
-        "advertisingWhole": "Tu patrocinio llega íntegro a la campaña que elijas.",
+        "advertisingWhole": "Tu patrocinio llega íntegro a la iniciativa que elijas.",
         "advertisingBadge": "Cuando {name} te admite, tu negocio tiene su distintivo de comercio amigo (Bronce, Plata u Oro) durante 12 meses en esta página.",
         "advertisingPerk": "Tu ventaja para las familias y un cartel para tu escaparate.",
         "advertisingInvoice": "La factura de tu patrocinio, que te emite {name}, y la de la gestión de KORUM.",
         "advertisingWholeSchool": "Tu patrocinio llega íntegro a {name}, para sus actividades."
       },
       "campaigns": {
-        "title": "Elige la campaña que quieres apoyar",
-        "none": "Ahora {name} no tiene campañas abiertas. Vuelve pronto.",
+        "title": "Elige la iniciativa que quieres apoyar",
+        "none": "Ahora {name} no tiene iniciativas abiertas. Vuelve pronto.",
         "until": "Hasta el {date} (hora de España)",
-        "cta": "Apoyar esta campaña"
+        "cta": "Apoyar esta iniciativa"
       },
       "thanks": {
         "title": "Gracias a…",
@@ -10861,8 +10917,8 @@
         "whole": "El 100 % de este importe ({amount}) llega íntegro a la iniciativa. La gestión de KORUM y su IVA se cobran aparte y constan en la factura; el IVA de la entidad, si lo hay, lo factura la entidad.",
         "wholeSchool": "El 100 % de este importe ({amount}) llega íntegro al Fondo de actividades del colegio. La gestión de KORUM y su IVA se cobran aparte y constan en la factura; el IVA del colegio lo factura el colegio.",
         "notInvoice": "Este justificante acredita tu patrocinio; no sustituye a la factura de KORUM ni es un certificado fiscal.",
-        "renewal": "Renovación anual: campañas de la entidad según su regla",
-        "wholeRenewal": "El 100 % de este importe ({amount}) es para la entidad: va a sus campañas según su regla y, si no hay ninguna a tiempo, a sus actividades. La gestión de KORUM y su IVA se cobran aparte y constan en la factura; el IVA de la entidad lo factura la entidad.",
+        "renewal": "Renovación anual: iniciativas de la entidad según su regla",
+        "wholeRenewal": "El 100 % de este importe ({amount}) es para la entidad: va a sus iniciativas según su regla y, si no hay ninguna a tiempo, a sus actividades. La gestión de KORUM y su IVA se cobran aparte y constan en la factura; el IVA de la entidad lo factura la entidad.",
         "metaTitle": "Documentos de tu aportación",
         "schoolFund": "Fondo de actividades de {entity}"
       },
@@ -10899,7 +10955,7 @@
         "unavailable": "El cartel está disponible mientras tu comercio esté aprobado y vigente.",
         "friendOf": "Comercio amigo de {entity}",
         "promoWithCode": "{promo} · código {code}",
-        "scan": "Escanea el código para conocer las campañas de {entity} y sus comercios amigos.",
+        "scan": "Escanea el código para conocer las iniciativas de {entity} y sus comercios amigos.",
         "validUntil": "Distintivo válido hasta el {date}."
       },
       "donation": {
@@ -10914,7 +10970,7 @@
         "whole": "El 100 % de este importe ({amount}) es para la entidad, íntegro. La gestión de KORUM y su IVA se cobran aparte y constan en la factura.",
         "certificateText": "{entity}{hasTaxId, select, yes {, con NIF {taxId},} other {,}} incluida entre las entidades beneficiarias del mecenazgo del artículo 16 de la Ley 49/2002, certifica que ha recibido este donativo dinerario con carácter irrevocable, sin perjuicio de lo dispuesto en las normas imperativas civiles que regulan la revocación de donaciones, y que lo destinará a «{destination}» en cumplimiento de sus fines.",
         "receiptText": "Este justificante acredita tu donación a {entity}. No es un certificado fiscal: la entidad no tiene acreditado el régimen de la Ley 49/2002.",
-        "destinationEntity": "Campañas y actividades de {entity}",
+        "destinationEntity": "Iniciativas y actividades de {entity}",
         "receiptReturnedText": "Esta donación se devolvió: el documento se conserva solo como constancia y no es un certificado fiscal."
       },
       "factura-entidad": {
@@ -11063,7 +11119,7 @@
         },
         "refund": {
           "q": "¿Qué pasa si la iniciativa no llega a su meta?",
-          "a": "La entidad tiene 14 días (menos, si antes deja de dar tiempo a votar) para proponer a quienes donasteis un proyecto más pequeño con lo recaudado. Si no lo propone, se te devuelve el 100 % de lo que pagaste, incluida la aportación voluntaria, a la tarjeta o al medio de pago original, sin que tengas que pedirlo. El día que vence la campaña te escribimos con la fecha."
+          "a": "La entidad tiene 14 días (menos, si antes deja de dar tiempo a votar) para proponer a quienes donasteis un proyecto más pequeño con lo recaudado. Si no lo propone, se te devuelve el 100 % de lo que pagaste, incluida la aportación voluntaria, a la tarjeta o al medio de pago original, sin que tengas que pedirlo. El día que vence la iniciativa te escribimos con la fecha."
         },
         "vote": {
           "q": "¿Cómo se vota un proyecto más pequeño?",
@@ -11075,7 +11131,7 @@
         },
         "fiscal": {
           "q": "¿Recibo un certificado fiscal por mi donación?",
-          "a": "Depende de la entidad. Si está acogida a la Ley 49/2002 y lo ha acreditado, recibes un certificado de donación cuando la campaña se consigue (necesitamos tu NIF, que es opcional), y tu donativo cuenta en el año en que se consigue. Si no, recibes un justificante nominativo de aportación, sin efectos fiscales. Las entradas nunca dan certificado."
+          "a": "Depende de la entidad. Si está acogida a la Ley 49/2002 y lo ha acreditado, recibes un certificado de donación cuando la iniciativa se consigue (necesitamos tu NIF, que es opcional), y tu donativo cuenta en el año en que se consigue. Si no, recibes un justificante nominativo de aportación, sin efectos fiscales. Las entradas nunca dan certificado."
         },
         "ideas": {
           "q": "¿Mi propuesta en el buzón de ideas es anónima?",
@@ -11178,9 +11234,9 @@
       "vat": "IVA de la gestión",
       "total": "Total",
       "destination": {
-        "SOONEST": "El 100 % de tu patrocinio irá a la campaña activa de la entidad que cierra antes. Si ahora no tiene ninguna, esperará retenido en PAYCOMET hasta que abra una; si no abre a tiempo, se lo queda la entidad para sus actividades.",
-        "PROPORTIONAL": "El 100 % de tu patrocinio se repartirá entre las campañas activas de la entidad, según lo que le falte a cada una. Si ahora no tiene ninguna, esperará retenido en PAYCOMET hasta que abra una; si no abre a tiempo, se lo queda la entidad para sus actividades.",
-        "MANUAL": "El 100 % de tu patrocinio esperará retenido en PAYCOMET hasta que la entidad elija a qué campaña llevarlo; si no lo hace a tiempo, se lo queda la entidad para sus actividades.",
+        "SOONEST": "El 100 % de tu patrocinio irá a la iniciativa activa de la entidad que cierra antes. Si ahora no tiene ninguna, esperará retenido en PAYCOMET hasta que abra una; si no abre a tiempo, se lo queda la entidad para sus actividades.",
+        "PROPORTIONAL": "El 100 % de tu patrocinio se repartirá entre las iniciativas activas de la entidad, según lo que le falte a cada una. Si ahora no tiene ninguna, esperará retenido en PAYCOMET hasta que abra una; si no abre a tiempo, se lo queda la entidad para sus actividades.",
+        "MANUAL": "El 100 % de tu patrocinio esperará retenido en PAYCOMET hasta que la entidad elija a qué iniciativa llevarlo; si no lo hace a tiempo, se lo queda la entidad para sus actividades.",
         "FUND": "El 100 % de tu patrocinio irá al Fondo de actividades del colegio, para sus actividades."
       },
       "method": "Forma de pago",
@@ -11213,7 +11269,7 @@
       },
       "result": {
         "doneTitle": "¡Renovado! Gracias por un año más",
-        "done": "{name} sigue siendo comercio amigo hasta el {date}. Te hemos enviado un email con tus documentos y la campaña a la que va tu patrocinio (o el plazo, si aún espera).",
+        "done": "{name} sigue siendo comercio amigo hasta el {date}. Te hemos enviado un email con tus documentos y la iniciativa a la que va tu patrocinio (o el plazo, si aún espera).",
         "failedTitle": "El pago no se ha completado",
         "failed": "No se ha cobrado nada. Puedes volver a intentarlo con el enlace del email.",
         "pendingTitle": "Estamos confirmando tu pago",
@@ -11250,7 +11306,7 @@
       "refundAmount": "Te devolvemos el 100 % de lo que aportaste a tu medio de pago original (tarjeta o Bizum).",
       "submit": "Votar",
       "confirmTitle": "Tu voto: «{choice}»",
-      "confirmRefund": "{amount} Tu aportación dejará de contar para la campaña. No se puede deshacer.",
+      "confirmRefund": "{amount} Tu aportación dejará de contar para la iniciativa. No se puede deshacer.",
       "confirmOption": "Tu aportación se quedará en el proyecto que gane la votación. Hay un solo voto por persona y no se puede cambiar.",
       "confirm": "Confirmar mi voto",
       "back": "Cambiar de opción",
@@ -11275,31 +11331,31 @@
       },
       "noDonation": {
         "title": "No encontramos tu donación",
-        "description": "Tu donación ya no está en esta campaña (por ejemplo, porque ya se te devolvió). Si crees que es un error, escribe a la entidad desde su página de ayuda."
+        "description": "Tu donación ya no está en esta iniciativa (por ejemplo, porque ya se te devolvió). Si crees que es un error, escribe a la entidad desde su página de ayuda."
       },
       "errors": {
         "INVALID_LINK": "Este enlace de votación no es válido.",
         "CLOSED": "La votación ya está cerrada.",
-        "NOT_A_DONOR": "No encontramos una donación tuya en esta campaña.",
+        "NOT_A_DONOR": "No encontramos una donación tuya en esta iniciativa.",
         "ALREADY_VOTED": "Ya habías votado: hay un solo voto por persona.",
         "INVALID_CHOICE": "Elige una opción antes de votar.",
         "RATE_LIMITED": "Hay muchos votos desde tu red ahora mismo. Prueba de nuevo en unos minutos.",
         "FAILED": "No hemos podido registrar tu voto. Prueba de nuevo en unos segundos."
       },
       "noLink": {
-        "title": "Votación de la campaña",
+        "title": "Votación de la iniciativa",
         "description": "Para votar necesitas el enlace personal que te enviamos por email. Si no lo encuentras, pídelo aquí abajo."
       },
       "resend": {
         "title": "Reenviarme mi enlace de voto",
-        "intro": "Escribe el email con el que aportaste. Si aportaste a una campaña en votación, te enviaremos tu enlace a ese email.",
+        "intro": "Escribe el email con el que aportaste. Si aportaste a una iniciativa en votación, te enviaremos tu enlace a ese email.",
         "email": "Tu email",
         "submit": "Enviarme el enlace",
         "invalidEmail": "Escribe un email válido, por ejemplo nombre@correo.com.",
         "rateLimited": "Has pedido el enlace varias veces. Espera un rato y revisa tu correo, también la carpeta de no deseado.",
         "failed": "No hemos podido enviarlo ahora. Inténtalo de nuevo en unos minutos.",
         "sentTitle": "Revisa tu correo",
-        "sentBody": "Si ese email aportó a una campaña en votación, en unos minutos recibirás tu enlace personal. Mira también la carpeta de no deseado. No compartas el enlace: vota por ti.",
+        "sentBody": "Si ese email aportó a una iniciativa en votación, en unos minutos recibirás tu enlace personal. Mira también la carpeta de no deseado. No compartas el enlace: vota por ti.",
         "another": "Usar otro email"
       }
     },
@@ -11617,14 +11673,14 @@
     },
     "documents": {
       "metaTitle": "Certificados y justificantes",
-      "summary": "{count, plural, one {Tienes # donación con documento} other {Tienes # donaciones con documento}}: certificado fiscal o justificante. Los certificados aparecen cuando la campaña se consigue.",
+      "summary": "{count, plural, one {Tienes # donación con documento} other {Tienes # donaciones con documento}}: certificado fiscal o justificante. Los certificados aparecen cuando la iniciativa se consigue.",
       "none": "Cuando hagas una donación, aquí tendrás su certificado fiscal o su justificante. Las entradas y los vales no dan documento de donación.",
       "open": "Ver certificados y justificantes",
       "openOne": "Ver documento",
       "back": "Volver a Mi cuenta",
       "backToList": "Volver a certificados y justificantes",
       "title": "Certificados y justificantes",
-      "intro": "Uno por donación. El certificado fiscal sirve para tu declaración de la renta si la entidad está acogida a la Ley 49/2002 y diste tu NIF al aportar: está disponible cuando la campaña se consigue y cuenta en el ejercicio en que se consigue. Si no, tienes desde el pago un justificante nominativo, sin efectos fiscales. Las entradas no dan documento de donación.",
+      "intro": "Uno por donación. El certificado fiscal sirve para tu declaración de la renta si la entidad está acogida a la Ley 49/2002 y diste tu NIF al aportar: está disponible cuando la iniciativa se consigue y cuenta en el ejercicio en que se consigue. Si no, tienes desde el pago un justificante nominativo, sin efectos fiscales. Las entradas no dan documento de donación.",
       "year": "Ejercicio {year}",
       "line": "{initiative} · {date}",
       "kind": {
@@ -11648,7 +11704,7 @@
         "votedProject": "Proyecto votado",
         "amount": "Importe donado",
         "date": "Fecha",
-        "consolidatedAt": "Campaña conseguida el",
+        "consolidatedAt": "Iniciativa conseguida el",
         "fiscalYear": "Ejercicio",
         "certificateText": "{entity}{hasTaxId, select, yes {, con NIF {taxId},} other {,}} incluida entre las entidades beneficiarias del mecenazgo del artículo 16 de la Ley 49/2002, certifica que ha recibido este donativo dinerario con carácter irrevocable, sin perjuicio de lo dispuesto en las normas imperativas civiles que regulan la revocación de donaciones, y que lo destinará a «{destination}» en cumplimiento de sus fines.",
         "receiptText": "Justificante de la aportación recibida por la entidad. No tiene efectos fiscales: la entidad no está acogida a la Ley 49/2002 o no se indicó el NIF al aportar.",
@@ -11658,14 +11714,14 @@
       "maskedTaxId": "El NIF aparece oculto. Para verlo completo e imprimir el certificado, confirma que eres tú.",
       "revealTaxId": "Mostrar el NIF completo",
       "state": {
-        "PENDING": "Certificado pendiente: estará aquí cuando la campaña se consiga y contará en el ejercicio en que se consiga.",
-        "SUSPENDED": "Certificado en suspenso: la campaña se había conseguido, pero un pago que se devolvió o se disputó la dejó por debajo de su meta. Estará aquí si la campaña se consigue de nuevo.",
-        "RETURNED": "No habrá certificado: lo aportado a esta campaña se devuelve al medio de pago original."
+        "PENDING": "Certificado pendiente: estará aquí cuando la iniciativa se consiga y contará en el ejercicio en que se consiga.",
+        "SUSPENDED": "Certificado en suspenso: la iniciativa se había conseguido, pero un pago que se devolvió o se disputó la dejó por debajo de su meta. Estará aquí si la iniciativa se consigue de nuevo.",
+        "RETURNED": "No habrá certificado: lo aportado a esta iniciativa se devuelve al medio de pago original."
       },
       "stateTitle": {
         "PENDING": "Tu certificado fiscal aún no está disponible",
         "SUSPENDED": "Tu certificado fiscal está en suspenso",
-        "RETURNED": "Lo aportado a esta campaña se devuelve"
+        "RETURNED": "Lo aportado a esta iniciativa se devuelve"
       }
     },
     "privacy": {
@@ -11942,21 +11998,21 @@
   "hucha": {
     "metaTitle": "Mi Hucha",
     "title": "Mi Hucha",
-    "intro": "Aporta cada mes a tu centro, club o entidad sin tener que acordarte. No hay saldo: cada mes se cobra en tu tarjeta y va íntegro a una campaña que esté recaudando. Puedes pausarla, cambiarla o cancelarla cuando quieras.",
+    "intro": "Aporta cada mes a tu centro, club o entidad sin tener que acordarte. No hay saldo: cada mes se cobra en tu tarjeta y va íntegro a una iniciativa que esté recaudando. Puedes pausarla, cambiarla o cancelarla cuando quieras.",
     "start": {
       "title": "Programar una aportación mensual",
       "titleFor": "Aportar cada mes a {organization}",
       "pick": "Elige la entidad a la que quieres aportar cada mes. También puedes entrar en su página y pulsar «Mi Hucha».",
       "find": "Buscar mi centro o club",
       "notFound": "No encontramos esa entidad. Elige una de tu lista o búscala desde la portada.",
-      "noCampaignTitle": "{organization} no tiene ahora ninguna campaña recaudando",
-      "noCampaignText": "La aportación mensual siempre va a una campaña abierta. Vuelve cuando publiquen la próxima.",
+      "noCampaignTitle": "{organization} no tiene ahora ninguna iniciativa recaudando",
+      "noCampaignText": "La aportación mensual siempre va a una iniciativa abierta. Vuelve cuando publiquen la próxima.",
       "visit": "Ver la página de {organization}"
     },
     "mine": {
       "title": "Mis aportaciones mensuales",
       "emptyTitle": "Todavía no aportas cada mes",
-      "emptyText": "Cuando programes una aportación mensual, aquí verás cuánto llevas aportado, el próximo cobro y a qué campaña va."
+      "emptyText": "Cuando programes una aportación mensual, aquí verás cuánto llevas aportado, el próximo cobro y a qué iniciativa va."
     },
     "form": {
       "amountLegend": "¿Cuánto quieres aportar cada mes?",
@@ -11970,22 +12026,22 @@
         "9": "9 meses (el curso escolar)",
         "12": "12 meses"
       },
-      "campaignLabel": "¿A qué campaña va?",
+      "campaignLabel": "¿A qué iniciativa va?",
       "campaignSoonest": "La que antes cierre",
-      "campaignHint": "Si la campaña que elijas termina, los meses siguientes irán a la que antes cierre.",
+      "campaignHint": "Si la iniciativa que elijas termina, los meses siguientes irán a la que antes cierre.",
       "summary": {
         "pickAmount": "Elige un importe para ver el resumen.",
-        "monthly": "Cada mes: {amount} para la campaña + {fee} de gestión de Mi Hucha = {total}",
+        "monthly": "Cada mes: {amount} para la iniciativa + {fee} de gestión de Mi Hucha = {total}",
         "schedule": "El primer mes se cobra hoy y los siguientes el día {day} de cada mes, durante {months} meses.",
-        "commitment": "Como mucho, {total} en total. Si un mes no hay ninguna campaña abierta, ese mes no se cobra."
+        "commitment": "Como mucho, {total} en total. Si un mes no hay ninguna iniciativa abierta, ese mes no se cobra."
       },
       "cardNotice": "Pagarás el primer mes en la página segura de Paycomet, que guarda tu tarjeta para los meses siguientes: KORUM nunca la ve. Si cancelas o termina, la borramos.",
       "submit": "Pagar el primer mes y activar",
       "submitting": "Preparando el pago…",
       "errors": {
         "amount": "Escribe un importe entre {min} y {max} al mes.",
-        "campaign": "Esa campaña ya no está recaudando. Elige otra o deja «la que antes cierre».",
-        "noCampaign": "Esta entidad ya no tiene ninguna campaña recaudando. Vuelve cuando publiquen la próxima.",
+        "campaign": "Esa iniciativa ya no está recaudando. Elige otra o deja «la que antes cierre».",
+        "noCampaign": "Esta entidad ya no tiene ninguna iniciativa recaudando. Vuelve cuando publiquen la próxima.",
         "alreadyActive": "Ya tienes una aportación mensual con esta entidad. Puedes cambiarla, pausarla o cancelarla más abajo.",
         "rateLimited": "Has hecho muchos intentos seguidos. Espera unos minutos y vuelve a probar.",
         "unavailable": "Ahora mismo no podemos abrir la página de pago. No se ha cobrado nada; prueba de nuevo en unos minutos.",
@@ -12006,7 +12062,7 @@
       "reason": {
         "CHARGE_FAILED": "La pusimos en pausa porque el último cobro no salió. Si tu tarjeta ya funciona, puedes reanudarla.",
         "CARD_UNAVAILABLE": "La tarjeta guardada ya no se puede usar. Para seguir, cancela esta aportación y programa una nueva.",
-        "CARD_NOT_SAVED": "Tu primer mes llegó a la campaña, pero no pudimos guardar la tarjeta. Si quieres seguir cada mes, prográmala de nuevo.",
+        "CARD_NOT_SAVED": "Tu primer mes llegó a la iniciativa, pero no pudimos guardar la tarjeta. Si quieres seguir cada mes, prográmala de nuevo.",
         "ACCOUNT_ERASED": "Se canceló al suprimir la cuenta.",
         "CHARGEBACK": "La cancelamos porque se reclamó uno de los cobros a la tarjeta. No volveremos a cobrar con ella.",
         "PAUSE_EXPIRED": "La cancelamos porque llevaba más de 6 meses en pausa, y borramos la tarjeta guardada. Puedes programar una nueva cuando quieras.",
@@ -12023,14 +12079,14 @@
       "card": "Tarjeta",
       "cardGeneric": "Tarjeta guardada",
       "skipped": "Meses sin cobro",
-      "skippedValue": "{count, plural, one {# mes sin campaña abierta} other {# meses sin campaña abierta}}",
-      "campaignLabel": "Campaña preferida",
+      "skippedValue": "{count, plural, one {# mes sin iniciativa abierta} other {# meses sin iniciativa abierta}}",
+      "campaignLabel": "Iniciativa preferida",
       "campaignSoonest": "La que antes cierre",
       "pause": "Pausar",
       "resume": "Reanudar",
       "cancel": "Cancelar la aportación",
       "cancelConfirmTitle": "Confirmar la cancelación",
-      "cancelConfirm": "¿Seguro que quieres cancelarla? No se volverá a cobrar nada y borraremos tu tarjeta guardada. Lo ya aportado sigue en su campaña.",
+      "cancelConfirm": "¿Seguro que quieres cancelarla? No se volverá a cobrar nada y borraremos tu tarjeta guardada. Lo ya aportado sigue en su iniciativa.",
       "cancelYes": "Sí, cancelar",
       "cancelNo": "No, mantenerla",
       "cancelling": "Cancelando…",
@@ -12048,7 +12104,7 @@
         "pause": "Aportación en pausa. No se cobrará nada hasta que la reanudes.",
         "resume": "Aportación reanudada. El próximo cobro será en su día de cobro.",
         "cancel": "Aportación cancelada. No se volverá a cobrar y hemos pedido borrar tu tarjeta.",
-        "campaign": "Campaña cambiada. Se aplica desde el próximo cobro.",
+        "campaign": "Iniciativa cambiada. Se aplica desde el próximo cobro.",
         "cancelRefund": "Aportación cancelada. No se volverá a cobrar, hemos pedido borrar tu tarjeta y te devolvemos {fee} de gestión al mismo medio de pago."
       },
       "errors": {
@@ -12057,12 +12113,12 @@
         "INVALID": "No se ha podido hacer el cambio. Recarga la página e inténtalo de nuevo.",
         "LOGIN_REQUIRED": "Tu sesión ha caducado. Vuelve a entrar para continuar."
       },
-      "cancelFeeRefund": "Si la cancelas antes del {date}, te devolvemos la gestión cobrada. Tu donación sigue en su campaña."
+      "cancelFeeRefund": "Si la cancelas antes del {date}, te devolvemos la gestión cobrada. Tu donación sigue en su iniciativa."
     },
     "result": {
       "activated": {
         "title": "¡Aportación mensual activada!",
-        "text": "Ya hemos cobrado el primer mes y ha ido íntegro a una campaña de {organization}. Te avisaremos por email cada mes."
+        "text": "Ya hemos cobrado el primer mes y ha ido íntegro a una iniciativa de {organization}. Te avisaremos por email cada mes."
       },
       "cardNotSaved": {
         "title": "Tu primer mes ha llegado",
@@ -12079,7 +12135,7 @@
       },
       "notActive": {
         "title": "Tu aportación ha llegado",
-        "text": "Este mes ha ido íntegro a una campaña de {organization}, pero la aportación mensual no ha quedado activa (ya tenías otra o la sustituiste). Revisa tus aportaciones más abajo."
+        "text": "Este mes ha ido íntegro a una iniciativa de {organization}, pero la aportación mensual no ha quedado activa (ya tenías otra o la sustituiste). Revisa tus aportaciones más abajo."
       }
     }
   },
@@ -12193,7 +12249,7 @@
       "User": "Cuenta",
       "Passkey": "Llave de acceso",
       "Invoice": "Factura",
-      "KybDocument": "Documento del titular",
+      "KybDocument": "Documento de la entidad",
       "FileAsset": "Fichero",
       "GateSession": "Sesión de portería",
       "SupportTicket": "Consulta",
@@ -12284,8 +12340,8 @@
         "panel_cover_denied": "Subida de la portada de una campaña denegada",
         "panel_entity_image_denied": "Subida de una imagen de la entidad denegada",
         "panel_fund_receipt_denied": "Descarga del justificante del Fondo de actividades denegada",
-        "panel_kyb_open_denied": "Apertura de un documento del titular denegada",
-        "panel_kyb_upload_denied": "Subida de un documento del titular denegada",
+        "panel_kyb_open_denied": "Apertura de un documento de la entidad denegada",
+        "panel_kyb_upload_denied": "Subida de un documento de la entidad denegada",
         "panel_logros_denied": "Subida de una foto de logros denegada",
         "panel_medalla_denied": "Descarga del kit de medallas denegada",
         "panel_modelo182_denied": "Descarga del Modelo 182 denegada",
@@ -12378,14 +12434,14 @@
         "signature_revalidated": "Firma de una idea revisada y dada por buena"
       },
       "kyb": {
-        "document_not_found": "Se pidió un documento del titular que no existe",
+        "document_not_found": "Se pidió un documento de la entidad que no existe",
         "cif_released": "KORUM dejó libre un CIF que tenía ocupado un alta anterior sin terminar",
-        "document_opened": "Documento del titular abierto",
-        "document_uploaded": "Documento del titular subido",
+        "document_opened": "Documento de la entidad abierto",
+        "document_uploaded": "Documento de la entidad subido",
         "identity_updated": "Datos del titular cambiados",
-        "rejected": "Rechazada la documentación del titular",
-        "submitted": "Enviada a revisión la documentación del titular",
-        "verified": "Verificada la documentación del titular"
+        "rejected": "Rechazada la documentación de la entidad",
+        "submitted": "Enviada a revisión la documentación de la entidad",
+        "verified": "Verificada la documentación de la entidad"
       },
       "panel": {
         "medal_kit_denied": "Kit de medallas: descarga no permitida",
@@ -13193,7 +13249,7 @@
           "handover": "Aviso de relevo de firmante"
         },
         "org": {
-          "kybStatus": "Aviso sobre la verificación del titular",
+          "kybStatus": "Aviso sobre la verificación de la entidad",
           "standing": "Aviso de la baja o de la suspensión de la entidad",
           "generalEmailChanged": "Aviso del cambio del email general a la dirección anterior"
         },

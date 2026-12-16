@@ -2,9 +2,9 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { formatCents } from '@/core/finance/money';
-import { PROVINCES } from '@/core/onboarding/provinces';
+import { provinceByPostalCode } from '@/core/onboarding/provinces';
 import { isForProfitSchool } from '@/core/onboarding/for-profit-school';
-import { CONTENT_LOCALES, LEGAL_FORMS_BY_VERTICAL, VERTICALS } from '@/core/onboarding/registration-rules';
+import { LEGAL_FORMS_BY_VERTICAL, VERTICALS, type CONTENT_LOCALES } from '@/core/onboarding/registration-rules';
 import type { Locale } from '@/i18n/routing';
 import { FirstLayer, FirstLayerLink } from '@/components/legal/first-layer';
 import { legalPathOf } from '@/core/legal/legal-catalog';
@@ -28,7 +28,6 @@ export interface RegistrationDraft {
   vertical: (typeof VERTICALS)[number];
   name: string;
   slug: string;
-  provinceCode: string;
   city: string;
   postalCode: string;
   /** Calle y número del domicilio fiscal (opcional en el alta, decisión 183). */
@@ -59,6 +58,8 @@ export function CommunityStep({ draft, errors, update, appHost }: StepProps & { 
   const t = useTranslations('registration');
   const school = draft.vertical === 'SCHOOL';
   const ownerLocked = draft.legalForm === 'SCHOOL_OWNER';
+  // La provincia sale del código postal: se enseña para que un número mal tecleado se vea.
+  const province = draft.postalCode.length >= 2 ? provinceByPostalCode(draft.postalCode) : undefined;
   return (
     <div className="flex flex-col gap-5">
       <fieldset className="flex flex-col gap-2">
@@ -76,16 +77,8 @@ export function CommunityStep({ draft, errors, update, appHost }: StepProps & { 
       <div className="mobile-stack grid gap-4 md:grid-cols-2">
         <Field label={t('fields.name')} hint={t('hints.name')} value={draft.name} error={errors.name} onChange={(event) => update({ name: event.target.value })} required maxLength={80} />
         <Field label={t('fields.slug')} hint={t('hints.slug', { url: `${appHost}/${draft.slug || '…'}` })} value={draft.slug} error={errors.slug} onChange={(event) => update({ slug: event.target.value.toLowerCase() })} required maxLength={40} autoCapitalize="none" spellCheck={false} />
-        <SelectField
-          label={t('fields.province')}
-          value={draft.provinceCode}
-          error={errors.provinceCode}
-          onChange={(event) => update({ provinceCode: event.target.value })}
-          options={[{ value: '', label: t('choose') }, ...PROVINCES.map((province) => ({ value: province.code, label: province.name }))]}
-          required
-        />
+        <Field label={t('fields.postalCode')} hint={province ? t('hints.province', { province: province.name }) : t('hints.postalCode')} value={draft.postalCode} error={errors.postalCode} onChange={(event) => update({ postalCode: event.target.value.replace(/\D/g, '').slice(0, 5) })} required inputMode="numeric" autoComplete="postal-code" />
         <Field label={t('fields.city')} value={draft.city} error={errors.city} onChange={(event) => update({ city: event.target.value })} required maxLength={60} autoComplete="address-level2" />
-        <Field label={t('fields.postalCode')} value={draft.postalCode} error={errors.postalCode} onChange={(event) => update({ postalCode: event.target.value.replace(/\D/g, '').slice(0, 5) })} required inputMode="numeric" autoComplete="postal-code" />
         <Field label={t('fields.fiscalAddress')} hint={t('hints.fiscalAddress')} value={draft.fiscalAddress} error={errors.fiscalAddress} onChange={(event) => update({ fiscalAddress: event.target.value })} maxLength={200} autoComplete="street-address" />
       </div>
 
@@ -115,11 +108,9 @@ export function CommunityStep({ draft, errors, update, appHost }: StepProps & { 
       </div>
       <CheckboxField label={t('fields.ley49')} hint={ownerLocked ? t('hints.ley49Owner') : t('hints.ley49')} checked={draft.ley49} disabled={ownerLocked} error={errors.ley49} onChange={(event) => update({ ley49: event.target.checked })} />
 
-      <h3 className="font-corp text-lg font-extrabold text-varsity-navy">{t('publicTitle')}</h3>
-      <div className="mobile-stack grid gap-4 md:grid-cols-2">
-        <SelectField label={t('fields.contentLocale')} hint={t('hints.contentLocale')} value={draft.contentLocale} onChange={(event) => update({ contentLocale: event.target.value as RegistrationDraft['contentLocale'] })} options={CONTENT_LOCALES.map((locale) => ({ value: locale, label: t(`contentLocale.${locale}`) }))} />
-        <CheckboxField label={t('fields.publicIndexing')} hint={t('hints.publicIndexing')} checked={draft.publicIndexing} onChange={(event) => update({ publicIndexing: event.target.checked })} />
-      </div>
+      <p className="rounded-xl bg-patio-cream p-3 text-sm text-ink-soft" data-testid="registration-public-defaults">
+        {t('publicDefaults', { language: t(`contentLocale.${draft.contentLocale}`) })}
+      </p>
     </div>
   );
 }

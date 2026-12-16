@@ -4,7 +4,7 @@ import { validateTaxId } from '@/core/tax/tax-id';
 import { withE2eDb } from './auth-support';
 import { E2E_SCHEMA } from './e2e-database';
 import { expectMobileStackIsOneColumn, expectNoHorizontalOverflow, expectNoMissingTranslations, expectNoSeriousA11yViolations, trackConsoleErrors } from './helpers';
-import { registerEntityAndEnterPanel } from './panel-support';
+import { openFold, registerEntityAndEnterPanel } from './panel-support';
 
 /**
  * QA-S02 y QA-S05 · cabecera de gestión, cuadro de mandos, kit de medallas y Modelo 182 del panel (Sprint 4.1), en escritorio (1440) y móvil
@@ -62,6 +62,7 @@ test.describe('Panel de la entidad: cuadro de mandos, medallas y Modelo 182', ()
     await expect(page.getByText(/^WLT-ESC-[A-Z2-9]{6}$/)).toBeVisible();
     await expect(page.getByText('Documentos pendientes')).toBeVisible();
     await expect(page.getByText(/^Cupos del curso/)).toBeVisible();
+    await openFold(page, 'quotas-card');
     await expect(page.getByText(/Mantenimiento de la plataforma: 0,00\s€/)).toBeVisible();
     await expect(page.getByText(/Desactivado/)).toHaveCount(0);
     await expect(page.getByText('Doble firma (1 de 2 listas)', { exact: true })).toBeVisible();
@@ -72,7 +73,8 @@ test.describe('Panel de la entidad: cuadro de mandos, medallas y Modelo 182', ()
     await expect(steps).toHaveCount(3);
     await expect(steps.nth(0)).toContainText('Falta que la otra persona firmante');
     await expect(page.getByRole('button', { name: /Filtrar/ })).toHaveCount(0);
-    // Medallas: aún ninguna conseguida, así que no hay kit y se explica en positivo qué falta.
+    // Medallas: aún ninguna conseguida, así que no hay kit y se explica en positivo qué falta. Van plegadas bajo el cuadro de mandos.
+    await openFold(page, 'medals-fold');
     await expect(page.getByRole('heading', { name: 'Medallas KORUM' })).toBeVisible();
     await expect(page.getByText('Siguiente medalla: os falta 1 campaña conseguida y liquidada este curso.')).toBeVisible();
     await expect(page.getByRole('button', { name: /Sello y texto para redes/ })).toHaveCount(0);
@@ -95,7 +97,8 @@ test.describe('Panel de la entidad: cuadro de mandos, medallas y Modelo 182', ()
     await page.reload();
 
     // --- Cuadro de mandos con datos ---
-    await expect(page.getByText('Titular verificado')).toBeVisible();
+    await expect(page.getByText('Documentos verificados')).toBeVisible();
+    await openFold(page, 'quotas-card');
     await expect(page.getByText(/Beca de medalla/)).toContainText('+1.000,00');
     // Medalla recién conseguida (Sprint 5.18a): el cuadro de mandos la celebra con las campañas del curso y la beca que hay ahora.
     const celebration = page.getByTestId('medal-level-up');
@@ -126,6 +129,7 @@ test.describe('Panel de la entidad: cuadro de mandos, medallas y Modelo 182', ()
     if (isMobile) await expectMobileStackIsOneColumn(page);
 
     // --- Kit de medallas: Bronce y Plata conseguidas, Oro por conseguir ---
+    await openFold(page, 'medals-fold');
     const levels = page.getByRole('heading', { name: 'Medallas KORUM' }).locator('xpath=ancestor::section[1]').getByRole('listitem');
     await expect(levels.filter({ hasText: 'Medalla Oro' })).toContainText('Siguiente medalla: os falta 1 campaña conseguida y liquidada este curso.');
     await expect(levels.filter({ hasText: 'Medalla Oro' }).getByRole('button')).toHaveCount(0);
@@ -179,11 +183,11 @@ test.describe('Panel de la entidad: cuadro de mandos, medallas y Modelo 182', ()
     // --- Otros idiomas y navegación entre secciones ---
     await page.goto(`/ca/panel/${slug}`);
     await expect(page.getByRole('link', { name: 'Quadre de comandament' })).toHaveAttribute('aria-current', 'page');
-    await expect(page.getByRole('heading', { name: 'Medalles KORUM' })).toBeVisible();
+    await expect(page.getByTestId('medals-fold').locator('summary')).toContainText('Medalles KORUM');
     await expect(page.getByRole('heading', { name: 'Model 182 (donatius)' })).toBeVisible();
     await checkPage(page, errors);
     await page.goto(`/en/panel/${slug}`);
-    await expect(page.getByRole('heading', { name: 'KORUM medals' })).toBeVisible();
+    await expect(page.getByTestId('medals-fold').locator('summary')).toContainText('KORUM medals');
     await expect(page.getByRole('heading', { name: 'Form 182 (donations)' })).toBeVisible();
     await checkPage(page, errors);
     await page.getByRole('link', { name: 'Achievements' }).click();

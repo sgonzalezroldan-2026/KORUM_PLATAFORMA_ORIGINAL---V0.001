@@ -242,7 +242,12 @@ export async function loadFreshStudioContext(db: Db, organizationId: string, now
 /** Contexto del Estudio y lista de iniciativas de la entidad (las más recientes primero) para el selector. */
 export async function getStudioOverview(db: KorumPrismaClient, actor: SessionActor, organizationId: string) {
   await authorizeTenant(db, actor, organizationId, { roles: STAFF, action: 'studio.overview', targetType: 'Initiative' });
-  const context = await loadFreshStudioContext(db, organizationId, new Date());
+  const [base, lastCampaign] = await Promise.all([
+    loadFreshStudioContext(db, organizationId, new Date()),
+    // Solo una conseguida sirve de referencia: en marcha el número es parcial y, al devolver, cada devolución lo resta (acabaría en cero).
+    db.initiative.findFirst({ where: { organizationId, format: 'BUDGET', status: { in: ['GOAL_REACHED', 'CLOSED'] } }, orderBy: [{ closesAt: 'desc' }, { id: 'desc' }], select: { title: true, totalContributions: true } })
+  ]);
+  const context = { ...base, lastCampaign: lastCampaign ? { title: lastCampaign.title, contributions: lastCampaign.totalContributions } : null };
   const [initiatives, openDrafts] = await Promise.all([
     db.initiative.findMany({ where: { organizationId }, orderBy: { id: 'desc' }, select: { id: true, walletEscrowId: true, title: true, format: true, ticketSubtype: true, status: true } }),
     db.initiative.count({ where: { organizationId, status: 'BUDGETING' } })

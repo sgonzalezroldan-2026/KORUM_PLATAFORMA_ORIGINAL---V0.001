@@ -335,7 +335,7 @@ describe('QA-SEC13 · maquetación del expediente con los textos reales', () => 
     // En el registro, el cargo con el mismo nombre que en las firmas, en el idioma del expediente.
     expect(text).toContain('Quién: Lucía Ferrer · Dirección');
     expect(textOf({ ...consoleInitiative, audit: [{ ...common.audit[0]!, actor: { kind: 'member', name: 'Lucía Ferrer', role: 'DIRECTOR', roleLabel: 'Dirección del centro' } }] }, 'en')).toMatch(/Who: Lucía Ferrer · (?!Dirección)/);
-    expect(text).toContain('Cofirma: una persona que ya no firma por la entidad');
+    expect(text).toContain('Segunda firma: una persona que ya no firma por la entidad');
     expect(text).toContain('Toldos para el patio');
     expect(text).not.toContain('?');
     expect(text).toContain('motivo: la entidad la publicó');

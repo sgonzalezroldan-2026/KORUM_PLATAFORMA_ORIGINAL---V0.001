@@ -18,11 +18,13 @@ export interface MedalKitProps {
   vertical: 'SCHOOL' | 'SPORTS_CLUB' | 'CULTURAL';
   period: string;
   levels: MedalLevel[];
+  /** El título ya lo pone el desplegable que la contiene: aquí solo lo leen los lectores de pantalla. */
+  titleHidden?: boolean;
 }
 
 const linkButton = 'tactile-btn w-full justify-center text-center';
 
-export function MedalKit({ orgSlug, entityName, vertical, period, levels }: MedalKitProps) {
+export function MedalKit({ orgSlug, entityName, vertical, period, levels, titleHidden = false }: MedalKitProps) {
   const t = useTranslations('panel.medals');
   const locale = useLocale();
   const money = (cents: number) => formatCents(cents, isLocale(locale) ? locale : 'es');
@@ -65,7 +67,7 @@ export function MedalKit({ orgSlug, entityName, vertical, period, levels }: Meda
   return (
     <section aria-labelledby={`${headingId}-title`} className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
-        <h2 id={`${headingId}-title`} className="font-joy text-lg font-bold text-varsity-navy">
+        <h2 id={`${headingId}-title`} className={titleHidden ? 'sr-only' : 'font-joy text-lg font-bold text-varsity-navy'}>
           {t('title')}
         </h2>
         <p className="text-sm text-ink-soft">{t('intro')}</p>

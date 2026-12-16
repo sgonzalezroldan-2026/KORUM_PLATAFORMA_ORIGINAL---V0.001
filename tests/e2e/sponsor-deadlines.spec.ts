@@ -5,7 +5,7 @@ import { emailTo, uniqueEmail, withE2eDb } from './auth-support';
 import { E2E_SCHEMA } from './e2e-database';
 import { E2E_SERVER_ENV } from './e2e-env';
 import { expectMobileStackIsOneColumn, expectNoHorizontalOverflow, expectNoMissingTranslations, expectNoSeriousA11yViolations, trackConsoleErrors } from './helpers';
-import { registerEntityAndEnterPanel } from './panel-support';
+import { registerEntityAndEnterPanel, openRunning } from './panel-support';
 
 /**
  * Sprint 5.16c · Comercios en publicidad: plazos, factura de la entidad, renovación y bajas (QA-COM13 y QA-COM14), como personas reales con cobros simulados.
@@ -97,6 +97,7 @@ test.describe('Sprint 5.16c · plazos de los comercios en publicidad', () => {
     expect(received).toContain('quedas admitido');
 
     await page.goto(`/panel/${entity.slug}/aprobaciones`);
+    await openRunning(page);
     const card = page.getByTestId('moderation-sponsor').filter({ hasText: name });
     await server(card.getByTestId('sponsor-decision-deadline')).toContainText('Si no decidís, quedará admitido.');
     if (isMobile) await expectMobileStackIsOneColumn(page);
@@ -115,7 +116,8 @@ test.describe('Sprint 5.16c · plazos de los comercios en publicidad', () => {
     await expect(invoice).toContainText('21,00');
     await invoice.getByLabel(/Factura de .+ \(PDF\)/).setInputFiles(PDF);
     await invoice.getByRole('button', { name: /Subir la factura/ }).click();
-    await server(invoice).toContainText(`Factura subida: se la hemos enviado a ${name}.`);
+    // La tarjeta sale de «Te toca a ti»: la confirmación se anuncia arriba de los comercios, donde sigue a la vista (Sprint 5.25b).
+    await server(page.getByTestId('approvals-notice').filter({ hasText: `Factura subida: se la hemos enviado a ${name}.` })).toBeFocused();
     await server(page.getByTestId('moderation-sponsor').filter({ hasText: name }).getByTestId('sponsor-entity-invoice')).toHaveAttribute('data-state', 'uploaded');
     await expectNoMissingTranslations(page);
     await expectNoSeriousA11yViolations(page);
@@ -148,6 +150,7 @@ test.describe('Sprint 5.16c · plazos de los comercios en publicidad', () => {
     const since = Date.now();
     await sponsor(shop, entity.slug, name, email);
     await page.goto(`/panel/${entity.slug}/aprobaciones`);
+    await openRunning(page);
     const card = page.getByTestId('moderation-sponsor').filter({ hasText: name });
     await card.getByRole('button', { name: /Aprobar comercio/ }).click();
     await server(page.locator('#comercios').getByTestId('approvals-notice')).toContainText(`${name} ya es comercio amigo`);

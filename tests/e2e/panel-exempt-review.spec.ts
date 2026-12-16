@@ -111,7 +111,7 @@ test('QA-FIN14 · excursión al 0 %: destino declarado, justificante, revisión,
   // --- La ficha pública lleva el sello ---
   await page.goto(`/${entity.slug}/iniciativas/${initiativeId}`);
   await server(page.getByTestId('detail-social-reviewed')).toContainText('Causa solidaria revisada por KORUM', NAVIGATION);
-  await expect(page.getByTestId('detail-social-reviewed-note')).toContainText('De la campaña y de su dinero responde la entidad');
+  await expect(page.getByTestId('detail-social-reviewed-note')).toContainText('De la iniciativa y de su dinero responde la entidad');
   await checkPage(page, isMobile);
 
   expect(errors).toEqual([]);

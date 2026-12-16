@@ -21,7 +21,7 @@ import { useFocusPainted } from '@/lib/use-focus-painted';
 
 const STEPS = ['community', 'signers', 'activation'] as const;
 const STEP_FIELDS: ReadonlyArray<ReadonlyArray<string>> = [
-  ['vertical', 'name', 'slug', 'provinceCode', 'city', 'postalCode', 'fiscalAddress', 'legalName', 'legalForm', 'centerOwnership', 'ley49', 'contentLocale', 'publicIndexing'],
+  ['vertical', 'name', 'slug', 'city', 'postalCode', 'fiscalAddress', 'legalName', 'legalForm', 'centerOwnership', 'ley49'],
   ['director', 'signatureMode', 'cosigner', 'singleSignatureConfirmed'],
   ['representationDeclared']
 ];
@@ -44,7 +44,6 @@ export function RegistrationWizard({ exemptLimitCents, exemptTerms, appHost, leg
     vertical: 'SCHOOL',
     name: '',
     slug: '',
-    provinceCode: '',
     city: '',
     postalCode: '',
     fiscalAddress: '',

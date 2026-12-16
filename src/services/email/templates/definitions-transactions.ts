@@ -141,8 +141,13 @@ const doubleCheckPayload = z.object({
   targetTitle: z.string().min(1).max(200),
   token: z.string().min(20).max(128),
   otp: z.string().regex(/^\d{6}$/),
-  expiresAt: z.iso.datetime()
+  expiresAt: z.iso.datetime(),
+  /** Firmas que faltaban al pedir el enlace, contando la de quien lo recibe. Sin él en los mensajes anteriores al Sprint 5.25b. */
+  missing: z.number().int().min(1).max(2).optional()
 });
+
+/** El título en el asunto: entero casi siempre; uno muy largo, recortado. */
+const shortTitle = (title: string): string => (title.length > 60 ? `${title.slice(0, 59)}…` : title);
 
 export const doubleCheckPending: TemplateDefinition<z.infer<typeof doubleCheckPayload>> = {
   schema: doubleCheckPayload,
@@ -152,12 +157,15 @@ export const doubleCheckPending: TemplateDefinition<z.infer<typeof doubleCheckPa
   build(payload, context) {
     const { t } = context;
     const organization = organizationOf(context, 'doubleCheck.pending');
-    const what = t(payload.targetType === 'IDEA_APPROVAL' ? 'doubleCheck.ideaApproval' : payload.targetType === 'ACTIVITY_FUND_PAYOUT' ? 'doubleCheck.activityFund' : 'doubleCheck.payout', { title: payload.targetTitle });
+    const whatKey = payload.targetType === 'IDEA_APPROVAL' ? 'doubleCheck.ideaApproval' : payload.targetType === 'ACTIVITY_FUND_PAYOUT' ? 'doubleCheck.activityFund' : 'doubleCheck.payout';
+    const what = t(whatKey, { title: payload.targetTitle });
+    const { missing } = payload;
     return {
-      subject: t('doubleCheck.subject', { organization: organization.name }),
+      // El asunto dice qué se firma, cuántas firmas faltan y cuánto se tarda (Sprint 5.25b, R-16).
+      subject: missing === undefined ? t('doubleCheck.subject', { organization: organization.name }) : t('doubleCheck.subjectMissing', { missing, organization: organization.name, what: t(whatKey, { title: shortTitle(payload.targetTitle) }) }),
       preheader: t('doubleCheck.preheader'),
       title: t('doubleCheck.title'),
-      paragraphs: [t('doubleCheck.body', { expires: context.formatDateTime(payload.expiresAt) })],
+      paragraphs: [...(missing === undefined ? [] : [t('doubleCheck.missing', { missing })]), t('doubleCheck.body', { expires: context.formatDateTime(payload.expiresAt) })],
       facts: [{ label: t('doubleCheck.what'), value: what }],
       highlight: { label: t('doubleCheck.codeLabel'), value: payload.otp },
       // El token va en el fragmento (#): el navegador no lo envía al servidor, así que no queda en registros ni en `Referer`.

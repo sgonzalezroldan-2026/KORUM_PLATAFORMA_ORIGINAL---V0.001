@@ -7,6 +7,7 @@ import { emailTo, uniqueEmail, withE2eDb } from './auth-support';
 import { trackConsoleErrors } from './helpers';
 import { buyTickets, createGatePin, donate, enterGate, expectNoMoneyNorPersonalData, ledgerOf, moneyIn, parseMoney, scanPass, sponsor } from './journey-stages';
 import { activateCosigner, checkPage, createKorumReviewer, localized, NAVIGATION, newPerson, pdfFile, photoFile, readQrCode, registerEntity, server, signInFamily, signInStaff, signingEmail, signWithEmailCode, translator, type JourneyEntity, type Lang, type T } from './journey-support';
+import { openRunning } from './panel-support';
 
 /**
  * Sprint 5.6 · QA-X03 · Recorrido de certificación de extremo a extremo, como lo vivirían las personas de una entidad real, en escritorio (1440) y móvil (430)
@@ -159,6 +160,7 @@ for (const locale of ['es', 'ca'] as const) {
 
       // La entidad la revisa y abre las firmas.
       await page.goto(localized(locale, `/panel/${entity.slug}/aprobaciones`));
+      await openRunning(page);
       const card = page.getByTestId('moderation-idea').filter({ hasText: ideaTitle });
       await server(card).toHaveAttribute('data-phase', 'PHASE0_MOD');
       await checkPage(page, isMobile);
@@ -187,6 +189,7 @@ for (const locale of ['es', 'ca'] as const) {
     // ───────────── 4. Doble firma: la idea se convierte en iniciativa ─────────────
     const initiativeId = await test.step('doble firma de la idea: 1/2 → 2/2 con dos personas y enlaces de un solo uso', async () => {
       await page.goto(localized(locale, `/panel/${entity.slug}/aprobaciones`));
+      await openRunning(page);
       const card = page.getByTestId('moderation-idea').filter({ hasText: ideaTitle });
       await server(card).toHaveAttribute('data-phase', 'DOUBLE_CHECK');
       await expect(card).toContainText(t('panel.approvals.doubleCheck.progress', { total: 2, signed: 0 }));
@@ -276,6 +279,7 @@ for (const locale of ['es', 'ca'] as const) {
       // Una entidad nueva está en donación (Sprint 5.16a, decisión 23): el comercio dona sin moderación, su dinero ya suma y no sale con categoría en el
       // directorio (su agradecimiento solo con el nombre llega en el 5.16b).
       await page.goto(localized(locale, `/panel/${entity.slug}/aprobaciones`));
+      await openRunning(page);
       await server(page.getByRole('heading', { level: 1 })).toBeVisible();
       const sponsorCard = page.getByTestId('moderation-sponsor').filter({ hasText: shopName });
       await server(sponsorCard).toContainText(t('panel.sponsors.status.APPROVED'));

@@ -9,7 +9,7 @@ import { validateTaxId } from '@/core/tax/tax-id';
 import { emailTo, holdingChargeClosings, withE2eDb } from './auth-support';
 import { E2E_SERVER_ENV } from './e2e-env';
 import { expectMobileStackIsOneColumn, expectNoHorizontalOverflow, expectNoMissingTranslations, expectNoSeriousA11yViolations, trackConsoleErrors } from './helpers';
-import { registerEntityAndEnterPanel } from './panel-support';
+import { registerEntityAndEnterPanel, openFold } from './panel-support';
 
 /**
  * Sprint 5.13 · Reglas de las entradas en navegador (QA-TKT10), con la compilación de producción (y, desde el Sprint 5.20b2, el aviso de lo que costaría a la
@@ -222,7 +222,8 @@ test.describe('Sprint 5.13 · fecha y cancelación de un evento', () => {
 
     // --- La pizarra del Estudio: el neto es «si se vende todo el aforo» ---
     await page.goto(`/panel/${entity.slug}/estudio`);
-    await page.getByRole('link', { name: '+ Nueva taquilla' }).click();
+    await openFold(page, 'studio-new-menu');
+    await page.getByTestId('studio-new-ticketing').click();
     await server(page.getByTestId('studio-ticket-net-note')).toContainText('al llegar la fecha del evento la entidad recibe lo vendido');
     await expect(page.locator('body')).toContainText('Neto para la entidad si se vende todo el aforo');
     await expectNoMissingTranslations(page);

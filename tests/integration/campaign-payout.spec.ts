@@ -9,6 +9,7 @@ import type { MemberRole } from '@/generated/prisma/enums';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { ResourceNotFoundError, TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
 import { loadCampaignPayouts } from '@/services/panel/campaign-payouts-data';
+import { loadTodayTasks } from '@/services/panel/today-tasks.service';
 import { replanBlockedSplits, resumeCampaignPayouts, settleSignedCampaignPayout } from '@/services/payments/campaign-payout-settlement';
 import { MockPaycometProvider } from '@/services/payments/mock-paycomet';
 import { handlePaymentWebhook } from '@/services/payments/paycomet-webhook.service';
@@ -154,6 +155,19 @@ async function legacyProviderPayout(organizationId: string, initiativeId: number
       ...(status === 'EXECUTED' ? { executedAt: new Date() } : {})
   });
 }
+
+describe('«Hoy toca» con una liquidación sin justificante (Sprint 5.25b, QA-PRD02)', () => {
+  it('pide la firma que falta y, con las firmas puestas, ofrece cobrar: el justificante es opcional', async () => {
+    const context = await team();
+    const { organization, director } = context;
+    const { initiative } = await reached(organization.id);
+    const payoutKinds = async () => (await loadTodayTasks(db, SECRET, director, organization.id)).tasks.filter((task) => task.kind === 'SIGN' || task.kind === 'PAYOUT_REDO' || task.kind === 'CASH_PAYOUT');
+    await requestCampaignPayout(db, deps(), director, organization.id, organizationRequest(initiative.id, null));
+    expect(await payoutKinds()).toEqual([expect.objectContaining({ kind: 'SIGN', what: 'PAYOUT', targetId: initiative.id })]);
+    await signBoth(context);
+    expect(await payoutKinds()).toEqual([expect.objectContaining({ kind: 'CASH_PAYOUT', initiativeId: initiative.id })]);
+  });
+});
 
 describe('QA-S03 · pedir la liquidación exige meta, la casilla del destino y quien firma', () => {
   it('rechaza lo que no se puede liquidar, con su motivo', async () => {

@@ -10,7 +10,7 @@ import { organizationOf } from './template-guards';
 
 const alias = z.string().regex(/^#FAM-\d{4}$/);
 
-const quorumPayload = z.object({ ideaId: z.number().int().positive(), alias, ideaTitle: z.string().min(1).max(200) });
+const quorumPayload = z.object({ ideaId: z.number().int().positive(), alias, ideaTitle: z.string().min(1).max(200), signatures: z.number().int().min(1).max(2).optional() });
 export const ideaQuorumReached: TemplateDefinition<z.infer<typeof quorumPayload>> = {
   schema: quorumPayload,
   needs: 'organization',
@@ -18,7 +18,7 @@ export const ideaQuorumReached: TemplateDefinition<z.infer<typeof quorumPayload>
     const { t } = context;
     const organization = organizationOf(context, 'idea.quorumReached');
     return {
-      subject: t('idea.quorumReached.subject', { title: payload.ideaTitle }),
+      subject: payload.signatures === undefined ? t('idea.quorumReached.subject', { title: payload.ideaTitle }) : t('idea.quorumReached.subjectSignatures', { title: payload.ideaTitle, count: payload.signatures }),
       preheader: t('idea.quorumReached.preheader'),
       title: t('idea.quorumReached.title'),
       paragraphs: [t('idea.quorumReached.body', { title: payload.ideaTitle, alias: payload.alias }), t('idea.quorumReached.next')],

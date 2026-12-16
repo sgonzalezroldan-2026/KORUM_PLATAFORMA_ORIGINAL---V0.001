@@ -94,6 +94,10 @@ describe('QA-C05 · catálogos de traducción', () => {
       'email.debt.rulesChanged.fromTo',
       // Certificado de saldo cero (Sprint 5.20c3b): «NIF» se escribe igual en catalán.
       'panel.settings.exit.certificatePdf.taxId',
+      // «Iniciativa preferida» se escribe igual en catalán (Sprint 5.25b, «iniciativa» para las familias).
+      'hucha.pledge.campaignLabel', 'privacy.export.fields.pledgeCampaign',
+      // Botones de «Hoy toca» que se escriben igual en castellano y catalán (Sprint 5.25b).
+      'panel.today.cta.CASH_PAYOUT', 'panel.today.cta.EXPIRED_DECIDE', 'panel.today.cta.GATE_PIN', 'panel.today.cta.IDEAS_ATTENTION', 'panel.today.cta.IDEAS_REVIEW', 'panel.today.cta.PAYOUT_REDO', 'panel.today.cta.SPONSORS',
       // Equipo que firma (Sprint 5.2): «Cofirma» se escribe igual en catalán (el término que usa la propia sección).
       'admin.org360.seats.role.COSIGNER', 'email.signer.handover.seat.COSIGNER', 'panel.approvals.doubleCheck.roles.COSIGNER', 'panel.settings.team.seat.COSIGNER', 'panel.signers.role.COSIGNER',
       // Buzón de ideas y logros (Sprint 3.6): «Compartir», «Foto» y «Publicar foto» se escriben igual en catalán.

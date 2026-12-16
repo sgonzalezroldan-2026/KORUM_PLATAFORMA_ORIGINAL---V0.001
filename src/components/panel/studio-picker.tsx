@@ -14,6 +14,9 @@ import { TemplateArt } from './template-illustration';
 
 type Status = Parameters<typeof StatusBadge>[0]['status'];
 
+/** Las que están en marcha primero, después los borradores y al final lo terminado (Sprint 5.25b, R-18). Dentro de cada grupo, la más nueva. */
+const STATUS_ORDER: Record<Status, number> = { FUNDRAISING: 0, GOAL_REACHED: 1, EXPIRED: 2, RESIZE_VOTING: 3, REFUNDING: 4, BUDGETING: 5, CLOSED: 6, REFUNDED: 7, CANCELLED: 8 };
+
 export interface StudioPickerProps {
   locale: Locale;
   orgSlug: string;
@@ -29,6 +32,8 @@ export async function StudioPicker({ locale, orgSlug, vertical, forProfitSchool 
   const t = await getTranslations({ locale, namespace: 'panel.studio' });
   const base = `/panel/${orgSlug}/estudio`;
   const templates = templatesFor(vertical).filter((template) => !forProfitSchool || template.format === 'TICKETING');
+  const ordered = [...initiatives].sort((a, b) => STATUS_ORDER[a.status as Status] - STATUS_ORDER[b.status as Status]);
+  const option = 'inline-flex min-h-11 items-center gap-2 rounded-xl px-3 font-bold text-varsity-navy underline-offset-4 hover:underline';
 
   return (
     <div className="flex flex-col gap-8">
@@ -42,26 +47,65 @@ export async function StudioPicker({ locale, orgSlug, vertical, forProfitSchool 
           </p>
         ) : null}
         {canCreate ? (
-          <div className="flex flex-wrap gap-3">
-            {forProfitSchool ? null : (
-              <Link href={`${base}?nueva=presupuesto`} className="tactile-btn" data-testid="studio-new-budget">
-                <span aria-hidden="true">{'🏗️ '}</span>
-                {t('picker.newBudget')}
-              </Link>
-            )}
-            <Link href={`${base}?nueva=taquilla`} className="tactile-btn" data-testid="studio-new-ticketing">
-              <span aria-hidden="true">{'🎟️ '}</span>
-              {t('picker.newTicketing')}
-            </Link>
-            <Link href={`${base}?nueva=vales`} className="tactile-btn" data-testid="studio-new-vouchers">
-              <span aria-hidden="true">{'🧾 '}</span>
-              {t('picker.newVouchers')}
-            </Link>
-          </div>
+          <details className="group self-start" data-testid="studio-new-menu">
+            <summary className="tactile-btn cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+              {t('picker.new')}
+              <span aria-hidden="true" className="transition-transform group-open:rotate-180 motion-reduce:transition-none">{' ▾'}</span>
+            </summary>
+            <ul className="korum-trust-vault mt-2 flex flex-col p-2">
+              {forProfitSchool ? null : (
+                <li>
+                  <Link href={`${base}?nueva=presupuesto`} className={option} data-testid="studio-new-budget">
+                    <span aria-hidden="true">{'🏗️'}</span>
+                    {t('picker.newBudget')}
+                  </Link>
+                </li>
+              )}
+              <li>
+                <Link href={`${base}?nueva=taquilla`} className={option} data-testid="studio-new-ticketing">
+                  <span aria-hidden="true">{'🎟️'}</span>
+                  {t('picker.newTicketing')}
+                </Link>
+              </li>
+              <li>
+                <Link href={`${base}?nueva=vales`} className={option} data-testid="studio-new-vouchers">
+                  <span aria-hidden="true">{'🧾'}</span>
+                  {t('picker.newVouchers')}
+                </Link>
+              </li>
+            </ul>
+          </details>
         ) : (
           <p role="status" className="rounded-xl border-2 border-amber-400 bg-amber-50 p-3 text-sm font-semibold text-amber-950">
             {t('picker.tooManyDrafts', { max: maxDrafts })}
           </p>
+        )}
+      </section>
+
+      <section aria-labelledby="studio-existing" className="flex flex-col gap-3">
+        <h2 id="studio-existing" className="font-corp text-xl font-extrabold text-varsity-navy">
+          {t(forProfitSchool ? 'picker.existingTitleSchool' : 'picker.existingTitle')}
+        </h2>
+        {initiatives.length === 0 ? (
+          <p className="rounded-xl bg-white p-4 text-ink-soft">{t(forProfitSchool ? 'picker.existingEmptySchool' : 'picker.existingEmpty')}</p>
+        ) : (
+          <ul className="flex flex-col gap-2" data-testid="studio-existing">
+            {ordered.map((item) => (
+              <li key={item.id} className="korum-trust-vault flex flex-wrap items-center justify-between gap-3 p-3">
+                <div className="flex min-w-0 flex-col">
+                  <span className="font-corp font-extrabold text-varsity-navy wrap-anywhere">{item.title}</span>
+                  <span className="text-xs text-ink-soft">{`${item.walletEscrowId} · ${t(`format.${item.ticketSubtype === 'VOUCHER' ? 'VOUCHER' : item.format}`)}`}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <StatusBadge status={item.status as Status} />
+                  <Link href={`${base}?iniciativa=${item.id}`} className="inline-flex min-h-11 min-w-11 items-center justify-center font-bold text-varsity-navy underline underline-offset-4">
+                    {t(item.status === 'BUDGETING' ? 'picker.edit' : 'picker.open')}
+                    <span className="sr-only">{` ${item.title}`}</span>
+                  </Link>
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
       </section>
 
@@ -87,33 +131,6 @@ export async function StudioPicker({ locale, orgSlug, vertical, forProfitSchool 
             </li>
           ))}
         </ul>
-      </section>
-
-      <section aria-labelledby="studio-existing" className="flex flex-col gap-3">
-        <h2 id="studio-existing" className="font-corp text-xl font-extrabold text-varsity-navy">
-          {t(forProfitSchool ? 'picker.existingTitleSchool' : 'picker.existingTitle')}
-        </h2>
-        {initiatives.length === 0 ? (
-          <p className="rounded-xl bg-white p-4 text-ink-soft">{t(forProfitSchool ? 'picker.existingEmptySchool' : 'picker.existingEmpty')}</p>
-        ) : (
-          <ul className="flex flex-col gap-2" data-testid="studio-existing">
-            {initiatives.map((item) => (
-              <li key={item.id} className="korum-trust-vault flex flex-wrap items-center justify-between gap-3 p-3">
-                <div className="flex min-w-0 flex-col">
-                  <span className="font-corp font-extrabold text-varsity-navy wrap-anywhere">{item.title}</span>
-                  <span className="text-xs text-ink-soft">{`${item.walletEscrowId} · ${t(`format.${item.ticketSubtype === 'VOUCHER' ? 'VOUCHER' : item.format}`)}`}</span>
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <StatusBadge status={item.status as Status} />
-                  <Link href={`${base}?iniciativa=${item.id}`} className="inline-flex min-h-11 min-w-11 items-center justify-center font-bold text-varsity-navy underline underline-offset-4">
-                    {t(item.status === 'BUDGETING' ? 'picker.edit' : 'picker.open')}
-                    <span className="sr-only">{` ${item.title}`}</span>
-                  </Link>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
       </section>
     </div>
   );

@@ -80,7 +80,7 @@ export function SponsorMoneyDetail({ orgSlug, sponsor, canModerate }: { orgSlug:
           </ul>
         </section>
 
-        {canModerate && sponsor.status === 'CREDIT_POOL' && poolCents > 0 ? (
+        {canModerate && sponsor.status === 'CREDIT_POOL' && poolCents > 0 && sponsor.duplicateHeldUntil === null ? (
           sponsor.assignable.length > 0 ? (
             <form onSubmit={assign} className="flex flex-col gap-2" noValidate>
               <label htmlFor={ids.target} className="font-bold text-varsity-navy">

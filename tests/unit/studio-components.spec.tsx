@@ -3,12 +3,19 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { PosterConfigurator } from '@/components/panel/poster-configurator';
+import { StudioPicker } from '@/components/panel/studio-picker';
 import { StudioWorkbench, type StudioWorkbenchProps } from '@/components/panel/studio-workbench';
 import { TemplateArt } from '@/components/panel/template-illustration';
 import { CAMPAIGN_TEMPLATES } from '@/core/studio/campaign-templates';
 import type { StudioContext } from '@/core/studio/studio-board';
 import { blankStudioDraft, TICKETING_CATEGORY, type StudioDraft } from '@/core/studio/studio-draft';
 import { renderWithIntl } from '../utils/render-with-intl';
+
+vi.mock('next-intl/server', async () => {
+  const { createTranslator } = await import('next-intl');
+  const messages = (await import('../../messages/es.json')).default;
+  return { getTranslations: async ({ namespace }: { namespace: 'panel.studio' }) => createTranslator({ locale: 'es', messages, namespace }) };
+});
 
 const mocks = vi.hoisted(() => ({
   publish: vi.fn(),
@@ -260,5 +267,41 @@ describe('QA-S01 · cartel A4 y plantillas', () => {
       expect(svg?.getAttribute('aria-hidden')).toBe('true');
       unmount();
     }
+  });
+});
+
+describe('Sprint 5.25b · Estudio más fácil (R-18, R-19)', () => {
+  const item = (id: number, status: string) => ({ id, walletEscrowId: `WLT-ESC-${id}`, title: `Campaña ${id}`, format: 'BUDGET' as const, ticketSubtype: null, status });
+
+  it('un solo «Nueva…» con los tres formatos, y las campañas en marcha primero', async () => {
+    renderWithIntl(await StudioPicker({ locale: 'es', orgSlug: 'cervantes', vertical: 'SCHOOL', canCreate: true, maxDrafts: 20, initiatives: [item(4, 'CLOSED'), item(3, 'BUDGETING'), item(2, 'FUNDRAISING'), item(1, 'GOAL_REACHED')] }));
+    const menu = screen.getByTestId('studio-new-menu');
+    expect(menu).not.toHaveAttribute('open');
+    expect(within(menu).getAllByRole('link', { hidden: true })).toHaveLength(3);
+    expect(within(screen.getByTestId('studio-existing')).getAllByRole('listitem').map((row) => row.textContent?.match(/Campaña (\d)/)?.[1])).toEqual(['2', '1', '3', '4']);
+  });
+
+  it('el reto va plegado, dice si está activado y no se cierra al escribir un premio propio', async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<StudioWorkbench {...props(budget({ rewardEnabled: true }))} />);
+    const reward = screen.getByTestId('studio-reward');
+    expect(reward).not.toHaveAttribute('open');
+    expect(reward).toHaveTextContent('Activado');
+    await user.click(reward.querySelector('summary')!);
+    await user.selectOptions(screen.getByLabelText('Premio del reto'), 'CUSTOM');
+    const own = screen.getAllByLabelText('Premio del reto')[1]!;
+    await user.type(own, 'Tarde de juegos');
+    expect(own).toHaveValue('Tarde de juegos');
+    expect(screen.getByTestId('studio-reward')).toHaveAttribute('open');
+  });
+
+  it('la orientación de meta sale con el presupuesto escrito y no con la campaña ya publicada', () => {
+    renderWithIntl(<StudioWorkbench {...props(budget())} />);
+    expect(plain(screen.getByTestId('studio-goal-guide').textContent)).toContain('harían falta unas 236 aportaciones');
+  });
+
+  it('con los importes bloqueados no orienta sobre la meta', () => {
+    renderWithIntl(<StudioWorkbench {...props(budget(), { lock: 'SOFT' })} />);
+    expect(screen.queryByTestId('studio-goal-guide')).not.toBeInTheDocument();
   });
 });

@@ -6,7 +6,7 @@ import { defaultVoucherValidOn, latestVoucherValidOn } from '@/core/studio/studi
 import { emailTo, uniqueEmail, withE2eDb } from './auth-support';
 import { E2E_SERVER_ENV } from './e2e-env';
 import { expectBoardRowsReadable, expectMobileStackIsOneColumn, expectNoHorizontalOverflow, expectNoMissingTranslations, expectNoSeriousA11yViolations, trackConsoleErrors } from './helpers';
-import { registerEntityAndEnterPanel } from './panel-support';
+import { registerEntityAndEnterPanel, openFold } from './panel-support';
 
 /**
  * Sprint 5.14b · La venta de vales como la viven una entidad y una familia (QA-VAL03), con cobros simulados (`PAYCOMET_MODE=mock`):
@@ -65,7 +65,8 @@ test.describe('QA-VAL03 · venta de vales', () => {
     const entity = await registerEntityAndEnterPanel(page, isMobile);
     await withE2eDb((db) => db.query(`UPDATE "Organization" SET "kybStatus" = 'VERIFIED' WHERE slug = $1`, [entity.slug]));
     await page.goto(`/panel/${entity.slug}/estudio`);
-    await server(page.getByTestId('studio-new-vouchers')).toBeVisible();
+    await server(page.getByTestId('studio-new-menu')).toBeVisible();
+    await openFold(page, 'studio-new-menu');
     await page.getByTestId('studio-new-vouchers').click();
     await server(page.getByRole('heading', { level: 1, name: /Nueva venta de vales/ })).toBeVisible();
 

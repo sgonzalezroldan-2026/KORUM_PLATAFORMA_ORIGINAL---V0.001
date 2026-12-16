@@ -128,7 +128,7 @@ describe('cuadro de mandos (QA-S02)', () => {
     const steps = within(screen.getByRole('list', { name: 'Pasos hasta la primera campaña' })).getAllByRole('listitem');
     expect(steps).toHaveLength(3);
     expect(steps[0]).toHaveTextContent('Falta que la otra persona firmante active su cuenta');
-    expect(steps[1]).toHaveTextContent('Faltan los documentos del titular');
+    expect(steps[1]).toHaveTextContent('Faltan los documentos de la entidad');
     expect(steps[2]).toHaveTextContent('Desde el Estudio de edición diseñaréis la campaña');
     expect(screen.queryByRole('button', { name: /Filtrar/ })).toBeNull();
   });
@@ -269,7 +269,7 @@ describe('cabecera de gestión', () => {
     const header = await PanelManagementHeader({ locale: 'es', organization: headerOrg, signers, isDirector: true });
     renderWithIntl(header);
     expect(screen.getByText('WLT-ESC-AAAAAA')).toBeInTheDocument();
-    expect(screen.getByText('Titular verificado')).toBeInTheDocument();
+    expect(screen.getByText('Documentos verificados')).toBeInTheDocument();
     expect(screen.getByText('Cupos del curso 2026-2027')).toBeInTheDocument();
     expect(screen.getByText(/Sin comisión de plataforma/)).toHaveTextContent('400,00 € de 1.000,00 € disponibles');
     expect(screen.getByText(/Beca de medalla/)).toHaveTextContent('+1.000,00 € exentos de comisión');

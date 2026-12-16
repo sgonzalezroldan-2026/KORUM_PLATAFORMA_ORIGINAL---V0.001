@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { PILLAR_PAGES } from '@/lib/seo/marketing-routes';
 import { OFFICIAL_CULTURAL_GROUPS, OFFICIAL_SCHOOL_13_COURSES, OFFICIAL_SPORTS_CLUB_GROUPS, type ParticipationGroupCluster } from '@/types/korum.types';
 import { optionalFiscalAddressSchema } from './fiscal-address';
-import { provinceByCode } from './provinces';
+import { provinceByPostalCode } from './provinces';
 
 /**
  * Reglas del alta autónoma de una entidad (`/registro-comunidad`, ARQUITECTURA_LANDING §3, QA-M02). Funciones puras: el formulario las usa
@@ -69,7 +69,6 @@ export const SIGNATURE_MODES = ['DOUBLE', 'SINGLE'] as const;
 export const registrationSchema = z.object({
   vertical: z.enum(VERTICALS),
   name: plainText(3, 80),
-  provinceCode: z.string().regex(/^\d{2}$/),
   city: text(2, 60),
   postalCode: z.string().trim().regex(/^\d{5}$/),
   /** Calle y número del domicilio fiscal (decisión 183): opcional en el alta; sin él, la entidad no podrá enviar sus documentos a revisión. Vacío = sin domicilio. */
@@ -78,8 +77,9 @@ export const registrationSchema = z.object({
   legalForm: z.enum(LEGAL_FORMS),
   centerOwnership: z.enum(CENTER_OWNERSHIPS),
   ley49: z.boolean(),
-  contentLocale: z.enum(CONTENT_LOCALES),
-  publicIndexing: z.boolean(),
+  /** El alta ya no los pregunta (R-15): la web los rellena con el idioma de la persona y «sí a buscadores», y se cambian en Ajustes. */
+  contentLocale: z.enum(CONTENT_LOCALES).default('es'),
+  publicIndexing: z.boolean().default(true),
   slug: z.string().trim().toLowerCase(),
   /** El teléfono solo se pide a quien dirige: es el de contacto de la entidad. El de la segunda firma no se usaba y ya no se pide (R-15). */
   // El nombre de quien dirige sale en el email de invitación de la segunda firma (`L-045`): sin enlaces ni direcciones, como el cargo.
@@ -108,7 +108,6 @@ export type RegistrationIssue =
   | 'LEGAL_FORM_NOT_FOR_VERTICAL'
   | 'OWNERSHIP_REQUIRED'
   | 'UNKNOWN_PROVINCE'
-  | 'POSTAL_CODE_PROVINCE_MISMATCH'
   | 'SLUG_INVALID'
   | 'SLUG_RESERVED';
 
@@ -118,8 +117,7 @@ export const ISSUE_FIELD: Record<RegistrationIssue, string> = {
   SCHOOL_OWNER_NO_LEY49: 'ley49',
   LEGAL_FORM_NOT_FOR_VERTICAL: 'legalForm',
   OWNERSHIP_REQUIRED: 'centerOwnership',
-  UNKNOWN_PROVINCE: 'provinceCode',
-  POSTAL_CODE_PROVINCE_MISMATCH: 'postalCode',
+  UNKNOWN_PROVINCE: 'postalCode',
   SLUG_INVALID: 'slug',
   SLUG_RESERVED: 'slug'
 };
@@ -130,15 +128,14 @@ export function slugIssue(slug: string): RegistrationIssue | null {
 }
 
 /** Problemas de negocio y legales del alta (los de formato los da `registrationSchema`). */
-export function registrationIssues(input: Pick<RegistrationInput, 'vertical' | 'legalForm' | 'centerOwnership' | 'ley49' | 'provinceCode' | 'postalCode' | 'slug'>): RegistrationIssue[] {
+export function registrationIssues(input: Pick<RegistrationInput, 'vertical' | 'legalForm' | 'centerOwnership' | 'ley49' | 'postalCode' | 'slug'>): RegistrationIssue[] {
   const issues: RegistrationIssue[] = [];
   const school = input.vertical === 'SCHOOL';
   if (school && input.centerOwnership === 'NOT_APPLICABLE') issues.push('OWNERSHIP_REQUIRED');
   if (!LEGAL_FORMS_BY_VERTICAL[input.vertical].includes(input.legalForm)) issues.push('LEGAL_FORM_NOT_FOR_VERTICAL');
   if (school && input.centerOwnership === 'PUBLIC' && input.legalForm !== 'PARENTS_ASSOCIATION') issues.push('PUBLIC_SCHOOL_NEEDS_PARENTS_ASSOCIATION');
   if (input.legalForm === 'SCHOOL_OWNER' && input.ley49) issues.push('SCHOOL_OWNER_NO_LEY49');
-  if (!provinceByCode(input.provinceCode)) issues.push('UNKNOWN_PROVINCE');
-  else if (input.postalCode.slice(0, 2) !== input.provinceCode) issues.push('POSTAL_CODE_PROVINCE_MISMATCH');
+  if (!provinceByPostalCode(input.postalCode)) issues.push('UNKNOWN_PROVINCE');
   const slug = slugIssue(input.slug);
   if (slug) issues.push(slug);
   return [...new Set(issues)];

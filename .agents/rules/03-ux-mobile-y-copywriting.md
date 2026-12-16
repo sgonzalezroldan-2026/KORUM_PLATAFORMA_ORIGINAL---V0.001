@@ -50,6 +50,8 @@
 - **Prohibido** en textos públicos: "cuenta bancaria" referido a KORUM o a las huchas, "banco", "regulado por el Banco de España" referido a KORUM, "exención CNMV", "garantizado por ley", sellos o logotipos de organismos públicos.
 - En público, "Escrow" se dice **"hucha de la iniciativa"** o **"el dinero queda retenido en Paycomet hasta lograr la meta"**. "Escrow" se mantiene solo como término interno en código y documentación técnica.
 
+**Una palabra para cada cosa (decisión del promotor, 2026-11-21; construido en el Sprint 5.25b):** a las familias y a los comercios, siempre **«iniciativa»**; en el panel, «campaña», «evento» y «venta de vales», **«documentos de la entidad»** (nunca «KYB») y **«segunda firma»** (nunca «cofirma»); «liquidación» se queda, explicada la primera vez como «cobrar lo recaudado». La landing y los textos legales versionados no cambian. Lo vigila `tests/unit/vocabulary-5-25b.spec.ts` y el detalle está en el [glosario](../../docs/GLOSARIO.md).
+
 ## 5. Selectores de participación por vertical
 
 Con el reto colectivo activo (`rewardEnabled: true`), el desplegable carga la plantilla oficial del vertical (o los grupos personalizados de la entidad):

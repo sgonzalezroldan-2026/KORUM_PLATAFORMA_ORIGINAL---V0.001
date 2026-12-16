@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';
 import { FormAlert } from '@/components/auth/auth-ui';
 import { formatCents } from '@/core/finance/money';
+import { useApprovalsNotice } from './approvals-notice';
 import type { ModerationSponsorView } from '@/services/panel/sponsor-moderation-data';
 
 /** Errores de la ruta que tienen su propio texto; cualquier otro se dice de forma genérica. */
@@ -20,6 +21,7 @@ export function SponsorEntityInvoiceForm({ orgSlug, sponsor, maxBytes }: { orgSl
   const format = useFormatter();
   const locale = useLocale();
   const router = useRouter();
+  const announce = useApprovalsNotice();
   const ids = { file: useId(), help: useId() };
   const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -40,7 +42,9 @@ export function SponsorEntityInvoiceForm({ orgSlug, sponsor, maxBytes }: { orgSl
       const response = await fetch('/api/panel/comercios/factura', { method: 'POST', body: data });
       const body = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (response.ok && body.ok) {
-        setFeedback({ tone: 'success', text: t('saved', { name: sponsor.name }) });
+        // La primera factura saca la tarjeta de «Te toca a ti»: la confirmación va arriba, donde sigue a la vista (Sprint 5.25b).
+        if (uploadedAt === null && !sponsor.needsDecision) announce(t('saved', { name: sponsor.name }));
+        else setFeedback({ tone: 'success', text: t('saved', { name: sponsor.name }) });
         form.reset();
         router.refresh();
       } else setFeedback({ tone: 'error', text: t(`errors.${KNOWN_ERRORS.includes(body.error ?? '') ? body.error : 'generic'}`, { max }) });

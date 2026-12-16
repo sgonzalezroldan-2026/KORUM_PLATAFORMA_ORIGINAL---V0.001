@@ -105,7 +105,7 @@ describe('QA-F01 · listado con filtros ocultos', () => {
 
   it('sin campañas abiertas explica qué falta, sin botón de filtros', () => {
     renderCatalog([]);
-    expect(screen.getByText('Todavía no hay campañas abiertas')).toBeInTheDocument();
+    expect(screen.getByText('Todavía no hay iniciativas abiertas')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Filtrar/ })).toBeNull();
   });
 

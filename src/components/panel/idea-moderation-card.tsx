@@ -187,7 +187,7 @@ export function IdeaModerationCard({
           canRevalidate={canModerate && idea.daysRemaining > 0 && (idea.phase === 'PUBLIC_VOTING' || idea.phase === 'DOUBLE_CHECK')}
         />
       ) : null}
-      <IdeaCenterChat orgSlug={orgSlug} idea={idea} canWrite={canModerate} />
+      <IdeaCenterChat orgSlug={orgSlug} idea={idea} canWrite={canModerate} minVotes={minVotes} />
 
       {open && canModerate ? (
         <div className="flex flex-col gap-2">

@@ -102,7 +102,7 @@ test.describe('«Reenviarme mi enlace de voto» (heredado del 4.4b)', () => {
     const octet = () => 1 + Math.floor(Math.random() * 250);
     await page.setExtraHTTPHeaders({ 'x-forwarded-for': `10.${octet()}.${octet()}.${octet()}` });
     await page.goto('/cervantes/votacion');
-    await expect(page.getByRole('heading', { level: 1, name: 'Votación de la campaña' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Votación de la iniciativa' })).toBeVisible();
     const email = page.getByLabel('Tu email');
     await email.fill('sin-arroba');
     await page.getByRole('button', { name: 'Enviarme el enlace' }).click();

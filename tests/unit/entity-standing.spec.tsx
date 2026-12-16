@@ -211,7 +211,7 @@ describe('avisos por email de la baja y la suspensión (org.standing)', () => {
       appUrl: 'https://korum.example',
       organization
     });
-    expect(email.text).toContain('Los documentos del titular no son correctos');
+    expect(email.text).toContain('Los documentos de la entidad no son correctos');
     expect(email.text).toContain('El certificado no coincide.');
     expect(email.text).toContain('soporte@korum.example');
     expect(email.text).toContain('no publicar, cambiar, firmar ni mover dinero');

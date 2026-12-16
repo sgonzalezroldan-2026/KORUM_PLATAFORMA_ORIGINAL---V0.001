@@ -53,7 +53,7 @@ async function targetTitle(tx: Db, target: SignatureTarget): Promise<string> {
 }
 
 /** Escribe el enlace y el código en la bandeja de salida, en la misma transacción que el desafío: o existen los dos o ninguno. */
-export async function queueChallengeEmail(tx: Db, target: SignatureTarget, organizationId: string, signerUserId: string, challengeId: string, secrets: { token: string; otp: string; expiresAt: Date }): Promise<number> {
+export async function queueChallengeEmail(tx: Db, target: SignatureTarget, organizationId: string, signerUserId: string, challengeId: string, secrets: { token: string; otp: string; expiresAt: Date }, missing: number): Promise<number> {
   const signer = await tx.user.findUniqueOrThrow({ where: { id: signerUserId }, select: { email: true, locale: true } });
   const title = await targetTitle(tx, target);
   const message = await tx.outboxMessage.create({
@@ -64,7 +64,8 @@ export async function queueChallengeEmail(tx: Db, target: SignatureTarget, organ
       toAddress: signer.email,
       userId: signerUserId,
       organizationId,
-      payloadJson: { targetType: target.targetType, targetTitle: title.slice(0, 200), token: secrets.token, otp: secrets.otp, expiresAt: secrets.expiresAt.toISOString() }
+      // `missing`: cuántas firmas faltaban al pedir este enlace, contando la de quien lo recibe (Sprint 5.25b, R-16).
+      payloadJson: { targetType: target.targetType, targetTitle: title.slice(0, 200), token: secrets.token, otp: secrets.otp, expiresAt: secrets.expiresAt.toISOString(), missing }
     },
     select: { id: true }
   });

@@ -61,7 +61,7 @@ test.describe('Panel de la entidad: equipo que firma, grupos y marca', () => {
     await checkPage(page, errors, isMobile);
 
     // --- Corregir la invitación (email mal escrito): la anterior deja de valer y sale una nueva ---
-    const correct = page.getByRole('region', { name: 'Corregir la invitación de la cofirma' });
+    const correct = page.getByRole('region', { name: 'Corregir la invitación de la segunda firma' });
     await correct.getByRole('button', { name: 'Enviar la invitación corregida' }).click();
     await expect(correct.getByText('Revisa los campos marcados.')).toBeVisible();
     await expect(correct.getByLabel('Nombre y apellidos de quien entra')).toBeFocused();
@@ -101,7 +101,7 @@ test.describe('Panel de la entidad: equipo que firma, grupos y marca', () => {
     await checkPage(cosigner.page, cosignerErrors, isMobile);
 
     // --- Quien dirige recibe un aviso (sin nombres) que no le pide visto bueno; no puede vetar el relevo, solo reenviar la invitación ---
-    expect(await emailTo(entity.director, proposedAt, (text) => text.includes('No necesita tu visto bueno'))).not.toContain(incoming);
+    expect(await emailTo(entity.director, proposedAt, (text) => text.includes('El relevo no necesita tu visto bueno'))).not.toContain(incoming);
     await page.reload();
     const status = page.getByTestId('handover-status');
     await expect(status).toContainText('Pau Ferrer');
@@ -237,7 +237,7 @@ test.describe('Panel de la entidad: equipo que firma, grupos y marca', () => {
     // Con firma única no hay puesto de cofirma ni invitación pendiente.
     await expect(page.getByTestId('seat-COSIGNER-pending')).toHaveCount(0);
     await expect(page.getByTestId('seat-COSIGNER-empty')).toHaveCount(0);
-    await expect(page.getByRole('region', { name: 'Invitar a la cofirma' })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Invitar a la segunda firma' })).toHaveCount(0);
     await withE2eDb(async (db) => {
       const { rows } = await db.query(`SELECT o."signatureMode"::text AS mode, (SELECT count(*)::int FROM "AuditLog" a WHERE a."organizationId" = o.id AND a.action = 'signer.signature_mode_changed') AS audited FROM "Organization" o WHERE o.slug = $1`, [slug]);
       expect(rows[0]).toEqual({ mode: 'SINGLE', audited: 1 });

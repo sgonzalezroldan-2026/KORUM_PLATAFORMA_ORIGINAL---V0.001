@@ -5,6 +5,7 @@ import { IdeaModerationCard } from '@/components/panel/idea-moderation-card';
 import { SponsorModerationCard } from '@/components/panel/sponsor-moderation-card';
 import { SponsorRenewalRuleForm } from '@/components/panel/sponsor-renewal-rule-form';
 import { EmptyState } from '@/components/ui/empty-state';
+import { ideaNeedsMe, splitByTurn, sponsorNeedsMe } from '@/core/panel/approvals-turn';
 import { Link } from '@/i18n/navigation';
 import { getEnv } from '@/config/env';
 import { getKeyring } from '@/config/keyring';
@@ -56,6 +57,11 @@ export default async function ApprovalsPage({ params }: { params: Promise<{ loca
     </li>
   );
   const sponsorsToDecide = sponsors.open.filter((sponsor) => sponsor.needsDecision).length;
+  // «Te toca a ti» abierto y «En marcha» plegado (Sprint 5.25b, R-13). El Super-Admin no tiene turno: lo ve todo seguido.
+  const ideas = canModerate ? splitByTurn(data.open, (idea) => ideaNeedsMe(idea, data.minVotes)) : { mine: data.open, running: [] };
+  const shops = canModerate ? splitByTurn(sponsors.open, (sponsor) => sponsorNeedsMe(sponsor, sponsors.rule === 'MANUAL')) : { mine: sponsors.open, running: [] };
+  const runningClass = 'rounded-2xl border border-stone-200 bg-white p-4';
+  const summaryClass = 'min-h-11 cursor-pointer font-corp text-lg font-extrabold text-varsity-navy';
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8">
@@ -73,7 +79,7 @@ export default async function ApprovalsPage({ params }: { params: Promise<{ loca
       <ApprovalsNoticeProvider>
         <section aria-labelledby="approvals-open" className="flex flex-col gap-4">
           <h2 id="approvals-open" className="font-corp text-xl font-extrabold text-varsity-navy">
-            {t('openTitle', { count: data.open.length })}
+            {canModerate ? t('turnTitle', { count: ideas.mine.length }) : t('openTitle', { count: data.open.length })}
           </h2>
           {data.open.length === 0 ? (
             <EmptyState
@@ -89,7 +95,15 @@ export default async function ApprovalsPage({ params }: { params: Promise<{ loca
               }
             />
           ) : (
-            <ul className="flex flex-col gap-4">{data.open.map(card)}</ul>
+            <>
+              {ideas.mine.length > 0 ? <ul className="flex flex-col gap-4" data-testid="ideas-mine">{ideas.mine.map(card)}</ul> : null}
+              {ideas.running.length > 0 ? (
+                <details className={runningClass} data-testid="ideas-running">
+                  <summary className={summaryClass}>{t('runningTitle', { count: ideas.running.length })}</summary>
+                  <ul className="mt-4 flex flex-col gap-4">{ideas.running.map(card)}</ul>
+                </details>
+              ) : null}
+            </>
           )}
         </section>
 
@@ -128,7 +142,15 @@ export default async function ApprovalsPage({ params }: { params: Promise<{ loca
                 }
               />
             ) : (
-              <ul className="flex flex-col gap-4">{sponsors.open.map(sponsorCard)}</ul>
+              <>
+                {shops.mine.length > 0 ? <ul className="flex flex-col gap-4" data-testid="sponsors-mine">{shops.mine.map(sponsorCard)}</ul> : null}
+                {shops.running.length > 0 ? (
+                  <details className={runningClass} data-testid="sponsors-running">
+                    <summary className={summaryClass}>{tSponsors('runningTitle', { count: shops.running.length })}</summary>
+                    <ul className="mt-4 flex flex-col gap-4">{shops.running.map(sponsorCard)}</ul>
+                  </details>
+                ) : null}
+              </>
             )}
             {sponsors.closed.length > 0 ? (
               <details className="rounded-2xl border border-stone-200 bg-white p-4">

@@ -241,7 +241,7 @@ describe('Sprint 4.2f · pedir y firmar la liquidación desde el panel', () => {
     withNotice(<ActivityFundRequestForm orgSlug="colegio-sol" availableCents={25_000} />);
     await userEvent.type(screen.getByLabelText('Para qué se usará el dinero'), 'Material para las colonias');
     await userEvent.click(screen.getByRole('button', { name: /Pedir la liquidación/ }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('documentos del titular verificados');
+    expect(await screen.findByRole('alert')).toHaveTextContent('documentos de la entidad verificados');
   });
 
   it('la liquidación pendiente enseña las dos casillas con texto, pide el enlace propio y se retira solo tras confirmarlo', async () => {

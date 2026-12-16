@@ -10,7 +10,7 @@ import { isProtectedPath, safeNextPath } from '@/lib/auth/protected-paths';
 
 /** Reglas puras del acceso por rol y del alta autónoma (Sprint 3.2, QA-M02). Lo que toca la base de datos está en `tests/integration/`. */
 
-const base = { vertical: 'SCHOOL', legalForm: 'PARENTS_ASSOCIATION', centerOwnership: 'PUBLIC', ley49: false, provinceCode: '08', postalCode: '08201', slug: 'ceip-cervantes' } as const;
+const base = { vertical: 'SCHOOL', legalForm: 'PARENTS_ASSOCIATION', centerOwnership: 'PUBLIC', ley49: false, postalCode: '08201', slug: 'ceip-cervantes' } as const;
 
 describe('reglas del alta de una entidad', () => {
   it('un colegio público solo entra por su AMPA/AFA', () => {
@@ -27,9 +27,9 @@ describe('reglas del alta de una entidad', () => {
     expect(registrationIssues({ ...base, centerOwnership: 'NOT_APPLICABLE' })).toEqual(['OWNERSHIP_REQUIRED']);
   });
 
-  it('el código postal tiene que ser de la provincia elegida', () => {
-    expect(registrationIssues({ ...base, postalCode: '28001' })).toEqual(['POSTAL_CODE_PROVINCE_MISMATCH']);
-    expect(registrationIssues({ ...base, provinceCode: '99' })).toEqual(['UNKNOWN_PROVINCE']);
+  it('la provincia sale del código postal, sin preguntarla (R-15)', () => {
+    expect(registrationIssues({ ...base, postalCode: '28001' })).toEqual([]);
+    expect(registrationIssues({ ...base, postalCode: '99001' })).toEqual(['UNKNOWN_PROVINCE']);
     expect(PROVINCES).toHaveLength(52);
     expect(new Set(PROVINCES.map((province) => province.code)).size).toBe(52);
   });
@@ -69,6 +69,9 @@ describe('reglas del alta de una entidad', () => {
     };
     expect(validateRegistration(raw).director.email).toBe('ana@colegio.example');
     expect(() => validateRegistration({ ...raw, representationDeclared: false })).toThrow(RegistrationError);
+    // El alta ya no pregunta la provincia, el idioma ni los buscadores (R-15): sin ellos valen los de por defecto.
+    const { contentLocale: _locale, publicIndexing: _indexing, ...short } = raw;
+    expect(validateRegistration(short)).toMatchObject({ contentLocale: 'es', publicIndexing: true });
     // Firma única desde el alta (decisión 95): sin segunda persona, pero con la confirmación de que la entidad asume esa responsabilidad.
     const { cosigner: _cosigner, ...withoutCosigner } = raw;
     expect(validateRegistration({ ...withoutCosigner, signatureMode: 'SINGLE', singleSignatureConfirmed: true }).signatureMode).toBe('SINGLE');

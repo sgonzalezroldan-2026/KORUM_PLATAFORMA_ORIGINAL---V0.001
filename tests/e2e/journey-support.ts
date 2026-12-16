@@ -101,7 +101,6 @@ export async function registerEntity(page: Page, t: T, locale: Lang, options: { 
   await page.getByLabel(t('registration.fields.name')).fill(name);
   const slug = await page.getByLabel(t('registration.fields.slug')).inputValue();
   expect(slug).toMatch(/^[a-z0-9-]+$/);
-  await page.getByLabel(t('registration.fields.province')).selectOption('08');
   await page.getByLabel(t('registration.fields.city')).fill('Sabadell');
   await page.getByLabel(t('registration.fields.postalCode')).fill('08201');
   // Domicilio fiscal (decisión 183): opcional en el alta, pero sin él no se pueden enviar los documentos a revisión.

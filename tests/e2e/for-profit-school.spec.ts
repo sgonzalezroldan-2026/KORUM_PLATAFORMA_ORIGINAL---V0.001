@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { uniqueEmail, withE2eDb } from './auth-support';
 import { E2E_SCHEMA } from './e2e-database';
 import { expectMobileStackIsOneColumn, expectNoHorizontalOverflow, expectNoMissingTranslations, expectNoSeriousA11yViolations, trackConsoleErrors } from './helpers';
-import { registerEntityAndEnterPanel } from './panel-support';
+import { registerEntityAndEnterPanel, openFold, openRunning } from './panel-support';
 
 /**
  * QA-FIS16 (Sprint 5.22b, decisiones 42, 51 y 242 a 245): un colegio con ánimo de lucro se da de alta con su forma jurídica (y la explicación de lo que puede
@@ -49,6 +49,7 @@ test('Estudio sin campañas con presupuesto, publicidad con un clic y la página
 
   await page.goto(`/panel/${entity.slug}/estudio`);
   await server(page.getByTestId('studio-for-profit')).toContainText('Las campañas con presupuesto (donaciones) no están disponibles');
+  await openFold(page, 'studio-new-menu');
   await expect(page.getByTestId('studio-new-budget')).toHaveCount(0);
   await expect(page.getByTestId('studio-new-ticketing')).toBeVisible();
   await expect(page.getByTestId('studio-new-vouchers')).toBeVisible();
@@ -130,6 +131,7 @@ test('con su primer evento, un comercio patrocina el colegio y, al admitirlo, su
 
   // --- El colegio lo ve en Aprobaciones, con su destino, y lo admite ---
   await page.goto(`/panel/${entity.slug}/aprobaciones#comercios`);
+  await openRunning(page);
   const card = page.getByTestId('moderation-sponsor').filter({ hasText: name });
   await server(card).toContainText('Patrocinio íntegro al Fondo de actividades');
   await expect(card).toContainText('100,00 €');

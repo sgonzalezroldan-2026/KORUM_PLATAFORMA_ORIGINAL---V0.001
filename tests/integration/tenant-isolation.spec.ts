@@ -16,6 +16,7 @@ import { getPublicInitiative, getPublicOrganization, listPublicInitiatives } fro
 import { listIdeas, listSponsors } from '@/repositories/sponsor-idea.repository';
 import { authorizeTenant, ResourceNotFoundError, TenantAccessError, type SessionActor } from '@/repositories/tenant-guard';
 import { EntityBrandingError, saveEntityAccent } from '@/services/panel/entity-branding.service';
+import { loadTodayTasks } from '@/services/panel/today-tasks.service';
 import { cancelEvent, rescheduleEvent } from '@/services/ticketing/event-schedule.service';
 import { cancelVoucherSale, changeVoucherDates } from '@/services/ticketing/voucher-sale.service';
 import { createInitiative, createOrganization, createTestClient, createUser, TEST_HMAC_SECRET, TEST_KEYRING, uniqueId } from './test-database';
@@ -103,6 +104,8 @@ describe('QA-SEC01 · el director de Cervantes invoca todo con la entidad de San
   it('cada repositorio responde 403 y queda en AuditLog sin que se lea ni modifique nada', async () => {
     const attempts: Array<[string, () => Promise<unknown>]> = [
       ['organization.get', () => getOrganization(db, cervantes.director, sanJose.orgId)],
+      // «Hoy toca» (Sprint 5.25b): no lee nada de otra entidad.
+      ['panel.view', () => loadTodayTasks(db, TEST_HMAC_SECRET, cervantes.director, sanJose.orgId)],
       ['initiative.list', () => listInitiatives(db, cervantes.director, sanJose.orgId)],
       ['initiative.get', () => getInitiative(db, cervantes.director, sanJose.orgId, sanJose.initiativeId)],
       ['contribution.list', () => listContributions(db, cervantes.director, sanJose.orgId, sanJose.initiativeId)],

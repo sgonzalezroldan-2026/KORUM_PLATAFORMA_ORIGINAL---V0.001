@@ -227,7 +227,7 @@
         "reply": "Resposta",
         "synced": "Sincronitzada entre dispositius",
         "pledgeFee": "Gestió per mes",
-        "pledgeCampaign": "Campanya preferida",
+        "pledgeCampaign": "Iniciativa preferida",
         "nextCharge": "Proper cobrament",
         "alias": "Codi",
         "sender": "Remitent",
@@ -402,7 +402,7 @@
       "title": "Gràcies per sumar!",
       "body": "Hem rebut la teva aportació de {amount} per a «{initiative}», de {organization}.",
       "guarantee": "Els diners queden retinguts a Paycomet fins a assolir la meta. Si la iniciativa no s’aconsegueix, et retornem el 100 % del que has pagat pel mateix mitjà de pagament.",
-      "fiscalCertificate": "Si has indicat el teu NIF, la part donada a l’entitat s’inclourà al teu certificat fiscal de donació (Llei 49/2002) quan la campanya s’aconsegueixi, i comptarà en l’any en què s’aconsegueixi. T’avisarem al gener per descarregar-lo. L’aportació voluntària a KORUM no compta per al certificat.",
+      "fiscalCertificate": "Si has indicat el teu NIF, la part donada a l’entitat s’inclourà al teu certificat fiscal de donació (Llei 49/2002) quan la iniciativa s’aconsegueixi, i comptarà en l’any en què s’aconsegueixi. T’avisarem al gener per descarregar-lo. L’aportació voluntària a KORUM no compta per al certificat.",
       "fiscalReceipt": "Guarda aquest correu: serveix com a justificant nominatiu de la teva aportació.",
       "contribution": "Aportació",
       "voluntary": "Aportació voluntària a KORUM",
@@ -442,7 +442,7 @@
       "preheader": "Celebreu-ho: ja està.",
       "title": "Meta aconseguida!",
       "body": "«{initiative}» ha arribat als {goal} que necessitava gràcies a {count, plural, one {# aportació} other {# aportacions}}.",
-      "next": "El pas següent és la liquidació: la signen les persones signants de l’entitat.",
+      "next": "El pas següent és cobrar el que s’ha recaptat: es demana la liquidació al tauler i la signen les persones signants de l’entitat.",
       "cta": "Anar al tauler de l’entitat",
       "openSubject": "«{initiative}» ha superat la meta!",
       "openPreheader": "Celebreu-ho. La campanya continua oberta fins a la seva data.",
@@ -484,7 +484,7 @@
       "cta": "Veure l’entitat",
       "pledgeFee": {
         "subject": "T’hem retornat la gestió de la teva aportació mensual a {organization}",
-        "body": "Com que vas cancel·lar la teva aportació mensual en els primers 14 dies, t’hem retornat {amount} de gestió al mateix mitjà de pagament. La teva donació continua a «{initiative}» i te la retornem sencera si la campanya no s’aconsegueix."
+        "body": "Com que vas cancel·lar la teva aportació mensual en els primers 14 dies, t’hem retornat {amount} de gestió al mateix mitjà de pagament. La teva donació continua a «{initiative}» i te la retornem sencera si la iniciativa no s’aconsegueix."
       }
     },
     "doubleCheck": {
@@ -494,11 +494,13 @@
       "body": "Per completar aquesta operació cal la teva signatura. Obre l’enllaç amb la sessió iniciada i introdueix el codi de 6 xifres. Caduca el {expires}.",
       "what": "Què signes",
       "ideaApproval": "Aprovar la idea «{title}»",
-      "payout": "Alliberar els fons de «{title}»",
+      "payout": "Cobrar el que s’ha recaptat de «{title}»",
       "codeLabel": "El teu codi de 6 xifres",
       "cta": "Signar ara",
       "footnote": "L’enllaç serveix una sola vegada. Si no esperaves aquesta signatura, no la completis i avisa l’entitat.",
-      "activityFund": "Liquidar el Fons d’activitats: «{title}»"
+      "activityFund": "Liquidar el Fons d’activitats: «{title}»",
+      "subjectMissing": "{missing, plural, one {Només falta la teva signatura} other {Falten # signatures, una és la teva}} (1 minut) a {organization}: {what}",
+      "missing": "{missing, plural, one {Quan es va demanar aquest enllaç només faltava la teva signatura.} other {Quan es va demanar aquest enllaç faltaven # signatures: la teva i la de l’altra persona que signa.}} Signar porta 1 minut."
     },
     "split": {
       "expiring": {
@@ -541,11 +543,11 @@
         "levelLabel": "Categoria",
         "until": "Vàlid fins al",
         "cta": "Veure els meus documents i el meu cartell",
-        "summary": "Des d’avui el teu patrocini ja no es retorna. Si la seva campanya no tira endavant, va a un altre projecte de {organization} o, si no pot anar a cap, al seu Fons d’activitats: només espera una campanya nova fins a 70 dies des del teu pagament.",
+        "summary": "Des d’avui el teu patrocini ja no es retorna. Si la seva iniciativa no tira endavant, va a un altre projecte de {organization} o, si no pot anar a cap, al seu Fons d’activitats: només espera una iniciativa nova fins a 70 dies des del teu pagament.",
         "bodyTacit": "{organization} no ha respost en els 14 dies que tenia per revisar el teu patrocini, així que quedes admès, tal com diuen les condicions. El teu distintiu de categoria {level} ja apareix a la seva pàgina de comerços amics i val fins al {date}.",
         "poster": "Pots exhibir el cartell a l’aparador fins al {date}, la data que porta impresa. Quan caduqui, retira’l: des d’aleshores ja no pots fer servir el nom de {organization}.",
         "summaryFund": "Des d’avui el teu patrocini ja no es retorna. Arriba íntegre al Fons d’activitats de {organization}, per a les seves activitats.",
-        "summaryForProfit": "Des d’avui el teu patrocini ja no es retorna. Suma a la seva campanya i, si no tira endavant, passa íntegre al Fons d’activitats de {organization}, per a les seves activitats."
+        "summaryForProfit": "Des d’avui el teu patrocini ja no es retorna. Suma a la seva iniciativa i, si no tira endavant, passa íntegre al Fons d’activitats de {organization}, per a les seves activitats."
       },
       "rejected": {
         "subject": "{organization} no ha admès el teu patrocini",
@@ -571,7 +573,7 @@
         "poster": "Si no renoves, retira des d’avui el cartell de l’aparador: el teu distintiu ja no és vigent."
       },
       "renewal": {
-        "footnote": "El pagament es fa a la pàgina segura de PAYCOMET, l’entitat de pagament autoritzada que processa el cobrament. El 100 % del teu patrocini va a les campanyes de l’entitat segons la seva regla; la gestió publicitària i el seu IVA van a part, amb la seva factura.",
+        "footnote": "El pagament es fa a la pàgina segura de PAYCOMET, l’entitat de pagament autoritzada que processa el cobrament. El 100 % del teu patrocini va a les iniciatives de l’entitat segons la seva regla; la gestió publicitària i el seu IVA van a part, amb la seva factura.",
         "unsubscribe": "No vull rebre més correus de renovació de {organization}"
       },
       "renewed": {
@@ -587,24 +589,24 @@
       },
       "reassigned": {
         "subject": "El teu patrocini a {organization} continua sumant",
-        "preheader": "La teva aportació ha passat a una altra campanya.",
+        "preheader": "La teva aportació ha passat a una altra iniciativa.",
         "title": "La teva aportació continua sumant",
         "body": "Segons la regla de {organization}, els teus {amount} íntegres s’han portat a: {list}.",
-        "why": "Així funciona el patrocini: si la campanya a la qual donaves suport no tira endavant o, en acabar, li sobra part de la teva aportació Matching 2x, els teus diners no es perden: passen a una altra campanya de l’entitat. Continues apareixent com a comerç amic.",
+        "why": "Així funciona el patrocini: si la iniciativa a la qual donaves suport no tira endavant o, en acabar, li sobra part de la teva aportació Matching 2x, els teus diners no es perden: passen a una altra iniciativa de l’entitat. Continues apareixent com a comerç amic.",
         "listMore": "{list} i {more, plural, one {# més} other {# més}}",
         "cta": "Veure els comerços amics",
         "subjectDonation": "La teva donació a {organization} continua sumant",
-        "whyDonation": "Així funciona la teva donació: si la campanya a la qual donaves suport no tira endavant o, en acabar, li sobra part de la teva aportació Matching 2x, els teus diners no es perden: passen a una altra campanya de l’entitat."
+        "whyDonation": "Així funciona la teva donació: si la iniciativa a la qual donaves suport no tira endavant o, en acabar, li sobra part de la teva aportació Matching 2x, els teus diners no es perden: passen a una altra iniciativa de l’entitat."
       },
       "creditPool": {
-        "subject": "El teu patrocini a {organization} espera una nova campanya",
+        "subject": "El teu patrocini a {organization} espera una nova iniciativa",
         "preheader": "La teva aportació continua retinguda a PAYCOMET, amb el seu termini.",
-        "title": "La teva aportació espera una campanya",
-        "bodyWaiting": "Ara mateix {organization} no té cap campanya on portar els teus {amount}. Continuen retinguts a PAYCOMET fins al {deadline}: tan bon punt n’obri una, hi aniran. Si aleshores no s’han portat a cap, passaran a l’entitat per a les seves activitats del curs.",
-        "bodyManual": "{organization} triarà a quina campanya portar els teus {amount}. Continuen retinguts a PAYCOMET fins al {deadline}; si aleshores no s’han portat a cap, passaran a l’entitat per a les seves activitats del curs.",
+        "title": "La teva aportació espera una iniciativa",
+        "bodyWaiting": "Ara mateix {organization} no té cap iniciativa on portar els teus {amount}. Continuen retinguts a PAYCOMET fins al {deadline}: tan bon punt n’obri una, hi aniran. Si aleshores no s’han portat a cap, passaran a l’entitat per a les seves activitats del curs.",
+        "bodyManual": "{organization} triarà a quina iniciativa portar els teus {amount}. Continuen retinguts a PAYCOMET fins al {deadline}; si aleshores no s’han portat a cap, passaran a l’entitat per a les seves activitats del curs.",
         "visible": "Mentrestant continues apareixent com a comerç amic.",
         "deadline": "Retingut fins al",
-        "subjectDonation": "La teva donació a {organization} espera una nova campanya"
+        "subjectDonation": "La teva donació a {organization} espera una nova iniciativa"
       },
       "renewalInvite": {
         "subject": "Publicitat: {organization} et convida a continuar sent Comerç amic",
@@ -619,14 +621,14 @@
       },
       "toEntityFund": {
         "subject": "La teva aportació passa a {organization} per a les seves activitats",
-        "preheader": "No hi havia cap campanya on portar-la a temps.",
+        "preheader": "No hi havia cap iniciativa on portar-la a temps.",
         "title": "La teva aportació continua sumant",
         "titleDirect": "El teu patrocini ja és al seu Fons d’activitats",
-        "preheaderForProfit": "Ja no hi ha campanyes on portar-la.",
-        "bodyForProfit": "{organization} ja no rep patrocinis a les seves campanyes. Per això els teus {amount} passen al seu Fons d’activitats: l’entitat els farà servir per a les seves activitats del curs, amb les signatures que exigeix l’entitat.",
+        "preheaderForProfit": "Ja no hi ha iniciatives on portar-la.",
+        "bodyForProfit": "{organization} ja no rep patrocinis a les seves iniciatives. Per això els teus {amount} passen al seu Fons d’activitats: l’entitat els farà servir per a les seves activitats del curs, amb les signatures que exigeix l’entitat.",
         "preheaderDirect": "El teu patrocini va a les seves activitats.",
         "bodyDirect": "Els teus {amount} passen al Fons d’activitats de {organization}: és el teu patrocini de l’escola, que l’entitat farà servir per a les seves activitats del curs, amb les signatures que exigeix l’entitat.",
-        "body": "{organization} no ha tingut cap campanya on portar els teus {amount} abans que vencés el seu termini. Per això passen al seu Fons d’activitats: l’entitat els farà servir per a les seves activitats del curs, amb les signatures que exigeix l’entitat.",
+        "body": "{organization} no ha tingut cap iniciativa on portar els teus {amount} abans que vencés el seu termini. Per això passen al seu Fons d’activitats: l’entitat els farà servir per a les seves activitats del curs, amb les signatures que exigeix l’entitat.",
         "why": "Així ho preveuen les condicions del patrocini: la teva aportació és per a l’entitat i no es retorna un cop admès el comerç. La teva publicitat continua igual.",
         "whyDonation": "Així ho preveuen les condicions per a comerços: la teva donació és per a l’entitat i no es retorna."
       },
@@ -641,25 +643,25 @@
         "bodyLate": "Un comerç ha pagat un patrocini de {amount}, però el pagament va arribar amb la campanya ja tancada: els diners esperen retinguts a PAYCOMET. Teniu fins al {deadline} per admetre’l o no. Si no decidiu, quedarà admès i els diners aniran a les vostres campanyes segons la vostra regla o al vostre Fons d’activitats."
       },
       "lateReceived": {
-        "subject": "El teu pagament a {organization} va arribar amb la campanya ja tancada",
+        "subject": "El teu pagament a {organization} va arribar amb la iniciativa ja tancada",
         "preheader": "L’entitat decidirà; els teus diners continuen retinguts a PAYCOMET.",
         "title": "El teu pagament va arribar una mica tard",
-        "body": "Hem rebut el teu patrocini de {amount}, però quan va arribar la campanya de {organization} ja no recaptava. Els teus diners continuen retinguts a PAYCOMET mentre l’entitat decideix si t’admet com a comerç amic.",
-        "next": "Si {organization} t’admet, la teva aportació anirà a una altra de les seves campanyes o, si no n’hi ha cap a temps, al seu Fons d’activitats. Si no t’admet, et retornarem el 100 % del que vas pagar, també la gestió i el seu IVA.",
-        "nextDeadline": "{organization} té fins al {deadline} per decidir. Si t’admet, o si no respon en aquest termini, la teva aportació anirà a una altra de les seves campanyes o, si no n’hi ha cap a temps, al seu Fons d’activitats. Si no t’admet, et tornarem el 100 % del que vas pagar, també la gestió i el seu IVA."
+        "body": "Hem rebut el teu patrocini de {amount}, però quan va arribar la iniciativa de {organization} ja no recaptava. Els teus diners continuen retinguts a PAYCOMET mentre l’entitat decideix si t’admet com a comerç amic.",
+        "next": "Si {organization} t’admet, la teva aportació anirà a una altra de les seves iniciatives o, si no n’hi ha cap a temps, al seu Fons d’activitats. Si no t’admet, et retornarem el 100 % del que vas pagar, també la gestió i el seu IVA.",
+        "nextDeadline": "{organization} té fins al {deadline} per decidir. Si t’admet, o si no respon en aquest termini, la teva aportació anirà a una altra de les seves iniciatives o, si no n’hi ha cap a temps, al seu Fons d’activitats. Si no t’admet, et tornarem el 100 % del que vas pagar, també la gestió i el seu IVA."
       },
       "donationThanks": {
         "subject": "Gràcies per la teva donació a {organization}",
         "preheader": "Gràcies: la teva donació ja és amb {organization}.",
         "title": "Gràcies per donar suport a {organization}!",
-        "body": "La teva donació de {amount} ja suma, íntegra, a la campanya de {organization}.",
-        "bodyLate": "La teva donació de {amount} va arribar amb la campanya ja tancada. No es perd: va a una altra campanya de {organization} i, si no n’hi ha cap a temps, a les seves activitats.",
+        "body": "La teva donació de {amount} ja suma, íntegra, a la iniciativa de {organization}.",
+        "bodyLate": "La teva donació de {amount} va arribar amb la iniciativa ja tancada. No es perd: va a una altra iniciativa de {organization} i, si no n’hi ha cap a temps, a les seves activitats.",
         "matching": "A més, la teva donació duplica les de les famílies fins que s’esgoti: cadascuna suma el doble gràcies a tu.",
         "documents": "Des del botó tens el teu certificat o justificant de donació i la factura de la gestió de KORUM. Guarda aquest correu: l’enllaç és personal.",
         "amount": "Import donat",
         "cta": "Veure els meus documents",
-        "summary": "La teva donació no es retorna. Si la seva campanya no tira endavant, va a un altre projecte de {organization} o, si no pot anar a cap, al seu Fons d’activitats: només espera una campanya nova fins a 70 dies des del teu pagament.",
-        "bodyPool": "La teva donació de {amount} va, íntegra, a la bossa Matching 2x de la campanya de {organization}: suma a mesura que duplica les donacions de les famílies."
+        "summary": "La teva donació no es retorna. Si la seva iniciativa no tira endavant, va a un altre projecte de {organization} o, si no pot anar a cap, al seu Fons d’activitats: només espera una iniciativa nova fins a 70 dies des del teu pagament.",
+        "bodyPool": "La teva donació de {amount} va, íntegra, a la bossa Matching 2x de la iniciativa de {organization}: suma a mesura que duplica les donacions de les famílies."
       },
       "amplified": {
         "subject": "Has ampliat el teu suport a {organization}",
@@ -817,15 +819,15 @@
         "preheader": "Aquest mes ha anat a «{initiative}».",
         "title": "Aquest mes també sumes!",
         "body": "Hem cobrat la teva aportació mensual de {amount} i ha anat íntegra a «{initiative}», de {organization}.",
-        "fiscalCertificate": "Si vas indicar el teu NIF en programar-la, cada mes donat s’inclourà al teu certificat fiscal de donació (Llei 49/2002) quan la seva campanya s’aconsegueixi, i comptarà en l’any en què s’aconsegueixi. T’avisarem al gener per descarregar-lo. La gestió de la Guardiola no compta per al certificat.",
+        "fiscalCertificate": "Si vas indicar el teu NIF en programar-la, cada mes donat s’inclourà al teu certificat fiscal de donació (Llei 49/2002) quan la seva iniciativa s’aconsegueixi, i comptarà en l’any en què s’aconsegueixi. T’avisarem al gener per descarregar-lo. La gestió de la Guardiola no compta per al certificat.",
         "welcome": "Pots posar en pausa o cancel·lar la teva aportació quan vulguis. Si la cancel·les abans del {date}, et retornem la gestió cobrada; la teva donació continua a la seva campanya i la recuperes si aquesta campanya no s’aconsegueix."
       },
       "skipped": {
         "subject": "Aquest mes no t’hem cobrat la teva aportació a {organization}",
-        "preheader": "No hi havia cap campanya recaptant.",
+        "preheader": "No hi havia cap iniciativa recaptant.",
         "title": "Aquest mes no hi ha cobrament",
-        "body": "{organization} ara mateix no té cap campanya recaptant, així que aquest mes no t’hem cobrat els {amount} de la teva aportació mensual.",
-        "next": "No has de fer res: el mes que ve ho tornarem a provar amb la campanya que estigui oberta.",
+        "body": "{organization} ara mateix no té cap iniciativa recaptant, així que aquest mes no t’hem cobrat els {amount} de la teva aportació mensual.",
+        "next": "No has de fer res: el mes que ve ho tornarem a provar amb la iniciativa que estigui oberta.",
         "last": "Era l’últim mes de la teva aportació, així que ja ha acabat. Si vols continuar, en pots programar una de nova a la Guardiola."
       },
       "failed": {
@@ -844,12 +846,12 @@
         "bodyWithdrawal": "Tal com ens vas demanar, hem cancel·lat la teva aportació mensual a {organization}. No se’t tornarà a cobrar res i hem demanat a PAYCOMET que esborri la teva targeta guardada.",
         "bodyDisabled": "La Guardiola ha deixat d’estar disponible, així que hem cancel·lat la teva aportació mensual a {organization}. No se’t tornarà a cobrar res i hem demanat a PAYCOMET que esborri la teva targeta guardada.",
         "feeRefund": "Com que eres dins dels primers 14 dies, et retornem {amount} de gestió al mateix mitjà de pagament. T’avisarem quan surti.",
-        "donations": "El que ja vas aportar continua a la seva campanya i, si aquesta campanya no s’aconsegueix, t’ho retornem sencer.",
+        "donations": "El que ja vas aportar continua a la seva iniciativa i, si aquesta iniciativa no s’aconsegueix, t’ho retornem sencer.",
         "cta": "Veure {organization}",
         "outside": "La gestió dels mesos ja cobrats no es retorna: han passat més de 14 dies des de l’alta.",
         "nothing": "No hi havia cap gestió cobrada per retornar.",
         "bodyNotStarted": "La Guardiola ha deixat d’estar disponible, així que hem cancel·lat l’alta de la teva aportació mensual a {organization}, que encara no havies pagat.",
-        "notStarted": "No se’t cobrarà cap mes. Si el pagament del primer mes que estaves fent arriba a completar-se, anirà a la campanya com a donació i et retornarem la gestió."
+        "notStarted": "No se’t cobrarà cap mes. Si el pagament del primer mes que estaves fent arriba a completar-se, anirà a la iniciativa com a donació i et retornarem la gestió."
       },
       "termsChange": {
         "subject": "Canvien les condicions de la teva aportació mensual",
@@ -996,8 +998,9 @@
         "preheader": "Una idea de la bústia ja té les signatures necessàries.",
         "title": "Una idea ha assolit el quòrum!",
         "body": "La proposta «{title}» ({alias}) ja té les signatures verificades que demana la vostra entitat.",
-        "next": "Per convertir-la en iniciativa cal la signatura de la direcció i, si l’entitat signa amb dues persones, també la de la cofirma. Entreu a Aprovacions i demaneu el vostre enllaç de signatura.",
-        "cta": "Anar a Aprovacions"
+        "next": "Per convertir-la en iniciativa cal la signatura de la direcció i, si l’entitat signa amb dues persones, també la segona signatura. Entreu a Aprovacions i demaneu el vostre enllaç de signatura.",
+        "cta": "Anar a Aprovacions",
+        "subjectSignatures": "«{title}» assoleix el quòrum: {count, plural, one {falta una signatura (1 minut)} other {falten dues signatures (1 minut cadascuna)}}"
       },
       "centerReplied": {
         "reply": {
@@ -1026,10 +1029,10 @@
     "signer": {
       "handover": {
         "requested": {
-          "subject": "{organization}: han proposat substituir-te en el teu lloc de signatura",
+          "subject": "{organization}: es prepara un relleu al teu lloc de signatura",
           "preheader": "El canvi es farà quan la persona nova accepti la invitació.",
-          "title": "Proposen qui et substitueix",
-          "body": "L’altra persona que signa per {organization} ha convidat una altra persona a ocupar el teu lloc ({role}). No cal el teu vistiplau: quan la persona nova accepti, el canvi serà immediat i deixaràs de signar per l’entitat. Si no hi estàs d’acord, parla-ho amb l’altra persona que signa. El canvi queda registrat."
+          "title": "Es prepara un relleu al teu lloc",
+          "body": "L’altra persona que signa per {organization} ha convidat algú a ocupar el teu lloc ({role}). El relleu no necessita el teu vistiplau: quan la persona nova accepti, el canvi serà immediat i deixaràs de signar per l’entitat. Si no hi estàs d’acord, parla amb l’altra persona que signa. El canvi queda registrat. Gràcies pel temps que has dedicat a {organization}."
         },
         "completedLeaving": {
           "subject": "{organization}: ja no signes per l’entitat",
@@ -1047,25 +1050,25 @@
         "cta": "Veure l’equip que signa",
         "modeSingle": {
           "subject": "{organization}: l’entitat passa a signatura única",
-          "preheader": "El teu lloc de cofirma ja no existeix.",
+          "preheader": "El teu lloc de segona signatura ja no existeix.",
           "title": "L’entitat passa a signatura única",
           "body": "La direcció de {organization} ha decidit que l’entitat signi amb una sola persona. El teu lloc ({role}) ja no existeix: no pots signar ni entrar al tauler de l’entitat, i els codis de porteria que tinguessis han deixat de valer. El teu compte continua existint. El canvi queda registrat."
         },
         "seat": {
           "DIRECTOR": "Direcció",
-          "COSIGNER": "Cofirma"
+          "COSIGNER": "Segona signatura"
         },
         "modeChangedSingle": {
           "subject": "{organization}: l’entitat signa ara amb una sola signatura",
           "preheader": "Aprovar i alliberar diners exigeix només la signatura de Direcció.",
           "title": "Canvi en la forma de signar",
-          "body": "S’ha canviat la forma de signar de {organization}: ara n’hi ha prou amb la signatura de Direcció per aprovar idees i alliberar diners, i el lloc de Cofirma ha desaparegut. Si aquest canvi no l’has fet tu, escriu a suport com abans millor."
+          "body": "S’ha canviat la forma de signar de {organization}: ara n’hi ha prou amb la signatura de Direcció per aprovar idees i alliberar diners, i el lloc de Segona signatura ha desaparegut. Si aquest canvi no l’has fet tu, escriu a suport com abans millor."
         },
         "modeChangedDouble": {
           "subject": "{organization}: l’entitat torna a doble signatura",
-          "preheader": "Cal convidar la cofirma per poder aprovar.",
+          "preheader": "Cal convidar la segona signatura per poder aprovar.",
           "title": "Canvi en la forma de signar",
-          "body": "{organization} torna a signar amb dues persones (Direcció i Cofirma). Fins que la cofirma accepti la invitació no es podrà aprovar res. Si aquest canvi no l’has fet tu, escriu a suport com abans millor."
+          "body": "{organization} torna a signar amb dues persones (Direcció i Segona signatura). Fins que la segona signatura accepti la invitació no es podrà aprovar res. Si aquest canvi no l’has fet tu, escriu a suport com abans millor."
         },
         "expired": {
           "subject": "{organization}: la invitació per al relleu ha caducat",
@@ -1173,7 +1176,7 @@
         "next": "Els diners continuen a la guardiola de la iniciativa a PAYCOMET fins que {organization} signi la liquidació. Quan estigui feta, t’ensenyarem l’Abans i el Després.",
         "cta": "Compartir la fita",
         "nextSettled": "{organization} ja ha signat la liquidació i els diners han sortit de la guardiola de la iniciativa cap al projecte. Ben aviat t’ensenyarem l’Abans i el Després.",
-        "stillOpen": "La campanya continua oberta fins al {date} (hora d’Espanya): si algú més s’hi vol sumar, el que aporti anirà a la reserva addicional del projecte.",
+        "stillOpen": "La iniciativa continua oberta fins al {date} (hora d’Espanya): si algú més s’hi vol sumar, el que aporti anirà a la reserva addicional del projecte.",
         "selfBoost": "La plataforma KORUM també ha ajudat a aconseguir el repte. Gràcies a tu i a tota la comunitat!",
         "preheaderBoosted": "{organization} ha aconseguit la seva meta amb la teva ajuda i la de tota la comunitat.",
         "bodyBoosted": "«{initiative}» de {organization} ha aconseguit la seva meta. S’hi {count, plural, one {ha sumat una aportació: la teva} other {han sumat # aportacions, i una és la teva}}. Gràcies!"
@@ -1192,7 +1195,7 @@
         "preheader": "Falten {missing} per a la meta.",
         "title": "Ja falta poc",
         "body": "«{initiative}», de {organization}, va pel {pct} %: falten {missing} per a la meta. S’hi pot fer una aportació fins al {date}.",
-        "guarantee": "Si no s’arriba a la meta, et retornem el 100 % del que vas pagar, sense que l’hagis de demanar. Només es queda a la campanya si {organization} proposa un projecte més petit i tu votes per mantenir-la.",
+        "guarantee": "Si no s’arriba a la meta, et retornem el 100 % del que vas pagar, sense que l’hagis de demanar. Només es queda a la iniciativa si {organization} proposa un projecte més petit i tu votes per mantenir-la.",
         "share": "Tu ja has fet la teva part. Si et ve de gust, comparteix-ho amb qui s’hi pugui sumar.",
         "footnote": "T’escrivim només aquesta vegada perquè vas fer una aportació a aquesta iniciativa."
       }
@@ -1276,7 +1279,7 @@
           "subject": "{organization}: els vostres documents estan verificats",
           "preheader": "Ja podeu publicar campanyes.",
           "title": "Documents verificats",
-          "body": "KORUM ha revisat els documents del titular de {organization} i estan verificats. Ja podeu publicar campanyes.",
+          "body": "KORUM ha revisat els documents de {organization} i estan verificats. Ja podeu publicar campanyes.",
           "ley49": {
             "VERIFIED": "També hem verificat el vostre règim de la Llei 49/2002: les vostres famílies rebran certificat fiscal de donació.",
             "NOT_ACCREDITED": "El document de la Llei 49/2002 no acredita el règim: de moment les donacions emeten justificant nominatiu d’aportació, no certificat fiscal. Podeu tornar-lo a enviar des dels vostres ajustos."
@@ -1287,7 +1290,7 @@
           "subject": "{organization}: falten o cal corregir documents",
           "preheader": "T’expliquem què cal canviar.",
           "title": "Cal corregir uns documents",
-          "body": "KORUM ha revisat els documents del titular de {organization} i encara no els pot verificar.",
+          "body": "KORUM ha revisat els documents de {organization} i encara no els pot verificar.",
           "note": "Què cal corregir: {note}",
           "next": "Corregiu-los als vostres ajustos i torneu-los a enviar a revisió. Si teniu dubtes, escriviu a suport des del panell.",
           "cta": "Corregeix els documents"
@@ -1320,7 +1323,7 @@
           "ETHICS_HARMFUL_CONTENT": "Continguts ofensius, discriminatoris, violents o que inciten a l’odi",
           "ETHICS_FOREIGN_PURPOSE": "Ús per a finalitats alienes a les de l’entitat",
           "ETHICS_MISLEADING_MONEY": "Engany a les famílies sobre la destinació dels diners",
-          "KYB_DOCUMENTS": "Els documents del titular no són correctes",
+          "KYB_DOCUMENTS": "Els documents de l’entitat no són correctes",
           "SERIOUS_BREACH": "Incompliment greu de les condicions",
           "OVERDUE_DEBT": "Deute vençut amb KORUM sense pagar",
           "PSP_OR_AUTHORITY": "Ho exigeix PAYCOMET o una autoritat"
@@ -1717,7 +1720,7 @@
         "CLOSING_PAST": "la seva data de tancament ja ha passat.",
         "CLOSING_TOO_LATE": "la seva data de tancament passa del termini màxim d’una campanya.",
         "QUOTA": "el manteniment superaria el topall anual de l’entitat.",
-        "KYB": "els documents del titular no estan verificats.",
+        "KYB": "els documents de l’entitat no estan verificats.",
         "ENTITY_LEAVING": "l’entitat ha demanat la baixa a KORUM.",
         "ENTITY_DEBT_OVERDUE": "l’entitat té un deute vençut amb KORUM.",
         "NOT_PUBLISHABLE": "l’entitat o la campanya estan suspeses, o falta alguna cosa per publicar-la.",
@@ -2814,7 +2817,7 @@
               },
               {
                 "q": "Qui signa les decisions de l’entitat?",
-                "a": "Per defecte, dues persones diferents: la gestió principal (direcció, presidència del club…) i un cosignant (presidència de l’AMPA/AFA, tresoreria del club…). Calen les dues per aprovar una idea i per alliberar fons. L’entitat pot decidir, sota la seva responsabilitat, que signi només la gestió principal."
+                "a": "Per defecte, dues persones diferents: la gestió principal (direcció, presidència del club…) i una segona signatura (presidència de l’AMPA/AFA, tresoreria del club…). Calen les dues per aprovar una idea i per alliberar fons. L’entitat pot decidir, sota la seva responsabilitat, que signi només la gestió principal."
               },
               {
                 "q": "Podem vendre entrades per a una festa o un torneig?",
@@ -3074,11 +3077,9 @@
     },
     "legalTitle": "Titular dels fons",
     "legalIntro": "És l’entitat amb CIF que rep els diners i signa. Abans de la vostra primera campanya amb cobrament en pujareu els documents.",
-    "publicTitle": "La vostra pàgina a KORUM",
     "fields": {
       "name": "Nom públic",
       "slug": "Adreça de la vostra pàgina",
-      "province": "Província",
       "city": "Municipi",
       "postalCode": "Codi postal",
       "fiscalAddress": "Domicili fiscal (carrer i número, opcional)",
@@ -3086,8 +3087,6 @@
       "legalForm": "Forma jurídica",
       "centerOwnership": "Titularitat de l’escola",
       "ley49": "Estem acollits a la Llei 49/2002 (certificats fiscals de donació)",
-      "contentLocale": "Idioma en què escriureu les vostres campanyes",
-      "publicIndexing": "Que la nostra pàgina aparegui als cercadors",
       "roleLabel": "Càrrec",
       "personName": "Nom i cognoms",
       "email": "Correu electrònic",
@@ -3105,11 +3104,11 @@
       "publicSchool": "Una escola pública es dona d’alta a través de la seva AFA.",
       "ley49": "Només si l’entitat ho pot acreditar. Si no, les famílies rebran un justificant nominatiu.",
       "ley49Owner": "Una escola amb ànim de lucre no pot emetre certificats de donació.",
-      "contentLocale": "El web de KORUM es veu en castellà, català i anglès; els vostres textos, en aquest idioma.",
-      "publicIndexing": "Ho podeu canviar quan vulgueu des del panell.",
       "roleLabel": "Com apareixerà al costat de la seva signatura.",
       "password": "Almenys 12 caràcters. Després activaràs la verificació en dos passos.",
-      "legalFormOwner": "Una escola amb ànim de lucre ven entrades i vals i rep patrocinis amb publicitat, però no publica campanyes de donació. Si el titular és una fundació, una congregació o una cooperativa sense ànim de lucre, trieu «Fundació» o «Una altra entitat sense ànim de lucre»."
+      "legalFormOwner": "Una escola amb ànim de lucre ven entrades i vals i rep patrocinis amb publicitat, però no publica campanyes de donació. Si el titular és una fundació, una congregació o una cooperativa sense ànim de lucre, trieu «Fundació» o «Una altra entitat sense ànim de lucre».",
+      "postalCode": "La província s’obté del codi postal.",
+      "province": "Província: {province}"
     },
     "legalForm": {
       "PARENTS_ASSOCIATION": "AMPA / AFA",
@@ -3167,10 +3166,10 @@
       "exempt": "<strong>{amount}</strong> sense comissió de plataforma durant {months} mesos des de l’1 de setembre (o des de l’alta). Cada campanya en fa servir com a màxim el {capPct}, fins a {cap}.",
       "groups": "{count} grups per als reptes ({vertical}), que podreu ajustar.",
       "signers": "Doble signatura: {director} i {cosigner}.",
-      "kyb": "Abans de la primera campanya amb cobrament pujareu els documents del titular (CIF, estatuts o acta, DNI de qui representa i titularitat del compte).",
+      "kyb": "Abans de la primera campanya amb cobrament pujareu els documents de l’entitat (CIF, estatuts o acta, DNI de qui representa i titularitat del compte).",
       "money": "Els diners de les famílies queden retinguts a PAYCOMET fins a assolir cada meta. KORUM és la tecnologia: no guarda els vostres diners.",
       "signersSingle": "Signatura única: {director}, sota la responsabilitat de l’entitat.",
-      "kybSchoolOwner": "Abans de la primera venda o patrocini amb cobrament pujareu els documents del titular (CIF, estatuts o escriptures, DNI de qui representa i titularitat del compte).",
+      "kybSchoolOwner": "Abans de la primera venda o patrocini amb cobrament pujareu els documents de l’entitat (CIF, estatuts o escriptures, DNI de qui representa i titularitat del compte).",
       "moneySchoolOwner": "Els diners que paguin les famílies i els comerços queden retinguts a PAYCOMET fins que se us liquiden. KORUM és la tecnologia: no guarda els vostres diners."
     },
     "fieldErrors": {
@@ -3202,8 +3201,7 @@
       "SCHOOL_OWNER_NO_LEY49": "Una escola amb ànim de lucre no pot marcar la Llei 49/2002.",
       "LEGAL_FORM_NOT_FOR_VERTICAL": "Aquesta forma jurídica no correspon a aquest tipus d’entitat.",
       "OWNERSHIP_REQUIRED": "Tria si l’escola és pública, concertada o privada.",
-      "UNKNOWN_PROVINCE": "Tria la província de la llista.",
-      "POSTAL_CODE_PROVINCE_MISMATCH": "Aquest codi postal no és de la província triada.",
+      "UNKNOWN_PROVINCE": "Aquest codi postal no és d’Espanya: els d’Espanya comencen per un número del 01 al 52.",
       "SLUG_INVALID": "Fes servir entre 3 i 40 minúscules, números o guionets (sense començar ni acabar en guionet).",
       "SLUG_RESERVED": "Aquesta adreça la fa servir KORUM. Prova’n una altra."
     },
@@ -3252,7 +3250,8 @@
       "privacy": "Política de privacitat",
       "newTab": "s’obre en una altra pestanya"
     },
-    "legalIntroSchoolOwner": "És l’entitat amb CIF que rep els diners i signa. Abans de la vostra primera venda o patrocini amb cobrament en pujareu els documents."
+    "legalIntroSchoolOwner": "És l’entitat amb CIF que rep els diners i signa. Abans de la vostra primera venda o patrocini amb cobrament en pujareu els documents.",
+    "publicDefaults": "Escriureu els vostres textos en aquest idioma: {language}. La vostra pàgina apareixerà als cercadors quan KORUM verifiqui els documents de l’entitat. Totes dues coses es canvien a Configuració."
   },
   "panel": {
     "headerSubtitle": "Panell de l’entitat",
@@ -3269,7 +3268,7 @@
       "title": "Doble signatura ({ready} de {total} a punt)",
       "role": {
         "DIRECTOR": "Direcció",
-        "COSIGNER": "Cofirma"
+        "COSIGNER": "Segona signatura"
       },
       "status": {
         "ACTIVE": "A punt per signar (verificació en dos passos activa)",
@@ -3286,7 +3285,7 @@
       "titleSingle": "Signatura única ({ready} d’1 a punt)"
     },
     "kyb": {
-      "title": "Documents del titular",
+      "title": "Documents de l’entitat",
       "status": {
         "PENDING": "Pendents. Podeu preparar idees i campanyes; per publicar-ne la primera amb cobrament calen els documents.",
         "SUBMITTED": "Enviats. Els estem revisant.",
@@ -3385,7 +3384,7 @@
       "kyb": {
         "PENDING": "Documents pendents",
         "SUBMITTED": "Documents en revisió",
-        "VERIFIED": "Titular verificat",
+        "VERIFIED": "Documents verificats",
         "REJECTED": "Cal corregir documents"
       },
       "quotas": {
@@ -3497,7 +3496,7 @@
       },
       "empty": {
         "title": "La vostra primera campanya comença aquí",
-        "description": "Quan les signatures i els documents del titular estiguin a punt, creareu la primera campanya a l’Estudi. Mentrestant, això és el que falta.",
+        "description": "Quan les signatures i els documents de l’entitat estiguin a punt, creareu la primera campanya a l’Estudi. Mentrestant, això és el que falta.",
         "stepsLabel": "Passos fins a la primera campanya",
         "steps": {
           "signers": {
@@ -3507,13 +3506,13 @@
             "todoSingle": "Falta activar la teva verificació en dos passos per poder signar."
           },
           "documents": {
-            "title": "Documents del titular",
+            "title": "Documents de l’entitat",
             "done": "Verificats: podeu publicar campanyes amb cobrament.",
-            "todo": "Falten els documents del titular (CIF, estatuts o acta, DNI de qui representa l’entitat i certificat de titularitat del compte) per publicar la primera campanya amb cobrament.",
+            "todo": "Falten els documents de l’entitat (CIF, estatuts o acta, DNI de qui representa l’entitat i certificat de titularitat del compte) per publicar la primera campanya amb cobrament.",
             "cta": "Anar als documents",
             "review": "Enviats: estan en revisió i us avisarem per correu.",
             "doneSchool": "Verificats: podeu publicar vendes amb cobrament.",
-            "todoSchool": "Falten els documents del titular (CIF, estatuts o escriptures, DNI de qui representa l’entitat i certificat de titularitat del compte) per publicar la primera venda amb cobrament."
+            "todoSchool": "Falten els documents de l’entitat (CIF, estatuts o escriptures, DNI de qui representa l’entitat i certificat de titularitat del compte) per publicar la primera venda amb cobrament."
           },
           "studio": {
             "title": "Crear la campanya",
@@ -3526,11 +3525,11 @@
           }
         },
         "titleSchool": "La vostra primera iniciativa comença aquí",
-        "descriptionSchool": "Quan les signatures i els documents del titular estiguin a punt, preparareu la primera iniciativa a l’Estudi. Mentrestant, això és el que falta.",
+        "descriptionSchool": "Quan les signatures i els documents de l’entitat estiguin a punt, preparareu la primera iniciativa a l’Estudi. Mentrestant, això és el que falta.",
         "stepsLabelSchool": "Passos fins a la primera iniciativa"
       },
-      "newInitiative": "+ Nova iniciativa",
-      "newTicketing": "+ Nova taquilla",
+      "newInitiative": "+ Nova campanya",
+      "newTicketing": "+ Nou esdeveniment",
       "metaTitle": "Quadre de comandament",
       "earlyClose": {
         "open": "Tancar «{title}» ja per liquidar-la",
@@ -3757,7 +3756,7 @@
         "progress": "{total, plural, =1 {Signatura única: {signed} de 1} other {Doble signatura: {signed} de {total}}}",
         "roles": {
           "DIRECTOR": "Direcció",
-          "COSIGNER": "Cofirma"
+          "COSIGNER": "Segona signatura"
         },
         "signedBy": "Signat per {name} el {date}",
         "pending": "Pendent de signatura",
@@ -3803,9 +3802,12 @@
         "sending": "Enviant…",
         "sent": "Missatge enviat.",
         "closed": "La conversa està tancada.",
-        "readOnly": "Només les persones signants de l’entitat poden escriure en aquesta conversa."
+        "readOnly": "Només les persones signants de l’entitat poden escriure en aquesta conversa.",
+        "sentMoved": "Missatge enviat. La proposta passa a «En marxa»."
       },
-      "metaShort": "{category} · proposada el {date}."
+      "metaShort": "{category} · proposada el {date}.",
+      "turnTitle": "{count, plural, =0 {Idees: ara no us toca res} one {Idees: et toca a tu (#)} other {Idees: et toca a tu (#)}}",
+      "runningTitle": "{count, plural, one {En marxa: # idea} other {En marxa: # idees}}"
     },
     "sign": {
       "title": "Signatura",
@@ -3833,7 +3835,7 @@
           "executed": "Les signatures necessàries estan registrades i els diners ja van cap al compte de l’entitat. Teniu el justificant al Fons d’activitats.",
           "pending": "Les signatures necessàries estan registrades. L’enviament al compte de l’entitat encara no ha acabat: el reintentem i veureu com va al Fons d’activitats.",
           "changed": "El Fons ha canviat des que es va demanar la liquidació (un comerç ha anul·lat el seu pagament). L’hem anul·lada: demaneu-la de nou amb el que hi ha ara.",
-          "blocked": "Les signatures necessàries estan registrades, però encara no podem enviar els diners: falten els documents del titular verificats o el compte de destinació. Reviseu-ho a Ajustos.",
+          "blocked": "Les signatures necessàries estan registrades, però encara no podem enviar els diners: falten els documents de l’entitat verificats o el compte de destinació. Reviseu-ho a Ajustos.",
           "changedTitle": "La liquidació s’ha anul·lat",
           "blockedTitle": "Signada, però encara no es pot enviar",
           "expiredTitle": "La liquidació s’ha anul·lat",
@@ -3841,7 +3843,7 @@
           "debtChangedTitle": "La liquidació s’ha anul·lat",
           "debtChanged": "Des que es va demanar ha canviat el que es descompta del vostre deute amb KORUM (una altra liquidació, un pagament, una rebaixa o un venciment), així que el que s’ha signat ja no val. L’hem anul·lada: torneu-la a demanar amb les xifres d’avui."
         },
-        "ctaDocuments": "Anar als documents del titular",
+        "ctaDocuments": "Anar als documents de l’entitat",
         "ctaPayouts": "Tornar a Liquidacions",
         "payout": {
           "celebrate": "Èxit aconseguit! Els diners ja són de camí.",
@@ -3851,7 +3853,7 @@
           "changedTitle": "Les xifres han canviat",
           "changed": "El que s’ha recaptat ha canviat des que es va demanar la liquidació (una retrocessió). Torneu-la a demanar a Liquidacions: es tornarà a signar.",
           "blockedTitle": "Signada, però encara no es pot enviar",
-          "blocked": "Les signatures necessàries estan registrades, però falten els documents del titular verificats o el compte a PAYCOMET. S’enviarà tan aviat com hi siguin.",
+          "blocked": "Les signatures necessàries estan registrades, però falten els documents de l’entitat verificats o el compte a PAYCOMET. S’enviarà tan aviat com hi siguin.",
           "notReadyTitle": "Signada, però la campanya encara no es pot liquidar",
           "notReady": "Les signatures necessàries estan registrades, però falta alguna cosa abans de liquidar (per exemple, decidir sobre un comerç). Ho veureu a Liquidacions.",
           "invoiceTitle": "El justificant ja no és vàlid",
@@ -4100,15 +4102,16 @@
           "FILE_TOO_LARGE": "El PDF passa de {max} MB."
         }
       },
-      "toSchoolFund": "Patrocini íntegre al Fons d’activitats"
+      "toSchoolFund": "Patrocini íntegre al Fons d’activitats",
+      "runningTitle": "{count, plural, one {En marxa: # comerç} other {En marxa: # comerços}}"
     },
     "settings": {
       "metaTitle": "Configuració de l’entitat",
       "title": "Configuració de l’entitat",
-      "intro": "Els documents del titular, els imports que veuen les famílies i els comerços, el telèfon de l’entitat i com es mostra el vostre portal.",
+      "intro": "Els documents de l’entitat, els imports que veuen les famílies i els comerços, el telèfon de l’entitat i com es mostra el vostre portal.",
       "readOnly": "Només lectura: aquesta configuració la canvien les persones que signen per l’entitat.",
       "kyb": {
-        "title": "Documents del titular",
+        "title": "Documents de l’entitat",
         "intro": "Serveixen per comprovar qui rep els diners abans de cobrar la primera campanya. Es guarden en privat: només els veieu les persones signants i l’equip de verificació.",
         "status": {
           "PENDING": "Encara no els heu enviat. Mentrestant podeu preparar campanyes, però no cobrar.",
@@ -4298,7 +4301,7 @@
             "en": "Anglès"
           },
           "publicIndexing": "Mostrar el portal als cercadors (Google, Bing…) i als assistents d’IA",
-          "publicIndexingHint": "Només hi apareix quan els documents del titular estiguin verificats. Sense marcar, el portal continua obert a qui tingui l’enllaç.",
+          "publicIndexingHint": "Només hi apareix quan els documents de l’entitat estiguin verificats. Sense marcar, el portal continua obert a qui tingui l’enllaç.",
           "contentLocaleSchool": "Idioma en què escriviu els esdeveniments i les vendes"
         },
         "save": "Desar la configuració",
@@ -4321,11 +4324,11 @@
       },
       "team": {
         "title": "Equip que signa",
-        "intro": "Les persones que signen per aprovar idees i alliberar diners. Cada entitat tria si calen dues signatures (Direcció i Cofirma) o una sola (Direcció) i canvia els seus signants per si mateixa: KORUM no hi intervé i cada canvi queda registrat.",
+        "intro": "Les persones que signen per aprovar idees i alliberar diners. Cada entitat tria si calen dues signatures (Direcció i Segona signatura) o una sola (Direcció) i canvia els seus signants per si mateixa: KORUM no hi intervé i cada canvi queda registrat.",
         "seatsLabel": "Llocs que signen",
         "seat": {
           "DIRECTOR": "Direcció",
-          "COSIGNER": "Cofirma"
+          "COSIGNER": "Segona signatura"
         },
         "you": "Tu",
         "noRoleLabel": "Sense càrrec indicat",
@@ -4333,9 +4336,9 @@
         "needsTwoFactor": "Encara no pot signar: li falta activar la verificació en dos passos.",
         "pending": "Invitació enviada a {email}, encara sense acceptar.",
         "pendingExpired": "La invitació a {email} ha caducat sense acceptar-se. Reenvia-la o corregeix-la.",
-        "correctTitle": "Corregir la invitació de la cofirma",
+        "correctTitle": "Corregir la invitació de la segona signatura",
         "proposeTitle": "Proposar un relleu",
-        "rule": "Pots cedir el teu lloc o proposar qui substitueix l’altra persona (per exemple, si la Direcció ja no hi és, la Cofirma proposa el seu substitut). La invitació surt a l’instant i l’altra persona rep un avís: no necessita el seu vistiplau. El canvi es fa quan qui entra accepta. Ho confirmes amb el codi de la teva app de verificació.",
+        "rule": "Pots cedir el teu lloc o proposar qui substitueix l’altra persona (per exemple, si la Direcció ja no hi és, la Segona signatura proposa el seu substitut). La invitació surt a l’instant i l’altra persona rep un avís: no necessita el seu vistiplau. El canvi es fa quan qui entra accepta. Ho confirmes amb el codi de la teva app de verificació.",
         "form": {
           "seatLegend": "Quin lloc es releva?",
           "seatMine": "El meu lloc ({seat})",
@@ -4361,8 +4364,8 @@
             "roleLabel": "Escriu el seu càrrec (com a mínim 3 lletres, sense enllaços ni adreces).",
             "REAUTH_REQUIRED": "Per fer aquest canvi, confirma el codi de la teva app de verificació.",
             "ALREADY_OPEN": "Ja hi ha un relleu en curs. Acaba’l o retira’l abans de proposar-ne un altre.",
-            "SEAT_EMPTY": "Aquest lloc és buit: convida la cofirma des de «Convidar la cofirma».",
-            "SEAT_TAKEN": "La cofirma ja ha acceptat: per canviar-la proposa un relleu del seu lloc.",
+            "SEAT_EMPTY": "Aquest lloc és buit: convida la segona signatura des de «Convidar la segona signatura».",
+            "SEAT_TAKEN": "La segona signatura ja ha acceptat: per canviar-la proposa un relleu del seu lloc.",
             "SAME_INBOX": "Aquest correu és d’una persona que ja signa per l’entitat. Les dues signatures han de ser persones diferents.",
             "DISPOSABLE_EMAIL": "Aquest correu és temporal. Fes servir una adreça permanent.",
             "UNAVAILABLE": "Aquest correu no pot rebre un càrrec en una entitat. Fes-ne servir un altre.",
@@ -4370,7 +4373,7 @@
             "FORBIDDEN": "Per fer aquest canvi has d’haver entrat amb el teu codi de verificació. Tanca la sessió, torna a entrar-hi amb el codi i prova-ho de nou.",
             "generic": "No ho hem pogut desar. Torna-ho a provar d’aquí a uns segons.",
             "INVITEE_BUSY": "Aquesta persona ja té una altra invitació pendent a l’entitat. Espera que l’accepti o retira-la abans.",
-            "SINGLE_MODE": "L’entitat signa amb una sola signatura. Per convidar una cofirma, torna abans a doble signatura."
+            "SINGLE_MODE": "L’entitat signa amb una sola signatura. Per convidar una segona signatura, torna abans a doble signatura."
           }
         },
         "handover": {
@@ -4416,12 +4419,12 @@
           }
         },
         "needsTwoFactorMine": "Encara no pots signar: activa la verificació en dos passos.",
-        "inviteTitle": "Convidar la cofirma",
-        "cosignerEmpty": "Sense cofirma: fins que algú accepti aquest lloc no es poden aprovar idees ni alliberar fons.",
+        "inviteTitle": "Convidar la segona signatura",
+        "cosignerEmpty": "Sense segona signatura: fins que algú accepti aquest lloc no es poden aprovar idees ni alliberar fons.",
         "mode": {
           "title": "Quantes signatures exigeix l’entitat",
           "current": {
-            "DOUBLE": "Doble signatura: aprovar idees i alliberar diners exigeix Direcció i Cofirma, dues persones diferents.",
+            "DOUBLE": "Doble signatura: aprovar idees i alliberar diners exigeix Direcció i Segona signatura, dues persones diferents.",
             "SINGLE": "Signatura única: aprovar idees i alliberar diners exigeix només la signatura de Direcció."
           },
           "help": {
@@ -4435,7 +4438,7 @@
           "change": {
             "SINGLE": {
               "open": "Passar a signatura única",
-              "intro": "En passar a signatura única, el lloc de Cofirma desapareix a l’instant: aquesta persona deixa de signar i d’entrar al tauler (el seu compte no s’esborra) i rep un avís. A partir d’ara aprovar idees i alliberar diners ho fa només Direcció.",
+              "intro": "En passar a signatura única, el lloc de Segona signatura desapareix a l’instant: aquesta persona deixa de signar i d’entrar al tauler (el seu compte no s’esborra) i rep un avís. A partir d’ara aprovar idees i alliberar diners ho fa només Direcció.",
               "above": "Amb la signatura única, una sola persona aprova i allibera els diners, sense que ningú més ho revisi, i el canvi és immediat.",
               "confirm": "Confirmo que l’entitat assumeix aquesta responsabilitat i que aquest mode és conforme amb els estatuts de l’entitat i amb el que hagi acordat el seu òrgan de govern.",
               "emailNotice": "Amb la signatura única, cada alliberament de diners s’avisarà al correu general de l’entitat.",
@@ -4443,20 +4446,20 @@
               "submit": "Passar a signatura única",
               "effects": {
                 "noReview": "Ningú més comprovarà el que signis: KORUM no revisa els canvis i qualsevol aprovació o pagament dependrà només de Direcció.",
-                "gate": "S’anul·len els PIN i les sessions de porteria de tots els esdeveniments, no només els de la Cofirma: crea PIN nous si hi ha alguna porta en marxa.",
-                "pending": "El que ja porti la teva signatura i estigui esperant la Cofirma (idees i liquidacions) quedarà aprovat sense una altra signatura: les idees, a l’instant; les liquidacions, en reintentar-les o amb la revisió automàtica de demà a primera hora."
+                "gate": "S’anul·len els PIN i les sessions de porteria de tots els esdeveniments, no només els de la Segona signatura: crea PIN nous si hi ha alguna porta en marxa.",
+                "pending": "El que ja porti la teva signatura i estigui esperant la Segona signatura (idees i liquidacions) quedarà aprovat sense una altra signatura: les idees, a l’instant; les liquidacions, en reintentar-les o amb la revisió automàtica de demà a primera hora."
               }
             },
             "DOUBLE": {
               "open": "Tornar a doble signatura",
-              "intro": "En tornar a doble signatura, el lloc de Cofirma queda buit fins que conviïs la persona. Mentrestant no es podrà aprovar res: faltarà la seva signatura.",
-              "confirm": "Entenc que, fins que la cofirma accepti, no s’aprovaran idees ni s’alliberaran diners.",
+              "intro": "En tornar a doble signatura, el lloc de Segona signatura queda buit fins que conviïs la persona. Mentrestant no es podrà aprovar res: faltarà la seva signatura.",
+              "confirm": "Entenc que, fins que la segona signatura accepti, no s’aprovaran idees ni s’alliberaran diners.",
               "submit": "Tornar a doble signatura"
             }
           },
           "done": {
             "SINGLE": "L’entitat signa ara amb una sola signatura (Direcció).",
-            "DOUBLE": "L’entitat torna a doble signatura. Convida la cofirma per poder aprovar."
+            "DOUBLE": "L’entitat torna a doble signatura. Convida la segona signatura per poder aprovar."
           },
           "saving": "Desant…",
           "cancel": "Cancel·lar",
@@ -4663,7 +4666,7 @@
           "generated": "Generat el {date}."
         }
       },
-      "suspendedReadOnly": "L’entitat està suspesa: mentre duri, aquesta configuració no es pot canviar. Els documents del titular, l’equip que signa i la baixa continuen oberts. Mireu l’avís de dalt.",
+      "suspendedReadOnly": "L’entitat està suspesa: mentre duri, aquesta configuració no es pot canviar. Els documents de l’entitat, l’equip que signa i la baixa continuen oberts. Mireu l’avís de dalt.",
       "sponsors": {
         "title": "Comerços",
         "intro": "Com donen suport els comerços del barri a les vostres campanyes i com els ho agraïu. Cada canvi el fa una persona signant i queda al registre d’activitat.",
@@ -4728,7 +4731,7 @@
         "deadline": "Liquideu-ho abans del {date}: després PAYCOMET ja no ho podria enviar.",
         "where": "Mentrestant, els diners continuen retinguts a PAYCOMET, l’entitat de pagament autoritzada que fa els cobraments i els enviaments.",
         "stuck": "{amount} ja no es poden enviar perquè ha passat el termini de PAYCOMET. L’equip de KORUM ho revisa amb PAYCOMET i us escriurà.",
-        "notPayable": "Per rebre el Fons necessiteu els documents del titular verificats i el compte de destinació.",
+        "notPayable": "Per rebre el Fons necessiteu els documents de l’entitat verificats i el compte de destinació.",
         "notPayableCta": "Anar als documents",
         "inPayout": "En liquidació: {amount}",
         "autoDelivery": "Si ningú no el liquida abans, a partir del {date} la plataforma lliurarà tot el que hi hagi disponible, de manera automàtica i sense signatures, al compte verificat de l’entitat.",
@@ -4834,7 +4837,7 @@
         "NOT_FOUND": "No trobem aquesta liquidació a la vostra entitat. Recarregueu la pàgina.",
         "NOTHING_TO_PAY": "Ara no hi ha res que es pugui liquidar del Fons.",
         "PAYOUT_PENDING": "Ja hi ha una liquidació esperant la signatura: signeu-la o retireu-la abans de demanar-ne una altra.",
-        "KYB_NOT_VERIFIED": "Per liquidar el Fons necessiteu els documents del titular verificats.",
+        "KYB_NOT_VERIFIED": "Per liquidar el Fons necessiteu els documents de l’entitat verificats.",
         "DESTINATION_ACCOUNT_MISSING": "L’entitat encara no té compte de destinació a PAYCOMET.",
         "WRONG_STATUS": "Aquesta liquidació ja ha canviat: una altra persona l’ha signada o retirada. Recarregueu la pàgina.",
         "FUND_CHANGED": "El Fons ha canviat des que es va demanar (un comerç ha anul·lat el seu pagament). La liquidació s’ha anul·lat: demaneu-la de nou.",
@@ -4890,10 +4893,10 @@
       "back": "← Tornar a l’Estudi",
       "formLabel": "Dades de la campanya",
       "picker": {
-        "newTitle": "Començar una campanya",
+        "newTitle": "Començar una cosa nova",
         "newTitleSchool": "Començar una taquilla o una venda de vals",
-        "newBudget": "+ Nova iniciativa",
-        "newTicketing": "+ Nova taquilla",
+        "newBudget": "Nova campanya amb pressupost",
+        "newTicketing": "Nou esdeveniment amb entrades",
         "tooManyDrafts": "Ja teniu {max} esborranys oberts. Publiqueu o acabeu-ne algun abans de crear-ne un altre.",
         "templatesTitle": "Plantilles a punt per fer servir",
         "templatesHint": "Omplen el títol i la descripció. Són textos d’exemple, orientatius: reviseu-los i adapteu-los, perquè l’entitat respon del que publica. El pressupost el poseu vosaltres amb el pressupost del vostre proveïdor: KORUM no proposa preus.",
@@ -4902,10 +4905,11 @@
         "existingEmpty": "Encara no hi ha cap campanya. Comenceu amb una plantilla o en blanc.",
         "edit": "Editar a l’Estudi",
         "open": "Obrir",
-        "newVouchers": "+ Nova venda de vals",
+        "newVouchers": "Nova venda de vals",
         "forProfitSchool": "Com a escola amb ànim de lucre, podeu vendre entrades i vals i rebre el patrocini amb publicitat dels comerços. Les campanyes amb pressupost (donacions) no estan disponibles.",
         "existingTitleSchool": "Les vostres iniciatives",
-        "existingEmptySchool": "Encara no hi ha cap iniciativa. Comenceu amb una plantilla o en blanc."
+        "existingEmptySchool": "Encara no hi ha cap iniciativa. Comenceu amb una plantilla o en blanc.",
+        "new": "Nova…"
       },
       "format": {
         "BUDGET": "Pressupost / obra",
@@ -5066,7 +5070,8 @@
         "amountNegative": "L’import no pot ser negatiu",
         "amountTooBig": "L’import és massa gran",
         "publicTitle": "El que veuen les famílies",
-        "closesOnHintExempt": "Com que la revisió pot trigar {review} dies, una campanya al 0 % ha de tancar com a mínim {days} dies després d’avui."
+        "closesOnHintExempt": "Com que la revisió pot trigar {review} dies, una campanya al 0 % ha de tancar com a mínim {days} dies després d’avui.",
+        "rewardOn": "Activat"
       },
       "board": {
         "label": "Pissarra TCO de la campanya",
@@ -5124,7 +5129,7 @@
       "blockers": {
         "title": "Per publicar falta:",
         "kybLink": "Anar als documents",
-        "KYB": "Els documents del titular encara no estan verificats.",
+        "KYB": "Els documents de l’entitat encara no estan verificats.",
         "GOAL_ZERO": "Falta el pressupost: la meta no pot ser 0,00 €.",
         "STAGE_MISSING": "Indiqueu a qui beneficia la campanya.",
         "DESCRIPTION_MISSING": "Falta la descripció.",
@@ -5441,7 +5446,7 @@
           "CLOSING_PAST": "La seva data de tancament ja ha passat: trieu-ne una altra.",
           "CLOSING_TOO_LATE": "La seva data de tancament passa del termini màxim d’una campanya: trieu-ne una d’anterior.",
           "QUOTA": "El manteniment superaria el topall anual de l’entitat.",
-          "KYB": "Els documents del titular no estan verificats.",
+          "KYB": "Els documents de l’entitat no estan verificats.",
           "ENTITY_LEAVING": "L’entitat ha demanat la baixa a KORUM.",
           "ENTITY_DEBT_OVERDUE": "L’entitat té un deute vençut amb KORUM.",
           "NOT_PUBLISHABLE": "L’entitat o la campanya estan suspeses, o falta alguna cosa per publicar-la.",
@@ -5514,12 +5519,16 @@
         "gatewayAlways": "El 0 % és de la comissió de la plataforma; la passarel·la de pagament s’aplica sempre.",
         "exhaustedTitle": "{cap, plural, =0 {La vostra entitat no té campanyes al 0 % aquest curs.} other {Ja heu fet servir {used, plural, one {# campanya} other {# campanyes}} al 0 % d’aquest curs (límit: {cap}).}}",
         "exhaustedBody": "{cap, plural, =0 {Aquesta campanya es publica com una campanya normal, amb la comissió del seu tram (i el que us quedi d’import exempt i de beca), sense passar per la revisió. La pissarra ja ho aplica.} other {Aquesta campanya es publica com una campanya normal, amb la comissió del seu tram (i el que us quedi d’import exempt i de beca), sense passar per la revisió. La pissarra ja ho aplica. Una plaça torna si una campanya al 0 % es rebutja, es retira, se’n descarta l’esborrany o es retorna.}}"
+      },
+      "goalGuide": {
+        "needed": "Amb aportacions de {amount}, {count, plural, one {caldria # aportació} other {caldrien unes # aportacions}}.",
+        "last": "L’última campanya que vau aconseguir, «{title}», va tenir {count, plural, =0 {zero aportacions} one {# aportació} other {# aportacions}}."
       }
     },
     "payouts": {
       "metaTitle": "Liquidacions",
       "title": "Liquidacions de les campanyes aconseguides",
-      "intro": "Quan una campanya arriba a la seva meta, els diners continuen a la guardiola de la iniciativa a PAYCOMET fins que l’entitat signa la liquidació (dues persones diferents, o només Direcció si l’entitat va triar signatura única). Els diners es lliuren només al compte verificat de l’entitat: confirmeu a què es destinen, adjunteu un justificant si el teniu i signeu amb el vostre codi.",
+      "intro": "Quan una campanya arriba a la seva meta, els diners continuen a la guardiola de la iniciativa a PAYCOMET fins que l’entitat signa la liquidació, que és com es cobra el que s’ha recaptat (dues persones diferents, o només Direcció si l’entitat va triar signatura única). Els diners es lliuren només al compte verificat de l’entitat: confirmeu a què es destinen, adjunteu un justificant si el teniu i signeu amb el vostre codi.",
       "generalEmailMissing": "Signeu amb signatura única i l’entitat no té correu general: l’avís de cada alliberament de diners no arriba a ningú més.",
       "generalEmailCta": "Afegir el correu general a Ajustos",
       "badge": "100 % aconseguit · liquidació",
@@ -5537,7 +5546,7 @@
       "blockers": {
         "NOT_READY": "Aquesta campanya no està a punt per liquidar.",
         "SPONSORS_PENDING": "Hi ha comerços cobrats que encara no heu admès ni rebutjat.",
-        "KYB_NOT_VERIFIED": "Falten els documents del titular verificats.",
+        "KYB_NOT_VERIFIED": "Falten els documents de l’entitat verificats.",
         "DESTINATION_ACCOUNT_MISSING": "L’entitat encara no té el seu compte a PAYCOMET.",
         "NOTHING_TO_PAY": "No queda res per liquidar en aquesta campanya.",
         "WINDOW_EXPIRED": "Alguns cobraments han passat els 90 dies en què PAYCOMET els pot enviar. L’equip de KORUM ho revisarà amb vosaltres.",
@@ -5550,7 +5559,7 @@
       },
       "blockerCta": {
         "SPONSORS_PENDING": "Revisar els comerços",
-        "KYB_NOT_VERIFIED": "Anar als documents del titular",
+        "KYB_NOT_VERIFIED": "Anar als documents de l’entitat",
         "REFUND_WINDOW_OPEN": "Veure la taquilla"
       },
       "readOnly": "Només les persones signants de l’entitat poden demanar i signar la liquidació.",
@@ -5594,7 +5603,7 @@
         "NOT_FOUND": "No trobem aquesta campanya a la vostra entitat.",
         "NOT_READY": "Aquesta campanya ja no està a punt per liquidar (potser una retrocessió l’ha tornat a recaptar).",
         "SPONSORS_PENDING": "Hi ha comerços cobrats que encara no heu admès ni rebutjat.",
-        "KYB_NOT_VERIFIED": "Falten els documents del titular verificats.",
+        "KYB_NOT_VERIFIED": "Falten els documents de l’entitat verificats.",
         "DESTINATION_ACCOUNT_MISSING": "L’entitat encara no té el seu compte a PAYCOMET per rebre els diners.",
         "INVOICE_INVALID": "Aquest justificant ja no està disponible. Pugeu-lo de nou o traieu-lo.",
         "NOTHING_TO_PAY": "No queda res per liquidar en aquesta campanya.",
@@ -5658,7 +5667,7 @@
           "SPONSORS_PENDING": "No s’ha pogut aprovar: hi ha comerços cobrats sense admetre ni rebutjar.",
           "FIGURES_CHANGED": "Les xifres han canviat des que es va signar (una retrocessió o el que es descompta del vostre deute amb KORUM). Torneu a demanar la liquidació: es tornarà a signar.",
           "ESCROW_MISMATCH": "La guardiola no quadra amb el que s’ha recaptat. L’equip de KORUM ho està revisant.",
-          "KYB_NOT_VERIFIED": "Les signatures ja compten, però falten els documents del titular verificats. S’enviarà tan aviat com hi siguin.",
+          "KYB_NOT_VERIFIED": "Les signatures ja compten, però falten els documents de l’entitat verificats. S’enviarà tan aviat com hi siguin.",
           "DESTINATION_ACCOUNT_MISSING": "Les signatures ja compten, però l’entitat encara no té el seu compte a PAYCOMET.",
           "INVOICE_INVALID": "El justificant adjunt ja no és vàlid. Pugeu-ne un altre o traieu-lo i torneu a demanar la liquidació.",
           "PROVIDER_UNAVAILABLE": "Els diners es lliuren només al compte de l’entitat. Demaneu la liquidació de nou.",
@@ -6496,7 +6505,7 @@
         "ETHICS_HARMFUL_CONTENT": "Continguts ofensius, discriminatoris, violents o que inciten a l’odi",
         "ETHICS_FOREIGN_PURPOSE": "Ús per a finalitats alienes a les de l’entitat",
         "ETHICS_MISLEADING_MONEY": "Engany a les famílies sobre la destinació dels diners",
-        "KYB_DOCUMENTS": "Els documents del titular no són correctes",
+        "KYB_DOCUMENTS": "Els documents de l’entitat no són correctes",
         "SERIOUS_BREACH": "Incompliment greu de les condicions",
         "OVERDUE_DEBT": "Deute vençut amb KORUM sense pagar",
         "PSP_OR_AUTHORITY": "Ho exigeix PAYCOMET o una autoritat"
@@ -6550,7 +6559,54 @@
         }
       }
     },
-    "introSchool": "Des d’aquí gestionareu les idees, els vostres esdeveniments i vendes i els pagaments, sempre amb les signatures que hagi decidit l’entitat."
+    "introSchool": "Des d’aquí gestionareu les idees, els vostres esdeveniments i vendes i els pagaments, sempre amb les signatures que hagi decidit l’entitat.",
+    "today": {
+      "title": "Avui toca",
+      "allDone": "Tot al dia",
+      "allDoneBody": "Ara mateix no tens signatures ni decisions pendents. Aquí sortiran les signatures i els terminis de campanyes i comerços.",
+      "expired": "«{title}» ha vençut sense arribar a la meta. Decidiu si torneu els diners o proposeu a votació un projecte més petit. {days, plural, one {Queda 1 dia comptant avui} other {Queden # dies comptant avui}}; després es torna el 100 % automàticament.",
+      "expiredNoDate": "«{title}» ha vençut sense arribar a la meta. Decidiu si torneu els diners o proposeu a votació un projecte més petit.",
+      "debtOverdue": "Teniu un deute vençut amb KORUM.",
+      "signIDEA": "Falta la teva signatura per aprovar la proposta «{title}».",
+      "signPAYOUT": "Falta la teva signatura per cobrar el que s’ha recaptat de «{title}».",
+      "signFUND": "Falta la teva signatura per liquidar el Fons d’activitats ({title}).",
+      "payoutRedo": "La liquidació de «{title}» no es pot signar tal com està: reviseu-la.",
+      "cashPayout": "«{title}» ja és a punt: podeu cobrar el que s’ha recaptat. Al compte de l’entitat arribaran {amount}.",
+      "cashFund": "Del Fons d’activitats podeu cobrar {amount}.",
+      "closingSoon": "«{title}» es tanca {days, plural, =0 {avui mateix} =1 {demà mateix} other {d’aquí a # dies}} i li falten {amount}. Compartiu el seu enllaç.",
+      "sponsors": "{count, plural, one {1 comerç espera la vostra decisió.} other {# comerços esperen la vostra decisió.}}",
+      "sponsorsDeadline": "{days, plural, =0 {El primer termini acaba avui: si no decidiu, aquest comerç queda admès.} one {El primer termini acaba d’aquí a 1 dia: si no decidiu, aquest comerç queda admès.} other {El primer termini acaba d’aquí a # dies: si no decidiu, aquest comerç queda admès.}}",
+      "ideas": "{count, plural, one {Hi ha 1 idea nova per revisar.} other {Hi ha # idees noves per revisar.}}",
+      "gatePin": "«{title}» és {days, plural, =0 {per a avui} =1 {per a demà} other {d’aquí a # dies}} i no té PIN de porta.",
+      "documentsPending": "Falta enviar els documents de l’entitat: sense ells no podreu publicar res amb cobrament ni cobrar el que s’ha recaptat.",
+      "documentsRejected": "KORUM ha rebutjat els documents de l’entitat: torneu-los a enviar.",
+      "secondSignerINVITED": "La segona signatura encara no ha acceptat la invitació.",
+      "secondSignerNEEDS_TWO_FACTOR": "La segona signatura encara no ha activat la verificació en dos passos.",
+      "secondSignerMISSING": "Falta convidar la segona signatura: sense ella no s’aproven idees ni es cobra el que s’ha recaptat.",
+      "photosOne": "Falta la foto del «Després» de «{title}».",
+      "photosMany": "Falten les fotos del «Després» de {count} campanyes.",
+      "cta": {
+        "EXPIRED_DECIDE": "Decidir",
+        "DEBT_OVERDUE": "Veure i pagar",
+        "SIGN": "Signar",
+        "PAYOUT_REDO": "Revisar",
+        "CASH_PAYOUT": "Cobrar",
+        "CASH_FUND": "Veure el Fons",
+        "CLOSING_SOON": "Obrir la fitxa",
+        "SPONSORS": "Decidir",
+        "IDEAS_REVIEW": "Revisar",
+        "GATE_PIN": "Crear PIN",
+        "DOCUMENTS": "Pujar documents",
+        "SECOND_SIGNER": "Veure l’equip",
+        "PHOTOS": "Pujar fotos",
+        "IDEAS_ATTENTION": "Revisar",
+        "SPONSOR_PLACEMENT": "Triar campanya",
+        "SPONSOR_INVOICES": "Pujar factura"
+      },
+      "ideasAttention": "{count, plural, one {1 proposta d’una família espera la vostra resposta o revisió.} other {# propostes de famílies esperen la vostra resposta o revisió.}}",
+      "sponsorPlacement": "{count, plural, one {Falta decidir a quina campanya portar el d’1 comerç.} other {Falta decidir a quina campanya portar el de # comerços.}}",
+      "sponsorInvoices": "{count, plural, one {Falta pujar la factura de l’entitat a 1 comerç.} other {Falten per pujar les factures de l’entitat a # comerços.}}"
+    }
   },
   "gate": {
     "mode": "Porteria i punts",
@@ -7091,7 +7147,7 @@
         "since": "li toca des del {date}",
         "retry": "La tasca diària ho torna a intentar sola; l’alerta es tanca quan surt.",
         "reason": {
-          "KYB_NOT_VERIFIED": "Els documents del titular no estan verificats",
+          "KYB_NOT_VERIFIED": "Els documents de l’entitat no estan verificats",
           "DESTINATION_ACCOUNT_MISSING": "L’entitat no té el seu compte a PAYCOMET",
           "ENTITY_SUSPENDED": "L’entitat o la campanya estan suspeses i ningú no ha decidit què passa amb els seus diners",
           "REFUND_WINDOW_OPEN": "Continua obert un termini de devolució de 14 dies (és l’esperat després d’una venda de vals o d’un canvi de data recents: sortirà sol quan es tanqui)",
@@ -7555,11 +7611,11 @@
       "allTitle": "Totes les entitats ({count})",
       "none": "Encara no hi ha entitats.",
       "region": "Totes les entitats",
-      "caption": "Entitats de la plataforma amb l’estat dels seus documents del titular",
+      "caption": "Entitats de la plataforma amb l’estat dels seus documents",
       "col": {
         "name": "Entitat",
         "province": "Província",
-        "kyb": "Documents del titular",
+        "kyb": "Documents de l’entitat",
         "submitted": "Enviats el",
         "medal": "Medalla",
         "manage": "Gestió"
@@ -7677,7 +7733,7 @@
         "CULTURAL": "Entitat cultural"
       },
       "kyb": {
-        "title": "Documents del titular (KYB)",
+        "title": "Documents de l’entitat",
         "hint": "Revisa els documents, verifica’ls o retorna’ls amb una nota. Cada obertura d’un document queda registrada.",
         "status": {
           "PENDING": "Sense enviar",
@@ -7908,7 +7964,7 @@
           "ETHICS_HARMFUL_CONTENT": "Continguts ofensius, discriminatoris, violents o que inciten a l’odi",
           "ETHICS_FOREIGN_PURPOSE": "Ús per a finalitats alienes a les de l’entitat",
           "ETHICS_MISLEADING_MONEY": "Engany a les famílies sobre la destinació dels diners",
-          "KYB_DOCUMENTS": "Els documents del titular no són correctes",
+          "KYB_DOCUMENTS": "Els documents de l’entitat no són correctes",
           "SERIOUS_BREACH": "Incompliment greu de les condicions",
           "OVERDUE_DEBT": "Deute vençut amb KORUM sense pagar",
           "PSP_OR_AUTHORITY": "Ho exigeix PAYCOMET o una autoritat"
@@ -10098,7 +10154,7 @@
     "catalog": {
       "heading": "Iniciatives obertes",
       "empty": {
-        "title": "Encara no hi ha campanyes obertes",
+        "title": "Encara no hi ha iniciatives obertes",
         "description": "Tens una idea per a l’escola? Proposa-la a la Bústia.",
         "action": "Proposar idea"
       },
@@ -10240,9 +10296,9 @@
       "ticketSalesClosed": "La venda d’entrades d’aquest esdeveniment ha acabat",
       "voucherSalesClosed": "La venda de vals ha acabat",
       "vouchersSoldOut": "Vals esgotats. Gràcies per voler sumar!",
-      "surpassedNote": "La meta ja està aconseguida i la campanya continua oberta: el que s’aporti ara va a la reserva addicional del projecte.",
+      "surpassedNote": "La meta ja està aconseguida i la iniciativa continua oberta: el que s’aporti ara va a la reserva addicional del projecte.",
       "goalSurpassed": "Meta: {goal} (s’ha superat)",
-      "socialReviewedNote": "KORUM va revisar aquesta campanya abans de publicar-la: la destinació que declara l’entitat correspon a una causa social. De la campanya i dels seus diners en respon l’entitat que l’organitza.",
+      "socialReviewedNote": "KORUM va revisar aquesta iniciativa abans de publicar-la: la destinació que declara l’entitat correspon a una causa social. De la iniciativa i dels seus diners en respon l’entitat que l’organitza.",
       "allHeld": "Tot reservat mentre s’acaben altres pagaments. Torneu d’aquí a uns minuts.",
       "about": "Sobre aquesta iniciativa"
     },
@@ -10303,7 +10359,7 @@
           "SPORTS_CLUB": "Club esportiu",
           "CULTURAL": "Entitat cultural"
         },
-        "promise": "Idees, campanyes i fites de tota la comunitat. Si no s’arriba a la meta, es retorna el 100 %.",
+        "promise": "Idees, iniciatives i fites de tota la comunitat. Si no s’arriba a la meta, es retorna el 100 %.",
         "poweredBy": "Amb la tecnologia de {brand}"
       },
       "vouchers": "{sold} de {max} vals venuts",
@@ -10476,7 +10532,7 @@
         "unavailable": "No hem pogut obrir el pagament segur. No se t’ha cobrat res: torna-ho a provar d’aquí a uns minuts.",
         "network": "S’ha tallat la connexió. No se t’ha cobrat res: comprova la connexió i torna-ho a provar.",
         "changed": "La venda ha canviat mentre triaves (torna a haver-hi vals a la venda). No se t’ha cobrat res: torna a obrir la fitxa.",
-        "gatewayChanged": "La passarel·la de pagament d’aquesta campanya ja no la paga KORUM: s’ha actualitzat mentre triaves. No se t’ha cobrat res. Ara el cost de la passarel·la del teu pagament es descompta del que va a la reserva addicional del projecte; si et sembla bé, torna a prémer el botó."
+        "gatewayChanged": "La passarel·la de pagament d’aquesta iniciativa ja no la paga KORUM: s’ha actualitzat mentre triaves. No se t’ha cobrat res. Ara el cost de la passarel·la del teu pagament es descompta del que va a la reserva addicional del projecte; si et sembla bé, torna a prémer el botó."
       },
       "closed": {
         "title": "Ja no s’hi pot aportar",
@@ -10613,8 +10669,8 @@
       "closesAt": "Oberta fins al {when}. Els pagaments es tanquen a les {time} (hora d’Espanya).",
       "surpassed": {
         "title": "Meta superada!",
-        "body": "La meta ja està aconseguida i la campanya continua oberta fins a la seva data. El que aportis ara anirà a la reserva addicional del projecte, amb la comissió de la plataforma i el cost de la passarel·la del teu pagament ja descomptats.",
-        "bodyCovered": "La meta ja està aconseguida i la campanya continua oberta fins a la seva data. El que aportis ara anirà a la reserva addicional del projecte, amb la comissió de la plataforma ja descomptada; la passarel·la del teu pagament la paga KORUM."
+        "body": "La meta ja està aconseguida i la iniciativa continua oberta fins a la seva data. El que aportis ara anirà a la reserva addicional del projecte, amb la comissió de la plataforma i el cost de la passarel·la del teu pagament ja descomptats.",
+        "bodyCovered": "La meta ja està aconseguida i la iniciativa continua oberta fins a la seva data. El que aportis ara anirà a la reserva addicional del projecte, amb la comissió de la plataforma ja descomptada; la passarel·la del teu pagament la paga KORUM."
       },
       "refundNoteSurpassed": "Com que la meta ja està aconseguida, la teva aportació no depèn d’assolir-la: només es torna si es torna un pagament anterior i la meta deixa de complir-se."
     },
@@ -10712,8 +10768,8 @@
         "whole": {
           "escrow": "Els teus {amount} arriben íntegres a la guardiola de la iniciativa",
           "pool": "Els teus {amount} queden a la borsa Matching 2x: duplicaran les donacions de les famílies quan el centre aprovi el teu comerç",
-          "creditPool": "La campanya ja no recaptava quan va arribar el teu pagament: els teus {amount} continuen retinguts a PAYCOMET fins que el centre decideixi. Si t’admet, aniran íntegres a una altra de les seves campanyes o, si no n’hi ha cap a temps, al seu Fons d’activitats (els diners del centre per a les activitats del curs). Si no t’admet, et retornem el 100 %.",
-          "moved": "La teva aportació de {amount} continua sent íntegra per a l’entitat: com que aquesta campanya ja no recapta, passa a una altra de les seves campanyes obertes o al seu Fons d’activitats. T’avisem per correu d’on va.",
+          "creditPool": "La iniciativa ja no recaptava quan va arribar el teu pagament: els teus {amount} continuen retinguts a PAYCOMET fins que el centre decideixi. Si t’admet, aniran íntegres a una altra de les seves iniciatives o, si no n’hi ha cap a temps, al seu Fons d’activitats (els diners del centre per a les activitats del curs). Si no t’admet, et retornem el 100 %.",
+          "moved": "La teva aportació de {amount} continua sent íntegra per a l’entitat: com que aquesta iniciativa ja no recapta, passa a una altra de les seves iniciatives obertes o al seu Fons d’activitats. T’avisem per correu d’on va.",
           "poolActive": "Els teus {amount} són a la bossa Matching 2x: ja dupliquen les donacions de les famílies fins que s’esgotin"
         },
         "review": "El centre revisarà el teu comerç. Tan bon punt l’aprovi, apareixeràs al directori com a Comerç amic {level}. Si no l’admetés, et retornaríem el 100 % del que has pagat.",
@@ -10782,7 +10838,7 @@
         "title": "Encara no hi ha comerços amics",
         "description": "Quan un comerç del barri doni suport a una iniciativa i el centre l’aprovi, apareixerà aquí amb la seva categoria i els seus avantatges per a les famílies.",
         "titleDonation": "El teu comerç pot ser el primer",
-        "descriptionDonation": "Els comerços del barri poden donar suport a les campanyes de l’entitat amb una donació íntegra."
+        "descriptionDonation": "Els comerços del barri poden donar suport a les iniciatives de l’entitat amb una donació íntegra."
       },
       "level": {
         "ORO": "Comerç amic · Categoria OR",
@@ -10800,27 +10856,27 @@
       "shareMessage": "Gràcies a {name} per donar suport a {entity} a KORUM! Cupó: {code}",
       "shareCard": "Compartir",
       "shareMessageNoCode": "Gràcies a {name} per donar suport a {entity} a KORUM!",
-      "introDonation": "Els comerços del barri també poden donar suport a les nostres campanyes amb una donació que arriba íntegra.",
+      "introDonation": "Els comerços del barri també poden donar suport a les nostres iniciatives amb una donació que arriba íntegra.",
       "gets": {
         "title": "Què rep el teu comerç?",
         "donationIntro": "{name} rep el suport dels comerços com a donació.",
         "advertisingIntro": "{name} ofereix als comerços un patrocini amb publicitat.",
-        "donationWhole": "La teva donació arriba íntegra a la campanya que triïs i suma al moment.",
+        "donationWhole": "La teva donació arriba íntegra a la iniciativa que triïs i suma al moment.",
         "donationCertificate": "Un certificat de donació (Llei 49/2002) per a la teva declaració.",
         "donationReceipt": "Un justificant de la teva donació.",
         "donationInvoice": "La factura de la gestió de KORUM, que es paga a part.",
         "donationThanks": "Si {name} ho activa, el teu nom a la seva llista d’agraïments durant 12 mesos.",
-        "advertisingWhole": "El teu patrocini arriba íntegre a la campanya que triïs.",
+        "advertisingWhole": "El teu patrocini arriba íntegre a la iniciativa que triïs.",
         "advertisingBadge": "Quan {name} t’admet, el teu negoci té el seu distintiu de comerç amic (Bronze, Plata o Or) durant 12 mesos en aquesta pàgina.",
         "advertisingPerk": "El teu avantatge per a les famílies i un cartell per al teu aparador.",
         "advertisingInvoice": "La factura del teu patrocini, que t’emet {name}, i la de la gestió de KORUM.",
         "advertisingWholeSchool": "El teu patrocini arriba íntegre a {name}, per a les seves activitats."
       },
       "campaigns": {
-        "title": "Tria la campanya a la qual vols donar suport",
-        "none": "Ara {name} no té campanyes obertes. Torna aviat.",
+        "title": "Tria la iniciativa a la qual vols donar suport",
+        "none": "Ara {name} no té iniciatives obertes. Torna aviat.",
         "until": "Fins al {date} (hora d’Espanya)",
-        "cta": "Donar suport a aquesta campanya"
+        "cta": "Donar suport a aquesta iniciativa"
       },
       "thanks": {
         "title": "Gràcies a…",
@@ -10861,8 +10917,8 @@
         "whole": "El 100 % d’aquest import ({amount}) arriba íntegre a la iniciativa. La gestió de KORUM i el seu IVA es cobren a part i consten a la factura; l’IVA de l’entitat, si n’hi ha, el factura l’entitat.",
         "wholeSchool": "El 100 % d’aquest import ({amount}) arriba íntegre al Fons d’activitats de l’escola. La gestió de KORUM i el seu IVA es cobren a part i consten a la factura; l’IVA de l’escola el factura l’escola.",
         "notInvoice": "Aquest justificant acredita el teu patrocini; no substitueix la factura de KORUM ni és un certificat fiscal.",
-        "renewal": "Renovació anual: campanyes de l’entitat segons la seva regla",
-        "wholeRenewal": "El 100 % d’aquest import ({amount}) és per a l’entitat: va a les seves campanyes segons la seva regla i, si no n’hi ha cap a temps, a les seves activitats. La gestió de KORUM i el seu IVA es cobren a part i consten a la factura; l’IVA de l’entitat el factura l’entitat.",
+        "renewal": "Renovació anual: iniciatives de l’entitat segons la seva regla",
+        "wholeRenewal": "El 100 % d’aquest import ({amount}) és per a l’entitat: va a les seves iniciatives segons la seva regla i, si no n’hi ha cap a temps, a les seves activitats. La gestió de KORUM i el seu IVA es cobren a part i consten a la factura; l’IVA de l’entitat el factura l’entitat.",
         "metaTitle": "Documents de la teva aportació",
         "schoolFund": "Fons d’activitats de l’entitat {entity}"
       },
@@ -10899,7 +10955,7 @@
         "unavailable": "El cartell està disponible mentre el teu comerç estigui aprovat i vigent.",
         "friendOf": "Comerç amic de {entity}",
         "promoWithCode": "{promo} · codi {code}",
-        "scan": "Escaneja el codi per conèixer les campanyes de {entity} i els seus comerços amics.",
+        "scan": "Escaneja el codi per conèixer les iniciatives de {entity} i els seus comerços amics.",
         "validUntil": "Distintiu vàlid fins al {date}."
       },
       "donation": {
@@ -10914,7 +10970,7 @@
         "whole": "El 100 % d’aquest import ({amount}) és per a l’entitat, íntegre. La gestió de KORUM i el seu IVA es cobren a part i consten a la factura.",
         "certificateText": "{entity}{hasTaxId, select, yes {, amb NIF {taxId},} other {,}} inclosa entre les entitats beneficiàries del mecenatge de l’article 16 de la Llei 49/2002, certifica que ha rebut aquest donatiu dinerari amb caràcter irrevocable, sens perjudici del que disposen les normes imperatives civils que regulen la revocació de donacions, i que el destinarà a «{destination}» en compliment de les seves finalitats.",
         "receiptText": "Aquest justificant acredita la teva donació a {entity}. No és un certificat fiscal: l’entitat no té acreditat el règim de la Llei 49/2002.",
-        "destinationEntity": "Campanyes i activitats de {entity}",
+        "destinationEntity": "Iniciatives i activitats de {entity}",
         "receiptReturnedText": "Aquesta donació es va retornar: el document es conserva només com a constància i no és un certificat fiscal."
       },
       "factura-entidad": {
@@ -11063,7 +11119,7 @@
         },
         "refund": {
           "q": "Què passa si la iniciativa no arriba a la meta?",
-          "a": "L’entitat té 14 dies (menys, si abans deixa d’haver-hi temps per votar) per proposar als qui vau fer un donatiu un projecte més petit amb el que s’ha recaptat. Si no el proposa, se’t torna el 100 % del que vas pagar, inclosa l’aportació voluntària, a la targeta o al mitjà de pagament original, sense que ho hagis de demanar. El dia que venç la campanya t’escrivim amb la data."
+          "a": "L’entitat té 14 dies (menys, si abans deixa d’haver-hi temps per votar) per proposar als qui vau fer un donatiu un projecte més petit amb el que s’ha recaptat. Si no el proposa, se’t torna el 100 % del que vas pagar, inclosa l’aportació voluntària, a la targeta o al mitjà de pagament original, sense que ho hagis de demanar. El dia que venç la iniciativa t’escrivim amb la data."
         },
         "vote": {
           "q": "Com es vota un projecte més petit?",
@@ -11075,7 +11131,7 @@
         },
         "fiscal": {
           "q": "Rebo un certificat fiscal per la meva donació?",
-          "a": "Depèn de l’entitat. Si està acollida a la Llei 49/2002 i ho ha acreditat, reps un certificat de donació quan la campanya s’aconsegueix (necessitem el teu NIF, que és opcional), i el teu donatiu compta en l’any en què s’aconsegueix. Si no, reps un justificant nominatiu d’aportació, sense efectes fiscals. Les entrades mai donen certificat."
+          "a": "Depèn de l’entitat. Si està acollida a la Llei 49/2002 i ho ha acreditat, reps un certificat de donació quan la iniciativa s’aconsegueix (necessitem el teu NIF, que és opcional), i el teu donatiu compta en l’any en què s’aconsegueix. Si no, reps un justificant nominatiu d’aportació, sense efectes fiscals. Les entrades mai donen certificat."
         },
         "ideas": {
           "q": "La meva proposta a la bústia d’idees és anònima?",
@@ -11178,9 +11234,9 @@
       "vat": "IVA de la gestió",
       "total": "Total",
       "destination": {
-        "SOONEST": "El 100 % del teu patrocini anirà a la campanya activa de l’entitat que tanca abans. Si ara no en té cap, esperarà retingut a PAYCOMET fins que n’obri una; si no l’obre a temps, se’l queda l’entitat per a les seves activitats.",
-        "PROPORTIONAL": "El 100 % del teu patrocini es repartirà entre les campanyes actives de l’entitat, segons el que li falti a cadascuna. Si ara no en té cap, esperarà retingut a PAYCOMET fins que n’obri una; si no l’obre a temps, se’l queda l’entitat per a les seves activitats.",
-        "MANUAL": "El 100 % del teu patrocini esperarà retingut a PAYCOMET fins que l’entitat triï a quina campanya portar-lo; si no ho fa a temps, se’l queda l’entitat per a les seves activitats.",
+        "SOONEST": "El 100 % del teu patrocini anirà a la iniciativa activa de l’entitat que tanca abans. Si ara no en té cap, esperarà retingut a PAYCOMET fins que n’obri una; si no l’obre a temps, se’l queda l’entitat per a les seves activitats.",
+        "PROPORTIONAL": "El 100 % del teu patrocini es repartirà entre les iniciatives actives de l’entitat, segons el que li falti a cadascuna. Si ara no en té cap, esperarà retingut a PAYCOMET fins que n’obri una; si no l’obre a temps, se’l queda l’entitat per a les seves activitats.",
+        "MANUAL": "El 100 % del teu patrocini esperarà retingut a PAYCOMET fins que l’entitat triï a quina iniciativa portar-lo; si no ho fa a temps, se’l queda l’entitat per a les seves activitats.",
         "FUND": "El 100 % del teu patrocini anirà al Fons d’activitats de l’escola, per a les seves activitats."
       },
       "method": "Forma de pagament",
@@ -11213,7 +11269,7 @@
       },
       "result": {
         "doneTitle": "Renovat! Gràcies per un any més",
-        "done": "{name} continua sent comerç amic fins al {date}. T’hem enviat un correu amb els teus documents i la campanya on va el teu patrocini (o el termini, si encara espera).",
+        "done": "{name} continua sent comerç amic fins al {date}. T’hem enviat un correu amb els teus documents i la iniciativa on va el teu patrocini (o el termini, si encara espera).",
         "failedTitle": "El pagament no s’ha completat",
         "failed": "No s’ha cobrat res. Pots tornar-ho a intentar amb l’enllaç del correu.",
         "pendingTitle": "Estem confirmant el teu pagament",
@@ -11250,7 +11306,7 @@
       "refundAmount": "Et retornem el 100 % del que vas aportar al teu mitjà de pagament original (targeta o Bizum).",
       "submit": "Vota",
       "confirmTitle": "El teu vot: «{choice}»",
-      "confirmRefund": "{amount} La teva aportació deixarà de comptar per a la campanya. No es pot desfer.",
+      "confirmRefund": "{amount} La teva aportació deixarà de comptar per a la iniciativa. No es pot desfer.",
       "confirmOption": "La teva aportació es quedarà en el projecte que guanyi la votació. Hi ha un sol vot per persona i no es pot canviar.",
       "confirm": "Confirmar el meu vot",
       "back": "Canviar d’opció",
@@ -11275,31 +11331,31 @@
       },
       "noDonation": {
         "title": "No trobem el teu donatiu",
-        "description": "El teu donatiu ja no és en aquesta campanya (per exemple, perquè ja se t’ha retornat). Si creus que és un error, escriu a l’entitat des de la seva pàgina d’ajuda."
+        "description": "El teu donatiu ja no és en aquesta iniciativa (per exemple, perquè ja se t’ha retornat). Si creus que és un error, escriu a l’entitat des de la seva pàgina d’ajuda."
       },
       "errors": {
         "INVALID_LINK": "Aquest enllaç de votació no és vàlid.",
         "CLOSED": "La votació ja està tancada.",
-        "NOT_A_DONOR": "No trobem cap donatiu teu en aquesta campanya.",
+        "NOT_A_DONOR": "No trobem cap donatiu teu en aquesta iniciativa.",
         "ALREADY_VOTED": "Ja havies votat: hi ha un sol vot per persona.",
         "INVALID_CHOICE": "Tria una opció abans de votar.",
         "RATE_LIMITED": "Ara mateix hi ha molts vots des de la teva xarxa. Torna-ho a provar d’aquí a uns minuts.",
         "FAILED": "No hem pogut registrar el teu vot. Torna-ho a provar d’aquí a uns segons."
       },
       "noLink": {
-        "title": "Votació de la campanya",
+        "title": "Votació de la iniciativa",
         "description": "Per votar necessites l’enllaç personal que et vam enviar per correu. Si no el trobes, demana’l aquí sota."
       },
       "resend": {
         "title": "Reenvia’m l’enllaç de vot",
-        "intro": "Escriu el correu amb què vas aportar. Si vas aportar a una campanya en votació, t’enviarem l’enllaç a aquest correu.",
+        "intro": "Escriu el correu amb què vas aportar. Si vas aportar a una iniciativa en votació, t’enviarem l’enllaç a aquest correu.",
         "email": "El teu correu",
         "submit": "Envia’m l’enllaç",
         "invalidEmail": "Escriu un correu vàlid, per exemple nom@correu.com.",
         "rateLimited": "Has demanat l’enllaç diverses vegades. Espera una estona i revisa el correu, també la carpeta de correu brossa.",
         "failed": "No l’hem pogut enviar ara. Torna-ho a provar d’aquí a uns minuts.",
         "sentTitle": "Revisa el correu",
-        "sentBody": "Si aquest correu va aportar a una campanya en votació, d’aquí a uns minuts rebràs l’enllaç personal. Mira també la carpeta de correu brossa. No comparteixis l’enllaç: vota per tu.",
+        "sentBody": "Si aquest correu va aportar a una iniciativa en votació, d’aquí a uns minuts rebràs l’enllaç personal. Mira també la carpeta de correu brossa. No comparteixis l’enllaç: vota per tu.",
         "another": "Fer servir un altre correu"
       }
     },
@@ -11617,14 +11673,14 @@
     },
     "documents": {
       "metaTitle": "Certificats i justificants",
-      "summary": "{count, plural, one {Tens # donació amb document} other {Tens # donacions amb document}}: certificat fiscal o justificant. Els certificats apareixen quan la campanya s’aconsegueix.",
+      "summary": "{count, plural, one {Tens # donació amb document} other {Tens # donacions amb document}}: certificat fiscal o justificant. Els certificats apareixen quan la iniciativa s’aconsegueix.",
       "none": "Quan facis una donació, aquí tindràs el seu certificat fiscal o el seu justificant. Les entrades i els vals no donen document de donació.",
       "open": "Veure certificats i justificants",
       "openOne": "Veure document",
       "back": "Tornar a El meu compte",
       "backToList": "Tornar a certificats i justificants",
       "title": "Certificats i justificants",
-      "intro": "Un per donació. El certificat fiscal serveix per a la teva declaració de la renda si l’entitat està acollida a la Llei 49/2002 i vas donar el teu NIF en aportar: està disponible quan la campanya s’aconsegueix i compta en l’exercici en què s’aconsegueix. Si no, des del pagament tens un justificant nominatiu, sense efectes fiscals. Les entrades no donen document de donació.",
+      "intro": "Un per donació. El certificat fiscal serveix per a la teva declaració de la renda si l’entitat està acollida a la Llei 49/2002 i vas donar el teu NIF en aportar: està disponible quan la iniciativa s’aconsegueix i compta en l’exercici en què s’aconsegueix. Si no, des del pagament tens un justificant nominatiu, sense efectes fiscals. Les entrades no donen document de donació.",
       "year": "Exercici {year}",
       "line": "{initiative} · {date}",
       "kind": {
@@ -11648,7 +11704,7 @@
         "votedProject": "Projecte votat",
         "amount": "Import donat",
         "date": "Data",
-        "consolidatedAt": "Campanya aconseguida el",
+        "consolidatedAt": "Iniciativa aconseguida el",
         "fiscalYear": "Exercici",
         "certificateText": "{entity}{hasTaxId, select, yes {, amb NIF {taxId},} other {,}} inclosa entre les entitats beneficiàries del mecenatge de l’article 16 de la Llei 49/2002, certifica que ha rebut aquest donatiu dinerari amb caràcter irrevocable, sens perjudici del que disposen les normes imperatives civils que regulen la revocació de donacions, i que el destinarà a «{destination}» en compliment de les seves finalitats.",
         "receiptText": "Justificant de l’aportació rebuda per l’entitat. No té efectes fiscals: l’entitat no està acollida a la Llei 49/2002 o no es va indicar el NIF en aportar.",
@@ -11658,14 +11714,14 @@
       "maskedTaxId": "El NIF apareix ocult. Per veure’l sencer i imprimir el certificat, confirma que ets tu.",
       "revealTaxId": "Mostrar el NIF sencer",
       "state": {
-        "PENDING": "Certificat pendent: serà aquí quan la campanya s’aconsegueixi i comptarà en l’exercici en què s’aconsegueixi.",
-        "SUSPENDED": "Certificat en suspens: la campanya s’havia aconseguit, però un pagament que es va retornar o es va disputar la va deixar per sota de la seva meta. Serà aquí si la campanya s’aconsegueix de nou.",
-        "RETURNED": "No hi haurà certificat: el que s’ha aportat a aquesta campanya es retorna al mitjà de pagament original."
+        "PENDING": "Certificat pendent: serà aquí quan la iniciativa s’aconsegueixi i comptarà en l’exercici en què s’aconsegueixi.",
+        "SUSPENDED": "Certificat en suspens: la iniciativa s’havia aconseguit, però un pagament que es va retornar o es va disputar la va deixar per sota de la seva meta. Serà aquí si la iniciativa s’aconsegueix de nou.",
+        "RETURNED": "No hi haurà certificat: el que s’ha aportat a aquesta iniciativa es retorna al mitjà de pagament original."
       },
       "stateTitle": {
         "PENDING": "El teu certificat fiscal encara no està disponible",
         "SUSPENDED": "El teu certificat fiscal està en suspens",
-        "RETURNED": "El que s’ha aportat a aquesta campanya es retorna"
+        "RETURNED": "El que s’ha aportat a aquesta iniciativa es retorna"
       }
     },
     "privacy": {
@@ -11942,21 +11998,21 @@
   "hucha": {
     "metaTitle": "La meva Guardiola",
     "title": "La meva Guardiola",
-    "intro": "Aporta cada mes al teu centre, club o entitat sense haver-te’n de recordar. No hi ha saldo: cada mes es cobra a la teva targeta i va íntegre a una campanya que estigui recaptant. La pots pausar, canviar o cancel·lar quan vulguis.",
+    "intro": "Aporta cada mes al teu centre, club o entitat sense haver-te’n de recordar. No hi ha saldo: cada mes es cobra a la teva targeta i va íntegre a una iniciativa que estigui recaptant. La pots pausar, canviar o cancel·lar quan vulguis.",
     "start": {
       "title": "Programar una aportació mensual",
       "titleFor": "Aportar cada mes a {organization}",
       "pick": "Tria l’entitat a la qual vols aportar cada mes. També pots entrar a la seva pàgina i prémer «La meva Guardiola».",
       "find": "Cercar el meu centre o club",
       "notFound": "No trobem aquesta entitat. Tria’n una de la teva llista o cerca-la des de la portada.",
-      "noCampaignTitle": "{organization} ara no té cap campanya recaptant",
-      "noCampaignText": "L’aportació mensual sempre va a una campanya oberta. Torna quan publiquin la propera.",
+      "noCampaignTitle": "{organization} ara no té cap iniciativa recaptant",
+      "noCampaignText": "L’aportació mensual sempre va a una iniciativa oberta. Torna quan publiquin la propera.",
       "visit": "Veure la pàgina de {organization}"
     },
     "mine": {
       "title": "Les meves aportacions mensuals",
       "emptyTitle": "Encara no aportes cada mes",
-      "emptyText": "Quan programis una aportació mensual, aquí veuràs quant portes aportat, el proper cobrament i a quina campanya va."
+      "emptyText": "Quan programis una aportació mensual, aquí veuràs quant portes aportat, el proper cobrament i a quina iniciativa va."
     },
     "form": {
       "amountLegend": "Quant vols aportar cada mes?",
@@ -11970,22 +12026,22 @@
         "9": "9 mesos (el curs escolar)",
         "12": "12 mesos"
       },
-      "campaignLabel": "A quina campanya va?",
+      "campaignLabel": "A quina iniciativa va?",
       "campaignSoonest": "La que tanqui abans",
-      "campaignHint": "Si la campanya que triïs acaba, els mesos següents aniran a la que tanqui abans.",
+      "campaignHint": "Si la iniciativa que triïs acaba, els mesos següents aniran a la que tanqui abans.",
       "summary": {
         "pickAmount": "Tria un import per veure el resum.",
-        "monthly": "Cada mes: {amount} per a la campanya + {fee} de gestió de la Guardiola = {total}",
+        "monthly": "Cada mes: {amount} per a la iniciativa + {fee} de gestió de la Guardiola = {total}",
         "schedule": "El primer mes es cobra avui i els següents el dia {day} de cada mes, durant {months} mesos.",
-        "commitment": "Com a màxim, {total} en total. Si un mes no hi ha cap campanya oberta, aquell mes no es cobra."
+        "commitment": "Com a màxim, {total} en total. Si un mes no hi ha cap iniciativa oberta, aquell mes no es cobra."
       },
       "cardNotice": "Pagaràs el primer mes a la pàgina segura de Paycomet, que desa la teva targeta per als mesos següents: KORUM no la veu mai. Si cancel·les o acaba, l’esborrem.",
       "submit": "Pagar el primer mes i activar",
       "submitting": "Preparant el pagament…",
       "errors": {
         "amount": "Escriu un import entre {min} i {max} al mes.",
-        "campaign": "Aquesta campanya ja no està recaptant. Tria’n una altra o deixa «la que tanqui abans».",
-        "noCampaign": "Aquesta entitat ja no té cap campanya recaptant. Torna quan publiquin la propera.",
+        "campaign": "Aquesta iniciativa ja no està recaptant. Tria’n una altra o deixa «la que tanqui abans».",
+        "noCampaign": "Aquesta entitat ja no té cap iniciativa recaptant. Torna quan publiquin la propera.",
         "alreadyActive": "Ja tens una aportació mensual amb aquesta entitat. La pots canviar, pausar o cancel·lar més avall.",
         "rateLimited": "Has fet molts intents seguits. Espera uns minuts i torna-ho a provar.",
         "unavailable": "Ara mateix no podem obrir la pàgina de pagament. No s’ha cobrat res; torna-ho a provar d’aquí a uns minuts.",
@@ -12006,7 +12062,7 @@
       "reason": {
         "CHARGE_FAILED": "La vam posar en pausa perquè l’últim cobrament no va sortir. Si la teva targeta ja funciona, la pots reprendre.",
         "CARD_UNAVAILABLE": "La targeta desada ja no es pot fer servir. Per continuar, cancel·la aquesta aportació i programa’n una de nova.",
-        "CARD_NOT_SAVED": "El teu primer mes va arribar a la campanya, però no vam poder desar la targeta. Si vols continuar cada mes, torna-la a programar.",
+        "CARD_NOT_SAVED": "El teu primer mes va arribar a la iniciativa, però no vam poder desar la targeta. Si vols continuar cada mes, torna-la a programar.",
         "ACCOUNT_ERASED": "Es va cancel·lar en suprimir el compte.",
         "CHARGEBACK": "La vam cancel·lar perquè es va reclamar un dels cobraments a la targeta. No hi tornarem a cobrar.",
         "PAUSE_EXPIRED": "La vam cancel·lar perquè feia més de 6 mesos que estava en pausa, i vam esborrar la targeta desada. En pots programar una de nova quan vulguis.",
@@ -12023,14 +12079,14 @@
       "card": "Targeta",
       "cardGeneric": "Targeta desada",
       "skipped": "Mesos sense cobrament",
-      "skippedValue": "{count, plural, one {# mes sense campanya oberta} other {# mesos sense campanya oberta}}",
-      "campaignLabel": "Campanya preferida",
+      "skippedValue": "{count, plural, one {# mes sense iniciativa oberta} other {# mesos sense iniciativa oberta}}",
+      "campaignLabel": "Iniciativa preferida",
       "campaignSoonest": "La que tanqui abans",
       "pause": "Pausar",
       "resume": "Reprendre",
       "cancel": "Cancel·lar l’aportació",
       "cancelConfirmTitle": "Confirmar la cancel·lació",
-      "cancelConfirm": "Segur que la vols cancel·lar? No es tornarà a cobrar res i esborrarem la teva targeta desada. El que ja has aportat continua a la seva campanya.",
+      "cancelConfirm": "Segur que la vols cancel·lar? No es tornarà a cobrar res i esborrarem la teva targeta desada. El que ja has aportat continua a la seva iniciativa.",
       "cancelYes": "Sí, cancel·lar",
       "cancelNo": "No, mantenir-la",
       "cancelling": "Cancel·lant…",
@@ -12048,7 +12104,7 @@
         "pause": "Aportació en pausa. No es cobrarà res fins que la reprenguis.",
         "resume": "Aportació represa. El proper cobrament serà el seu dia de cobrament.",
         "cancel": "Aportació cancel·lada. No es tornarà a cobrar i hem demanat esborrar la teva targeta.",
-        "campaign": "Campanya canviada. S’aplica des del proper cobrament.",
+        "campaign": "Iniciativa canviada. S’aplica des del proper cobrament.",
         "cancelRefund": "Aportació cancel·lada. No es tornarà a cobrar, hem demanat esborrar la teva targeta i et retornem {fee} de gestió al mateix mitjà de pagament."
       },
       "errors": {
@@ -12057,12 +12113,12 @@
         "INVALID": "No s’ha pogut fer el canvi. Recarrega la pàgina i torna-ho a provar.",
         "LOGIN_REQUIRED": "La teva sessió ha caducat. Torna a entrar per continuar."
       },
-      "cancelFeeRefund": "Si la cancel·les abans del {date}, et retornem la gestió cobrada. La teva donació continua a la seva campanya."
+      "cancelFeeRefund": "Si la cancel·les abans del {date}, et retornem la gestió cobrada. La teva donació continua a la seva iniciativa."
     },
     "result": {
       "activated": {
         "title": "Aportació mensual activada!",
-        "text": "Ja hem cobrat el primer mes i ha anat íntegre a una campanya de {organization}. T’avisarem per correu cada mes."
+        "text": "Ja hem cobrat el primer mes i ha anat íntegre a una iniciativa de {organization}. T’avisarem per correu cada mes."
       },
       "cardNotSaved": {
         "title": "El teu primer mes ha arribat",
@@ -12079,7 +12135,7 @@
       },
       "notActive": {
         "title": "La teva aportació ha arribat",
-        "text": "Aquest mes ha anat íntegre a una campanya de {organization}, però l’aportació mensual no ha quedat activa (ja en tenies una altra o la vas substituir). Revisa les teves aportacions més avall."
+        "text": "Aquest mes ha anat íntegre a una iniciativa de {organization}, però l’aportació mensual no ha quedat activa (ja en tenies una altra o la vas substituir). Revisa les teves aportacions més avall."
       }
     }
   },
@@ -12193,7 +12249,7 @@
       "User": "Compte",
       "Passkey": "Clau d’accés",
       "Invoice": "Factura",
-      "KybDocument": "Document del titular",
+      "KybDocument": "Document de l’entitat",
       "FileAsset": "Fitxer",
       "GateSession": "Sessió de porteria",
       "SupportTicket": "Consulta",
@@ -12284,8 +12340,8 @@
         "panel_cover_denied": "Pujada de la portada d’una campanya denegada",
         "panel_entity_image_denied": "Pujada d’una imatge de l’entitat denegada",
         "panel_fund_receipt_denied": "Descàrrega del justificant del Fons d’activitats denegada",
-        "panel_kyb_open_denied": "Obertura d’un document del titular denegada",
-        "panel_kyb_upload_denied": "Pujada d’un document del titular denegada",
+        "panel_kyb_open_denied": "Obertura d’un document de l’entitat denegada",
+        "panel_kyb_upload_denied": "Pujada d’un document de l’entitat denegada",
         "panel_logros_denied": "Pujada d’una foto d’èxits denegada",
         "panel_medalla_denied": "Descàrrega del kit de medalles denegada",
         "panel_modelo182_denied": "Descàrrega del Model 182 denegada",
@@ -12378,14 +12434,14 @@
         "signature_revalidated": "Signatura d’una idea revisada i donada per bona"
       },
       "kyb": {
-        "document_not_found": "Es va demanar un document del titular que no existeix",
+        "document_not_found": "Es va demanar un document de l’entitat que no existeix",
         "cif_released": "KORUM va deixar lliure un CIF que tenia ocupat una alta anterior sense acabar",
-        "document_opened": "Document del titular obert",
-        "document_uploaded": "Document del titular pujat",
+        "document_opened": "Document de l’entitat obert",
+        "document_uploaded": "Document de l’entitat pujat",
         "identity_updated": "Dades del titular canviades",
-        "rejected": "Rebutjada la documentació del titular",
-        "submitted": "Enviada a revisió la documentació del titular",
-        "verified": "Verificada la documentació del titular"
+        "rejected": "Rebutjada la documentació de l’entitat",
+        "submitted": "Enviada a revisió la documentació de l’entitat",
+        "verified": "Verificada la documentació de l’entitat"
       },
       "panel": {
         "medal_kit_denied": "Kit de medalles: descàrrega no permesa",
@@ -13193,7 +13249,7 @@
           "handover": "Avís de relleu de signant"
         },
         "org": {
-          "kybStatus": "Avís sobre la verificació del titular",
+          "kybStatus": "Avís sobre la verificació de l’entitat",
           "standing": "Avís de la baixa o de la suspensió de l’entitat",
           "generalEmailChanged": "Avís del canvi del correu general a l’adreça anterior"
         },

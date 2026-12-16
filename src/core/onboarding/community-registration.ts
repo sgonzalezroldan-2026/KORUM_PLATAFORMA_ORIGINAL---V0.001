@@ -11,7 +11,7 @@ import { inviterDisplayName } from '@/core/panel/team-rules';
 import { privacyContactEmail } from '@/services/legal/legal-page-data';
 import { isKnownAccount } from '@/services/panel/team-common';
 import { createInvitation, INVITATION_HOURS, invitationUrl, listPendingCosignerInvitations } from './invitations';
-import { provinceByCode } from './provinces';
+import { provinceByPostalCode } from './provinces';
 import { ownershipFor, participationTemplate, registrationIssues, registrationSchema, type RegistrationInput, type RegistrationIssue } from './registration-rules';
 import { grantExemptionLot } from '@/core/finance/exemption-lots';
 import { courseExemptionStart } from '@/core/finance/exemption-rules';
@@ -170,8 +170,8 @@ export async function registerCommunity(db: Db, raw: unknown, context: Registrat
         legalForm: input.legalForm,
         centerOwnership: ownershipFor(input),
         vertical: input.vertical,
-        province: provinceByCode(input.provinceCode)!.name,
-        provinceCode: input.provinceCode,
+        province: provinceByPostalCode(input.postalCode)!.name,
+        provinceCode: provinceByPostalCode(input.postalCode)!.code,
         city: input.city,
         postalCode: input.postalCode,
         fiscalAddress: input.fiscalAddress === '' ? null : input.fiscalAddress,

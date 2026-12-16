@@ -54,8 +54,11 @@ export interface SignatureReceipt {
 export const hashChallengeToken = (secret: string, token: string) => dataHmac(secret, 'double-check-token', token);
 const hashOtp = (secret: string, tokenHash: string, otp: string) => dataHmac(secret, 'double-check-otp', `${tokenHash}:${otp}`);
 
+/** Firmas que faltan ahora, contando la de quien va a firmar: 1 o 2. */
+const missingSignatures = (evaluation: DoubleCheckEvaluation): number => requiredRolesFor(evaluation.mode).filter((role) => !evaluation.validRoles.includes(role)).length;
+
 /** Crea un enlace y un OTP nuevos para una persona y anula los anteriores que tuviera para este objetivo. */
-async function issueChallenge(tx: Db, secret: string, target: SignatureTarget, context: DoubleCheckContext, signer: { userId: string; role: SignerRole }, now: Date): Promise<SignatureReceipt> {
+async function issueChallenge(tx: Db, secret: string, target: SignatureTarget, context: DoubleCheckContext, signer: { userId: string; role: SignerRole }, evaluation: DoubleCheckEvaluation, now: Date): Promise<SignatureReceipt> {
   await revokeOpenChallenges(tx, target, now, signer.userId);
   const token = randomBytes(32).toString('base64url');
   const otp = String(randomInt(0, 1_000_000)).padStart(6, '0');
@@ -65,7 +68,7 @@ async function issueChallenge(tx: Db, secret: string, target: SignatureTarget, c
     data: { organizationId: context.organizationId, targetType: target.targetType, ...targetColumns(target), signerUserId: signer.userId, signerRole: signer.role, tokenHash, otpHmac: hashOtp(secret, tokenHash, otp), targetDigest: context.targetDigest, expiresAt, createdAt: now },
     select: { id: true }
   });
-  const notificationId = await queueChallengeEmail(tx, target, context.organizationId, signer.userId, challenge.id, { token, otp, expiresAt });
+  const notificationId = await queueChallengeEmail(tx, target, context.organizationId, signer.userId, challenge.id, { token, otp, expiresAt }, missingSignatures(evaluation));
   await tx.auditLog.create({ data: { actorType: 'SYSTEM', organizationId: context.organizationId, action: 'double_check.challenge_issued', targetType: target.targetType, targetId: String(targetIdOf(target)), metadataJson: { signerUserId: signer.userId, signerRole: signer.role } } });
   return { signerUserId: signer.userId, signerRole: signer.role, expiresAt, notificationId };
 }
@@ -154,7 +157,7 @@ export async function requestSignature(db: KorumPrismaClient, secret: string, ac
       const evaluation = await evaluateDoubleCheck(tx, secret, locked.context, locked.signatures);
       const decision = await signerBlock(tx, locked, evaluation, actor.userId, memberships, actor.secondFactor === true);
       if ('block' in decision) throw new DoubleCheckNotAllowedError(decision.block);
-      return issueChallenge(tx, secret, target, locked.context, { userId: actor.userId, role: decision.membership.role }, now);
+      return issueChallenge(tx, secret, target, locked.context, { userId: actor.userId, role: decision.membership.role }, evaluation, now);
     });
   } catch (error) {
     if (error instanceof DoubleCheckNotAllowedError) await recordAudit(db, actor, { action: 'double_check.denied', organizationId, targetType: target.targetType, targetId: String(targetId), metadata: { stage: 'request', reason: error.reason } });
@@ -293,7 +296,7 @@ export async function completeSignature(db: KorumPrismaClient, secret: string, a
     const candidateRoles = await loadSignerMemberships(tx, challenge.organizationId, candidates.map((candidate) => candidate.userId));
     const nextChallenges: SignatureReceipt[] = [];
     for (const candidate of candidates) {
-      if (candidateRoles.get(candidate.userId)?.length === 1) nextChallenges.push(await issueChallenge(tx, secret, target, locked.context, { userId: candidate.userId, role: missingRole }, now));
+      if (candidateRoles.get(candidate.userId)?.length === 1) nextChallenges.push(await issueChallenge(tx, secret, target, locked.context, { userId: candidate.userId, role: missingRole }, after, now));
     }
     return { status: 'SIGNED', target, signatures: 1, complete: false, ideaConverted: false, initiativeId: null, nextChallenges };
   });

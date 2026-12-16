@@ -5,6 +5,7 @@ import { DashboardBoard } from '@/components/panel/dashboard-board';
 import { MedalKit } from '@/components/panel/medal-kit';
 import { MedalLevelUpCelebration } from '@/components/panel/medal-level-up-celebration';
 import { Model182Card } from '@/components/panel/model182-card';
+import { TodayTasks } from '@/components/panel/today-tasks';
 import { WelcomeCelebration } from '@/components/panel/welcome-celebration';
 import { WelcomeUrlCleanup } from '@/components/panel/welcome-url-cleanup';
 import { medalLevels } from '@/core/medals/medal-kit';
@@ -18,6 +19,8 @@ import { requirePanelAccess } from '@/lib/auth/guards';
 import { loadPanelOverview } from '@/lib/panel/overview';
 import { getPrisma } from '@/lib/prisma';
 import { getDashboardData } from '@/repositories/panel.repository';
+import { getEnv } from '@/config/env';
+import { loadTodayTasks } from '@/services/panel/today-tasks.service';
 
 /**
  * Cuadro de mandos de la entidad (Sprint 4.1, `sch-sub-dashboard`): el kit de medallas, los indicadores con sus filtros ocultos, la línea de
@@ -42,13 +45,14 @@ export default async function PanelHomePage({ params, searchParams }: { params: 
   const memberships = actor.memberships.filter((membership) => membership.organizationId === organization.id);
   // El Modelo 182 es de las personas que firman por la entidad: el Super-Admin entra al panel, pero no extrae los NIF de las familias.
   const isSigner = memberships.length > 0;
-  const [overview, data, t, medals, contact] = await Promise.all([
+  const [overview, data, t, medals, contact, today] = await Promise.all([
     loadPanelOverview(actor, organization.id),
     getDashboardData(getPrisma(), actor, organization.id, now),
     getTranslations({ locale, namespace: 'panel' }),
     getTranslations({ locale, namespace: 'panel.medals' }),
     // La persona de contacto del Modelo 182 es, por defecto, quien lo descarga (Sprint 5.22a): se puede cambiar en la tarjeta.
-    isSigner && actor.kind === 'user' ? getPrisma().user.findUnique({ where: { id: actor.userId }, select: { name: true } }) : Promise.resolve(null)
+    isSigner && actor.kind === 'user' ? getPrisma().user.findUnique({ where: { id: actor.userId }, select: { name: true } }) : Promise.resolve(null),
+    isSigner && actor.kind === 'user' && !actor.isSuperadmin ? loadTodayTasks(getPrisma(), getEnv().DATA_HMAC_SECRET, actor, organization.id, now) : Promise.resolve(null)
   ]);
   const { organization: org, signers, tiers } = overview;
 
@@ -87,6 +91,8 @@ export default async function PanelHomePage({ params, searchParams }: { params: 
         <p className="max-w-3xl text-ink-soft">{t(org.forProfitSchool ? 'introSchool' : 'intro')}</p>
       </header>
 
+      {today ? <TodayTasks locale={locale} orgSlug={org.slug} tasks={today.tasks} suspended={today.suspended} /> : null}
+
       {/* Recordatorio, nunca un freno (decisión 183): sale en las facturas de KORUM; no impide liquidar ni la entrega automática. */}
       {isSigner && !actor.isSuperadmin && org.fiscalAddressMissing ? (
         <p className="max-w-3xl rounded-xl border-2 border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-950" data-testid="fiscal-address-missing">
@@ -111,9 +117,6 @@ export default async function PanelHomePage({ params, searchParams }: { params: 
         />
       ) : null}
 
-      {/* Las medallas solo premian campañas con presupuesto (Sprint 5.24b, N150). */}
-      {org.hideBudgetSections ? null : <MedalKit orgSlug={org.slug} entityName={org.name} vertical={org.vertical} period={org.quotaPeriod ?? ''} levels={levels} />}
-
       <DashboardBoard
         orgSlug={org.slug}
         initiatives={initiatives}
@@ -124,6 +127,19 @@ export default async function PanelHomePage({ params, searchParams }: { params: 
         forProfitSchool={org.forProfitSchool}
         canCloseEarly={memberships.some((membership) => membership.role === 'DIRECTOR' || membership.role === 'COSIGNER')}
       />
+
+      {/* Las medallas solo premian campañas con presupuesto (Sprint 5.24b, N150). Plegadas debajo de lo que toca hoy (Sprint 5.25b, R-11). */}
+      {org.hideBudgetSections ? null : (
+        <details className="korum-trust-vault group p-4" data-testid="medals-fold">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-corp text-lg font-extrabold text-varsity-navy [&::-webkit-details-marker]:hidden">
+            {medals('title')}
+            <span aria-hidden="true" className="transition-transform group-open:rotate-180 motion-reduce:transition-none">{'▾'}</span>
+          </summary>
+          <div className="mt-3">
+            <MedalKit orgSlug={org.slug} entityName={org.name} vertical={org.vertical} period={org.quotaPeriod ?? ''} levels={levels} titleHidden />
+          </div>
+        </details>
+      )}
 
       {isSigner ? <Model182Card orgSlug={org.slug} verified={org.ley49 && org.ley49VerifiedAt !== null} years={years} defaultYear={defaultYear} defaultPhone={defaultPhone} defaultContactName={defaultContactName} /> : null}
     </div>

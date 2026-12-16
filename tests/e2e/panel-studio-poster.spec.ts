@@ -52,7 +52,7 @@ test.describe('Sprint 4.3 · Estudio dual y cartel A4 con QR', () => {
     if (!isMobile) expect(await cutSelectTexts(page)).toEqual([]);
     await expect(page.getByTestId('studio-publish')).toBeDisabled();
     await expect(page.getByTestId('studio-blockers')).toContainText('Falta el presupuesto');
-    await expect(page.getByTestId('studio-blockers')).toContainText('Los documentos del titular aún no están verificados');
+    await expect(page.getByTestId('studio-blockers')).toContainText('Los documentos de la entidad aún no están verificados');
 
     // --- Pizarra en vivo: 3.800 € + 1.300 € + 10 % = 5.610 €; mantenimiento a 0,00 €; meta 5.890,00 € (pasarela de PAYCOMET con su IVA encima, decisión 173) ---
     await page.getByLabel('Presupuesto del proveedor (€)').fill('3800');

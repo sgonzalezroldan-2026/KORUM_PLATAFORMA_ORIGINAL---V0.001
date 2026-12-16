@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { uniqueEmail, withE2eDb } from './auth-support';
 import { E2E_SCHEMA } from './e2e-database';
 import { expectMobileStackIsOneColumn, expectNoHorizontalOverflow, expectNoMissingTranslations, expectNoSeriousA11yViolations, trackConsoleErrors } from './helpers';
-import { registerEntityAndEnterPanel } from './panel-support';
+import { registerEntityAndEnterPanel, openRunning } from './panel-support';
 
 /**
  * QA-COM12 · Sprint 5.16b · Comercios en dos modos: pantallas y pago, como personas reales con cobros simulados (`PAYCOMET_MODE=mock`).
@@ -77,7 +77,7 @@ test.describe('QA-COM12 · página de comercios y pago con la casilla', () => {
     await expect(gets).toContainText('¿Qué recibe tu comercio?');
     await expect(gets).toContainText('certificado de donación');
     await expect(gets).not.toContainText(/Bronce|Plata|Oro/);
-    const campaigns = page.getByRole('list', { name: 'Elige la campaña que quieres apoyar' });
+    const campaigns = page.getByRole('list', { name: 'Elige la iniciativa que quieres apoyar' });
     await expect(campaigns.getByTestId('sponsor-campaign-cta').first()).toBeVisible();
     await checkPage(page, isMobile);
 
@@ -138,6 +138,7 @@ test.describe('QA-COM12 · el panel de la entidad: contacto, agradecimiento y mo
 
     // En la bandeja: dirección y web, sin datos de factura (es una donación).
     await page.goto(`/panel/${entity.slug}/aprobaciones#comercios`);
+    await openRunning(page);
     const card = page.getByTestId('moderation-sponsor').filter({ hasText: name });
     await server(card).toBeVisible();
     await expect(card.getByTestId('sponsor-contact')).toContainText('Calle Mayor 12, 08001 Barcelona');
@@ -174,6 +175,7 @@ test.describe('QA-COM12 · el panel de la entidad: contacto, agradecimiento y mo
 
     // Desde su tarjeta, la entidad quita su nombre del agradecimiento (por ejemplo, porque el comercio lo pide).
     await page.goto(`/panel/${entity.slug}/aprobaciones#comercios`);
+    await openRunning(page);
     const toggle = page.getByTestId('moderation-sponsor').filter({ hasText: name }).getByTestId('sponsor-thanks-toggle');
     await server(toggle).toBeVisible();
     await toggle.getByRole('button', { name: 'No mostrar su nombre en «Gracias a…»' }).click();

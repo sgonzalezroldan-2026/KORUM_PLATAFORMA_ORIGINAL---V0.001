@@ -62,7 +62,8 @@ export async function PanelManagementHeader({
   signers,
   isDirector,
   pendingApprovals = 0,
-  pendingSupport = 0
+  pendingSupport = 0,
+  menu
 }: {
   locale: Locale;
   organization: PanelHeaderOrganization;
@@ -71,6 +72,8 @@ export async function PanelManagementHeader({
   /** Decisiones que esperan en «Aprobaciones» (comercios cobrados, propuestas nuevas e ideas en la doble firma). */
   pendingApprovals?: number;
   pendingSupport?: number;
+  /** Qué secciones del menú tienen algo que enseñar (Sprint 5.25b, R-12). Sin dato, todas. */
+  menu?: { expired: boolean; fund: boolean };
 }) {
   const t = await getTranslations({ locale, namespace: 'panel' });
   const ready = signers.filter((signer) => signer.status === 'ACTIVE').length;
@@ -120,9 +123,12 @@ export async function PanelManagementHeader({
           </div>
 
           {hideBudgetSections ? null : (
-            <div className="korum-trust-vault flex flex-col gap-2 p-4">
-              <p className="font-corp text-sm font-extrabold text-varsity-navy">{t('header.quotas.title', { period: organization.quotaPeriod ?? '' }).trim()}</p>
-              <ul className="flex flex-col gap-1.5 text-sm">
+            <details className="korum-trust-vault group h-fit p-4" data-testid="quotas-card">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-corp text-sm font-extrabold text-varsity-navy [&::-webkit-details-marker]:hidden">
+                {t('header.quotas.title', { period: organization.quotaPeriod ?? '' }).trim()}
+                <span aria-hidden="true" className="transition-transform group-open:rotate-180 motion-reduce:transition-none">{'▾'}</span>
+              </summary>
+              <ul className="mt-2 flex flex-col gap-1.5 text-sm">
                 <li>
                   {t.rich('header.quotas.exempt', { remaining: money(organization.exemptRemainingCents), total: money(organization.exemptLimitCents), strong })}
                   {partsOf('DEFAULT')}
@@ -145,14 +151,14 @@ export async function PanelManagementHeader({
                     : t('header.quotas.maintenanceOff', { amount: money(0) })}
                 </li>
               </ul>
-              {lots.length > 0 ? <p className="text-sm text-ink-soft">{t('header.quotas.publishInTime')}</p> : null}
+              {lots.length > 0 ? <p className="mt-2 text-sm text-ink-soft">{t('header.quotas.publishInTime')}</p> : null}
               {capBps !== undefined && capCents !== undefined ? (
                 // El tope por campaña siempre limita por su importe; el porcentaje, solo por debajo del 100 % (que es «sin límite por porcentaje»).
-                <p className="text-sm text-ink-soft" data-testid="exemption-cap">
+                <p className="mt-2 text-sm text-ink-soft" data-testid="exemption-cap">
                   {capBps < 10_000 ? t('header.quotas.cap', { pct: formatBps(capBps, locale), amount: money(capCents) }) : t('header.quotas.capAmountOnly', { amount: money(capCents) })}
                 </p>
               ) : null}
-            </div>
+            </details>
           )}
 
           <div className="korum-trust-vault flex flex-col gap-3 p-4">
@@ -175,7 +181,7 @@ export async function PanelManagementHeader({
             {isDirector && signers.some((signer) => signer.role === 'COSIGNER' && signer.status === 'INVITED') ? <ResendInvitationButton orgSlug={organization.slug} /> : null}
           </div>
         </div>
-        <PanelNav orgSlug={organization.slug} pendingApprovals={pendingApprovals} pendingSupport={pendingSupport} hideExpired={hideBudgetSections} />
+        <PanelNav orgSlug={organization.slug} pendingApprovals={pendingApprovals} pendingSupport={pendingSupport} hideExpired={hideBudgetSections || menu?.expired === false} hideFund={menu?.fund === false} />
       </div>
     </section>
   );

@@ -682,8 +682,8 @@ describe('QA-NOT01 · catálogo de plantillas en es / ca / en', () => {
 
   it('signer.handover avisa a quien sale (sin pedirle visto bueno) sin nombres ni emails de nadie y lleva al equipo que firma; al completarse distingue a quien sale (Sprint 4.2e)', async () => {
     const requested = await render('signer.handover', 'es');
-    expect(requested.subject).toBe('AMPA Colegio Sol: han propuesto sustituirte en tu puesto de firma');
-    expect(requested.text).toContain('No necesita tu visto bueno');
+    expect(requested.subject).toBe('AMPA Colegio Sol: se prepara un relevo en tu puesto de firma');
+    expect(requested.text).toContain('El relevo no necesita tu visto bueno');
     expect(requested.text).toContain('https://korum.test/panel/colegio-sol/ajustes#equipo');
     expect(requested.text).not.toMatch(/@/);
     const leaving = await render('signer.handover', 'ca', { payload: { stage: 'COMPLETED', role: 'DIRECTOR', roleLabel: 'Direcció del centre', leaving: true } });
@@ -709,9 +709,9 @@ describe('QA-NOT01 · catálogo de plantillas en es / ca / en', () => {
     }
   });
 
-  it('signer.handover: sin cargo escrito el email dice «Cofirma» en su idioma, y avisa de los cambios de modo a Dirección y de un relevo caducado a quien lo propuso (auditoría del 5.2)', async () => {
+  it('signer.handover: sin cargo escrito el email dice «Segunda firma» en su idioma, y avisa de los cambios de modo a Dirección y de un relevo caducado a quien lo propuso (auditoría del 5.2)', async () => {
     const noLabel = await render('signer.handover', 'es', { payload: { stage: 'MODE_SINGLE', role: 'COSIGNER', roleLabel: '', leaving: true } });
-    expect(noLabel.text).toContain('Cofirma');
+    expect(noLabel.text).toContain('Segunda firma');
     expect(noLabel.text).not.toContain('COSIGNER');
     const toSingle = await render('signer.handover', 'es', { payload: { stage: 'MODE_CHANGED', role: 'DIRECTOR', roleLabel: '', leaving: false, mode: 'SINGLE' } });
     expect(toSingle.subject).toBe('AMPA Colegio Sol: la entidad firma ahora con una sola firma');
@@ -862,6 +862,29 @@ describe('QA-VAL03 · emails de los vales', () => {
 });
 
 describe('QA-NOT01 · firma pendiente y datos de un solo uso', () => {
+  it('el asunto dice qué se firma, cuántas firmas faltan y cuánto se tarda (Sprint 5.25b, R-16)', async () => {
+    const payload = { ...(SAMPLES['doubleCheck.pending'] as object), targetType: 'ESCROW_PAYOUT' };
+    const last = await render('doubleCheck.pending', 'es', { payload: { ...payload, missing: 1 } });
+    expect(last.subject).toBe('Solo falta tu firma (1 minuto) en AMPA Colegio Sol: Cobrar lo recaudado de «Techar el patio»');
+    expect(last.text).toContain('Cuando se pidió este enlace solo faltaba tu firma.');
+    const both = await render('doubleCheck.pending', 'es', { payload: { ...payload, missing: 2 } });
+    expect(both.subject).toBe('Faltan 2 firmas, una es la tuya (1 minuto) en AMPA Colegio Sol: Cobrar lo recaudado de «Techar el patio»');
+    expect(both.text).toContain('faltaban 2 firmas');
+    for (const locale of LOCALES) {
+      const email = await render('doubleCheck.pending', locale, { payload: { ...payload, missing: 2 } });
+      expect(email.subject, locale).toContain('Techar el patio');
+      expect(email.subject, locale).not.toContain('654321');
+    }
+    // Un mensaje encolado antes de este cambio, sin la cuenta de firmas, se sigue componiendo.
+    expect((await render('doubleCheck.pending', 'es', { payload })).subject).toBe('Falta tu firma en AMPA Colegio Sol');
+  });
+
+  it('el aviso del quórum dice en el asunto cuántas firmas pide la entidad', async () => {
+    const payload = SAMPLES['idea.quorumReached'] as object;
+    expect((await render('idea.quorumReached', 'es', { payload: { ...payload, signatures: 1 } })).subject).toBe('«Toldos para el patio» logra el quórum: falta una firma (1 minuto)');
+    expect((await render('idea.quorumReached', 'es', { payload: { ...payload, signatures: 2 } })).subject).toContain('faltan dos firmas');
+  });
+
   it('el enlace de firma lleva el token en el fragmento (#), que el navegador no envía al servidor, y el código en el cuerpo', async () => {
     const email = await render('doubleCheck.pending', 'es');
     expect(email.text).toContain(`/panel/colegio-sol/firmar#t=${'T'.repeat(43)}`);

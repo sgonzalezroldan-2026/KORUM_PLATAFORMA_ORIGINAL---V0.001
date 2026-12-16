@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { totpCode } from '../support/totp';
 import { emailTo, withE2eDb } from './auth-support';
 import { expectNoHorizontalOverflow, expectNoMissingTranslations, expectNoSeriousA11yViolations, trackConsoleErrors } from './helpers';
-import { activateCosigner, registerEntityAndEnterPanel } from './panel-support';
+import { activateCosigner, registerEntityAndEnterPanel, openRunning } from './panel-support';
 
 /**
  * QA-S02 · Aprobaciones y doble firma del panel (Sprint 4.2a), en escritorio (1440) y móvil (430), con axe y sin errores de consola. Se da de
@@ -77,8 +77,10 @@ test.describe('Panel de la entidad: aprobaciones y doble firma', () => {
     // --- La bandeja: lo que pide acción primero, sin emails de las familias ---
     await page.getByRole('navigation', { name: 'Secciones del panel' }).getByRole('link', { name: 'Aprobaciones' }).click();
     await server(page.getByRole('heading', { level: 1, name: 'Aprobaciones y firma' })).toBeVisible();
+    await openRunning(page);
     await expect(page.getByRole('link', { name: 'Aprobaciones' })).toHaveAttribute('aria-current', 'page');
-    await expect(page.getByRole('heading', { level: 2, name: '3 ideas en marcha' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: /^Ideas: te toca a ti/ })).toBeVisible();
+    await expect(page.locator('[data-testid="ideas-mine"] [data-testid="moderation-idea"], [data-testid="ideas-running"] [data-testid="moderation-idea"]')).toHaveCount(3);
     const order = await page.getByTestId('moderation-idea').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-phase')));
     expect(order).toEqual(['PHASE0_MOD', 'DOUBLE_CHECK', 'PUBLIC_VOTING']);
     expect(await page.content()).not.toContain('@familias.example');
@@ -117,7 +119,8 @@ test.describe('Panel de la entidad: aprobaciones y doble firma', () => {
     await voting.getByRole('button', { name: 'Desestimar la idea' }).click();
     await server(page.getByTestId('approvals-notice').first()).toHaveText('Idea desestimada. El motivo está en su chat y la familia recibirá un aviso.');
     await expect(page.getByTestId('approvals-notice').first()).toBeFocused();
-    await expect(page.getByRole('heading', { level: 2, name: '2 ideas en marcha' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: /^Ideas: te toca a ti/ })).toBeVisible();
+    await expect(page.locator('[data-testid="ideas-mine"] [data-testid="moderation-idea"], [data-testid="ideas-running"] [data-testid="moderation-idea"]')).toHaveCount(2);
 
     // --- 1ª firma (dirección): el enlace y el código llegan por email; el token se borra de la barra ---
     const quorum = card(ideas.quorum);
@@ -149,6 +152,7 @@ test.describe('Panel de la entidad: aprobaciones y doble firma', () => {
 
     // --- La idea ya es una iniciativa en presupuestación, con su hucha, también en el cuadro de mandos ---
     await page.goto(`/panel/${entity.slug}/aprobaciones`);
+    await openRunning(page);
     await page.getByText(/Últimas \d+ ideas cerradas|Última idea cerrada/).click();
     const converted = card(ideas.quorum);
     await server(converted.getByText(/Firma completa: ya es una iniciativa en presupuestación \(hucha WLT-ESC-[A-Z0-9]{6}\)/)).toBeVisible();
@@ -161,6 +165,7 @@ test.describe('Panel de la entidad: aprobaciones y doble firma', () => {
 
     // --- La misma bandeja en catalán ---
     await page.goto(`/ca/panel/${entity.slug}/aprobaciones`);
+    await openRunning(page);
     await server(page.getByRole('heading', { level: 1, name: 'Aprovacions i signatura' })).toBeVisible();
     await checkPage(page, errors);
     await cosigner.context.close();

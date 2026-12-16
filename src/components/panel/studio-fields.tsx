@@ -10,6 +10,7 @@ import { isVoucherDraft, maxDaysFor, type StudioBoard, type StudioContext } from
 import { REWARD_PRESETS, STUDIO_LIMITS, STUDIO_STAGES, TICKETING_CATEGORY, defaultVoucherValidOn, type RewardPreset, type StudioDraft } from '@/core/studio/studio-draft';
 import { isLocale } from '@/i18n/routing';
 import { EXEMPT_MIN_OPEN_DAYS, EXEMPT_REVIEW_DAYS } from '@/core/studio/exempt-review-rules';
+import { StudioGoalGuide } from './studio-goal-guide';
 import { IntField, MoneyField } from './studio-money-field';
 import { StudioVoucherFields } from './studio-voucher-fields';
 
@@ -52,6 +53,8 @@ export function StudioFields({ draft, context, lock, rewardPresets, ticketFeeUni
   const ticketing = draft.format === 'TICKETING';
   const vouchers = isVoucherDraft(draft);
   const [customReward, setCustomReward] = useState(() => draft.rewardText !== null && !Object.values(rewardPresets).includes(draft.rewardText));
+  // Lo abre y lo cierra solo quien escribe: no depende de lo escrito, para que no se cierre a media palabra.
+  const [rewardOpen, setRewardOpen] = useState(false);
   const rewardChoice = customReward ? 'CUSTOM' : (REWARD_PRESETS.find((key) => rewardPresets[key] === draft.rewardText) ?? REWARD_PRESETS[0]);
   const categories = context.categories.filter((category) => category.name !== TICKETING_CATEGORY);
   const categoryLabel = useCategoryLabel();
@@ -186,6 +189,7 @@ export function StudioFields({ draft, context, lock, rewardPresets, ticketFeeUni
               onChange={(event) => onChange({ contingencyBps: Math.max(0, Math.min(STUDIO_LIMITS.maxContingencyBps, Math.round(Number(event.target.value) * 100) || 0)) })}
             />
           </div>
+          {!moneyLocked && board.kind === 'BUDGET' ? <StudioGoalGuide goalCents={board.goalCents} context={context} /> : null}
         </fieldset>
       )}
 
@@ -198,8 +202,17 @@ export function StudioFields({ draft, context, lock, rewardPresets, ticketFeeUni
 
       {/* Una compra de vales no se apunta a un curso ni lleva placa (`reserveVouchers` no recibe grupo): ese bloque no tendría efecto. */}
       {vouchers ? null : (
-      <fieldset disabled={allLocked} className="flex flex-col gap-3 rounded-2xl border-2 border-amber-300 bg-amber-50 p-4">
-        <legend className="px-2 font-corp font-extrabold text-amber-950">{t('rewardTitle')}</legend>
+      // El reto y la placa son opcionales: plegados (Sprint 5.25b, R-18). Plegados, dicen si el reto está activado.
+      <details className="group rounded-2xl border-2 border-amber-300 bg-amber-50 p-4" open={rewardOpen} onToggle={(event) => setRewardOpen(event.currentTarget.open)} data-testid="studio-reward">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-corp font-extrabold text-amber-950 [&::-webkit-details-marker]:hidden">
+          <span className="flex flex-wrap items-center gap-2">
+            {t('rewardTitle')}
+            {draft.rewardEnabled ? <span className="rounded-full bg-amber-200 px-2 py-0.5 text-xs font-bold">{t('rewardOn')}</span> : null}
+          </span>
+          <span aria-hidden="true" className="transition-transform group-open:rotate-180 motion-reduce:transition-none">{'▾'}</span>
+        </summary>
+      <fieldset disabled={allLocked} className="flex flex-col gap-3">
+        <legend className="sr-only">{t('rewardTitle')}</legend>
         <CheckboxField label={t('rewardEnabled')} hint={t('rewardHint')} checked={draft.rewardEnabled} onChange={(event) => onChange({ rewardEnabled: event.target.checked })} />
         <CheckboxField label={t('plaque')} checked={draft.plaqueEnabled} onChange={(event) => onChange({ plaqueEnabled: event.target.checked })} />
         {draft.rewardEnabled ? (
@@ -217,6 +230,7 @@ export function StudioFields({ draft, context, lock, rewardPresets, ticketFeeUni
           </div>
         ) : null}
       </fieldset>
+      </details>
       )}
     </div>
   );

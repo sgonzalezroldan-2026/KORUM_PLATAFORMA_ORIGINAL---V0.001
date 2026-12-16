@@ -314,7 +314,7 @@ describe('QA-PAY22 · la consola ve la entrega automática bloqueada como alerta
     ];
     renderWithIntl(<ToastProvider>{await OpsAlerts({ alerts, openTotal: 3, locale: 'es' })}</ToastProvider>);
     const details = screen.getAllByTestId('auto-delivery-detail').map((node) => plain(node.textContent));
-    expect(details[0]).toContain('Campaña n.º 7 · Los documentos del titular no están verificados · le toca desde el 9 dic 2026');
+    expect(details[0]).toContain('Campaña n.º 7 · Los documentos de la entidad no están verificados · le toca desde el 9 dic 2026');
     expect(details[0]).toContain('La tarea diaria lo reintenta sola');
     expect(details[1]).toContain('Fondo de actividades · La entidad o la campaña están suspendidas');
     expect(details[2]).toContain('Campaña n.º 9 · Otro motivo');

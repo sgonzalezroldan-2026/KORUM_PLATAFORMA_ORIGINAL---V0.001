@@ -43,7 +43,7 @@ export default async function PanelLayout({ children, params }: { children: Reac
         <ConsoleHeader title={organization.name} subtitle={t('headerSubtitle')} />
         {/* Suspensión por KORUM y baja de la entidad (Sprint 5.10d): aviso fijo con el motivo, lo que se puede hacer y hasta cuándo se descarga, lo primero que se ve. */}
         <EntityStandingBanner locale={locale} slug={organization.slug} standing={standing} />
-        <PanelManagementHeader locale={locale} organization={overview.organization} signers={overview.signers} isDirector={isDirector} pendingApprovals={pendingApprovals} pendingSupport={pendingSupport} />
+        <PanelManagementHeader locale={locale} organization={overview.organization} signers={overview.signers} isDirector={isDirector} pendingApprovals={pendingApprovals} pendingSupport={pendingSupport} menu={overview.menu} />
         {/* Cambio importante de la política de privacidad: 30 días (Sprint 5.10b, decisión 90). */}
         <PrivacyChangeBanner locale={locale} />
       </div>

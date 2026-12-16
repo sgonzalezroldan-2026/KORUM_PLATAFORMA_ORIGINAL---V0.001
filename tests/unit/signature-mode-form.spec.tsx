@@ -53,7 +53,7 @@ describe('modo de firma de la entidad', () => {
     expect(screen.getByTestId('signature-mode-current')).toHaveTextContent('Doble firma');
     await userEvent.click(screen.getByTestId('signature-mode-open'));
     expect(screen.getByTestId('signature-mode-submit')).toBeDisabled();
-    expect(screen.getByText(/el puesto de Cofirma desaparece al momento/)).toBeInTheDocument();
+    expect(screen.getByText(/el puesto de Segunda firma desaparece al momento/)).toBeInTheDocument();
     await userEvent.click(screen.getByTestId('signature-mode-confirm'));
     await userEvent.click(screen.getByTestId('signature-mode-submit'));
     await waitFor(() => expect(actions.changeSignatureModeAction).toHaveBeenCalledWith('sol', { mode: 'SINGLE', confirm: true }));
@@ -117,7 +117,7 @@ describe('modo de firma de la entidad', () => {
     expect(effects).toHaveTextContent('Nadie más comprobará lo que firmes');
     expect(effects).toHaveTextContent('PIN y las sesiones de portería de todos los eventos');
     expect(effects).toHaveTextContent('quedará aprobado sin otra firma');
-    expect(screen.getByText(/el puesto de Cofirma desaparece al momento/)).toHaveFocus();
+    expect(screen.getByText(/el puesto de Segunda firma desaparece al momento/)).toHaveFocus();
     await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(screen.getByTestId('signature-mode-open')).toHaveFocus();
     await userEvent.click(screen.getByTestId('signature-mode-open'));
