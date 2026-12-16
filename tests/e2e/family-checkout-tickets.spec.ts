@@ -19,7 +19,7 @@ test.describe.configure({ timeout: 120_000 });
 async function openCheckout(page: Page, path: string) {
   await page.goto(path);
   // El botón de la ficha (su texto cambia con el idioma y el formato) lleva siempre a `/aportar`.
-  await page.locator('#fview-detail a[href$="/aportar"]').click();
+  await page.locator('#fview-detail a[href$="/aportar"]:not([data-testid="detail-cta-sticky"])').click();
   await expect(page).toHaveURL(/\/aportar$/, NAVIGATION);
   await expect(dialog(page)).toBeVisible(NAVIGATION);
 }
@@ -36,8 +36,19 @@ test.describe('QA-F04 · checkout de invitado', () => {
     await expect(modal.locator('input[type="email"]')).toHaveCount(1);
     await expect(modal.locator('input[type="password"]')).toHaveCount(0);
 
+    // Una sola pantalla (Sprint 5.25a, R-02): importe, email y pagar; el curso va plegado, debajo del email, y el NIF detrás de un enlace.
+    const groupBox = modal.getByTestId('checkout-group');
+    const emailBox = await modal.getByLabel(EMAIL_LABEL).boundingBox();
+    const groupTop = await groupBox.boundingBox();
+    expect(emailBox && groupTop && emailBox.y < groupTop.y).toBe(true);
+    await expect(groupBox).not.toHaveAttribute('open', '');
+    await expect(groupBox.locator('summary')).toHaveText(/¿Con qué curso participas\? \(opcional\)/);
+    await groupBox.locator('summary').click();
+    await expect(groupBox).toHaveAttribute('open', '');
+
     // Grupo del reto: 13 cursos + 2 de comunidad, con «Prefiero no elegir».
     const group = modal.getByLabel('¿A qué curso sumamos tu participación en el reto?');
+    await expect(group).toBeVisible();
     await expect(group.locator('option')).toHaveCount(16);
     await expect(group.locator('optgroup')).toHaveCount(4);
 
@@ -49,9 +60,14 @@ test.describe('QA-F04 · checkout de invitado', () => {
 
     // NIF opcional: solo aparece si se pide el certificado.
     await expect(modal.getByLabel('NIF o NIE')).toHaveCount(0);
-    await modal.getByLabel('Quiero mi certificado fiscal').check();
-    await expect(modal.getByLabel('NIF o NIE')).toBeVisible();
+    await modal.getByTestId('fiscal-reveal').click();
+    await expect(modal.getByLabel('Quiero mi certificado fiscal')).toBeChecked();
+    await expect(modal.getByLabel('NIF o NIE')).toBeFocused();
+    // Al desmarcarla, la casilla se queda en su sitio (el foco no se pierde) y los campos del NIF se van.
     await modal.getByLabel('Quiero mi certificado fiscal').uncheck();
+    await expect(modal.getByLabel('Quiero mi certificado fiscal')).toBeFocused();
+    await expect(modal.getByLabel('NIF o NIE')).toHaveCount(0);
+    await expect(modal.getByTestId('fiscal-reveal')).toHaveCount(0);
 
     await expectNoMissingTranslations(page);
     await expectNoHorizontalOverflow(page);
@@ -101,11 +117,19 @@ test.describe('QA-F04 · checkout de invitado', () => {
     await expect(celebration.getByRole('progressbar')).toBeVisible();
     await expect(celebration).toContainText(/Ya suman \d+ aportaciones/);
     await expect(celebration).toContainText(/2º de ESO ya suma \d+ famil/);
-    await expect(celebration.getByRole('button', { name: /Compartir/ })).toBeVisible();
+    // Tras pagar, WhatsApp es el botón principal, con el reto de su curso en positivo y el enlace del curso (Sprint 5.25a, R-05).
+    const whatsapp = celebration.getByTestId('result-whatsapp');
+    await expect(whatsapp).toHaveText(/Compartir por WhatsApp/);
+    await expect(whatsapp).toHaveAttribute('href', /^https:\/\/wa\.me\/\?text=.*2(%C2%BA|º)(%20| )de(%20| )ESO/);
+    await expect(celebration.getByTestId('result-whatsapp-preview')).toContainText('2º de ESO');
+    await expect(celebration.getByRole('button', { name: 'Otras formas de compartir' })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
 
+    // El recibo: el avance con el botón de WhatsApp, «Mi cuenta» y «¿Algún problema con este pago?» (R-04, R-08, R-10).
     const receipt = await emailTo(email, since);
     expect(receipt).toContain('10,00');
+    expect(receipt).toContain('¿Algún problema con este pago?');
+    expect(receipt).toContain('/cervantes/ayuda?tema=pago');
     expect(errors).toEqual([]);
   });
 

@@ -138,6 +138,10 @@ async function deliver(db: Db, deps: OutboxDeps, row: Row, now: Date): Promise<O
   try {
     if (!template) throw new UnknownTemplateError(row.templateKey);
     const context = await loadEmailContext(db, message, template.needs);
+    if (!template.stillRelevant(context, now)) {
+      await finish(db, row, { status: 'CANCELLED', lastError: 'Ya no aplica: la situación cambió antes de poder enviarse.' });
+      return 'cancelled';
+    }
     const documentsSecret = template.invoice ? deps.documentsSecret?.() : undefined;
     const invoice = documentsSecret
       ? await loadEmailInvoice(db, message, (contributionId) => `${deps.appUrl().replace(/\/+$/, '')}${purchaseInvoicePath(signPurchaseInvoiceLink(documentsSecret, contributionId), row.locale)}`)
@@ -147,6 +151,7 @@ async function deliver(db: Db, deps: OutboxDeps, row: Row, now: Date): Promise<O
       locale: row.locale,
       payload: payloadJson,
       createdAt: row.createdAt,
+      sentAt: now,
       appUrl: deps.appUrl(),
       qrSecret: deps.qrSecret(),
       ...(context.organization ? { organization: context.organization } : {}),

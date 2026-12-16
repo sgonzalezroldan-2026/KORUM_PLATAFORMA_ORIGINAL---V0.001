@@ -102,6 +102,19 @@ export function EmailLayout({ content, labels, locale }: { content: EmailContent
                         </td>
                       </tr>
                     ) : null}
+                    {content.links && content.links.length > 0 ? (
+                      <tr>
+                        <td align="center" style={cell({ padding: '8px 28px 0', fontSize: 14, lineHeight: '24px' })} data-email-block="links">
+                          {content.links.map((link, index) => (
+                            <p key={link.url} style={{ margin: index === 0 ? 0 : '6px 0 0' }}>
+                              <a href={link.url} style={{ color: EMERALD, fontWeight: 700 }}>
+                                {link.label}
+                              </a>
+                            </p>
+                          ))}
+                        </td>
+                      </tr>
+                    ) : null}
                     {content.invoice ? (
                       <tr>
                         <td style={cell({ padding: '20px 28px 0', color: INK })} data-email-block="invoice">

@@ -3,7 +3,7 @@ import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/serve
 import { notFound } from 'next/navigation';
 import { ClearCheckoutDraft, Confetti, PendingRefresh, RisingProgress } from '@/components/checkout/checkout-celebration';
 import { SponsorshipResult } from '@/components/checkout/sponsorship-result';
-import { ShareButton } from '@/components/portal/share-button';
+import { ResultShare } from '@/components/checkout/result-share';
 import { EmptyState } from '@/components/ui/empty-state';
 import { getEnv } from '@/config/env';
 import { checkoutOutcome, paidNotice, resultNavigation, verifyCheckoutResult } from '@/core/checkout/checkout-rules';
@@ -201,14 +201,18 @@ export default async function CheckoutResultPage({ params, searchParams }: PageP
       ) : (
         <p className="text-sm text-ink-soft" data-testid={noProduct ? 'result-no-product' : undefined}>{noProduct ? t('confirmed.noProductReceipt') : t('confirmed.receipt')}</p>
       )}
-      {/* «Para que se sumen más familias» solo mientras la campaña recauda: conseguida o cerrada ya no admite aportaciones. */}
+      {/* «Para que se sumen más familias» solo mientras la campaña recauda: conseguida o cerrada ya no admite aportaciones. Botón principal de WhatsApp con el reto del
+          curso en positivo (Sprint 5.25a, R-05). */}
       {nav.canRetry ? (
-        <div className="space-y-2 rounded-2xl bg-patio-cream p-4">
-          <p className="font-semibold text-ink">{t('confirmed.share')}</p>
-          <div className="flex justify-center">
-            <ShareButton target={{ title, entityName: initiative.organization.name, url: absoluteUrl(locale, initiativePath(orgSlug, initiativeId)), groups: shareGroups }} />
-          </div>
-        </div>
+        <ResultShare
+          title={title}
+          entityName={initiative.organization.name}
+          url={absoluteUrl(locale, initiativePath(orgSlug, initiativeId))}
+          groups={shareGroups}
+          kind={vouchers && !noProduct ? 'VOUCHER' : ticketing && !vouchers ? 'TICKET' : 'DONATION'}
+          pct={toPct}
+          course={course ? { name: course.groupName, slug: groupSlug(course.groupName), families: course.familiesCount, target: initiative.targetFamiliesPerCourse, reward: initiative.rewardText } : null}
+        />
       ) : null}
       {back}
     </section>

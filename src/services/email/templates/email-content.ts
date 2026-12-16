@@ -14,6 +14,11 @@ export interface EmailContent {
   paragraphs: string[];
   facts: Array<{ label: string; value: string }>;
   button?: { label: string; url: string };
+  /**
+   * Enlaces de texto, pequeños y debajo del botón (Sprint 5.25a): lo que el botón ya no lleva («Ver la iniciativa» cuando el botón es compartir) y la ayuda
+   * («¿Algún problema con este pago?»). Nunca compiten con el botón principal único.
+   */
+  links?: Array<{ label: string; url: string }>;
   /** Código de un solo uso que debe leerse y copiarse de un vistazo: se pinta grande, aparte de los datos. */
   highlight?: { label: string; value: string };
   footnote?: string;
@@ -49,6 +54,8 @@ export interface TemplateContext {
   url: (path: string) => string;
   /** Cuándo se escribió el mensaje en la bandeja (fecha estable para el calendario). */
   createdAt: Date;
+  /** Cuándo se envía: el avance de una campaña y si aún admite pagos se cuentan con esta hora, no con la de escribirlo (Sprint 5.25a). */
+  sentAt: Date;
   organization?: { name: string; legalName: string; slug: string };
   initiative?: {
     id: number;
@@ -65,6 +72,12 @@ export interface TemplateContext {
     voucherValidUntil?: Date | null;
     /** Estado al enviar el mensaje (no al escribirlo): un aviso que sale tarde dice lo que ya es verdad (Sprint 5.5b). */
     status?: string;
+    /** `BUDGET` (campaña con presupuesto) o `TICKETING` (entradas y vales): el recibo solo cuenta lo que falta en una campaña (Sprint 5.25a). */
+    format?: string;
+    /** Agradecimiento que escribe la entidad al publicar el Después (Sprint 5.25a, R-06): ya saneado y con su tope al guardarse. */
+    thanksMessage?: string | null;
+    /** Con una suspensión activa de la campaña o de toda la entidad al enviar: no se invita a compartirla (Sprint 5.25a). */
+    suspended?: boolean;
   };
   /** `QR_HMAC_SECRET`: solo lo usa la entrada, para componer su QR al enviar (el mensaje no lo lleva). */
   qrSecret?: string;
@@ -104,5 +117,10 @@ export interface TemplateDefinition<Payload> {
   sender?: 'organization' | 'platform';
   /** El email de una compra lleva el bloque de su factura simplificada (`contributionId` en el payload; Sprint 5.20b). */
   invoice?: boolean;
+  /**
+   * ¿Sigue teniendo sentido al enviarlo? Se comprueba con los datos leídos al enviar; si no, el mensaje se cancela sin enviarse (Sprint 5.25a: el aviso de las
+   * últimas 72 horas de una campaña que entretanto llegó a su meta). Sin ella, siempre se envía.
+   */
+  stillRelevant?: (context: Pick<TemplateContext, 'organization' | 'initiative'>, now: Date) => boolean;
   build: (payload: Payload, context: TemplateContext) => EmailContent | Promise<EmailContent>;
 }

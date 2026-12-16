@@ -1184,7 +1184,17 @@
         "title": "Mireu com ha quedat",
         "body": "{organization} ha publicat les fotos de l’Abans i el Després de «{initiative}», la iniciativa a la qual vas contribuir.",
         "thanks": "Gràcies per ajudar a fer-ho possible.",
-        "cta": "Veure com ha quedat"
+        "cta": "Veure com ha quedat",
+        "entityThanks": "{organization} us diu: «{message}»"
+      },
+      "finalHours": {
+        "subject": "Últims dies per a «{initiative}»: ja va pel {pct} %",
+        "preheader": "Falten {missing} per a la meta.",
+        "title": "Ja falta poc",
+        "body": "«{initiative}», de {organization}, va pel {pct} %: falten {missing} per a la meta. S’hi pot fer una aportació fins al {date}.",
+        "guarantee": "Si no s’arriba a la meta, et retornem el 100 % del que vas pagar, sense que l’hagis de demanar. Només es queda a la campanya si {organization} proposa un projecte més petit i tu votes per mantenir-la.",
+        "share": "Tu ja has fet la teva part. Si et ve de gust, comparteix-ho amb qui s’hi pugui sumar.",
+        "footnote": "T’escrivim només aquesta vegada perquè vas fer una aportació a aquesta iniciativa."
       }
     },
     "resize": {
@@ -1522,7 +1532,7 @@
         "subject": "Rebut de la teva aportació a «{initiative}»",
         "preheader": "Gràcies per sumar. Aquí tens el rebut.",
         "title": "Gràcies per sumar!",
-        "body": "Hem rebut la teva aportació sense producte, equivalent a {count, plural, one {# val} other {# vals}}, per a «{initiative}», de {organization}.",
+        "body": "Hem rebut la teva aportació per a «{initiative}», de {organization}. No dona vals i equival a {count, plural, one {# val} other {# vals}}.",
         "conditions": "És una aportació sense producte: no dona vals ni codi QR, no dona dret a certificat fiscal de donació i no es retorna, llevat que l’entitat cancel·li la venda. Guarda aquest correu com a rebut.",
         "equivalent": "Equival a",
         "amount": "Per a l’entitat",
@@ -2259,6 +2269,14 @@
           "UNSUITABLE": "Contingut inadequat"
         }
       }
+    },
+    "supporterShare": {
+      "cta": "📲 Compartir per WhatsApp",
+      "message": "He fet una aportació a «{initiative}», de {organization}. T’hi sumes?",
+      "progress": "Ja va pel {pct} %: falten {missing} i {days, plural, one {queda # dia} other {queden # dies}}. Si coneixes algú a qui li importi, comparteix-ho.",
+      "accountLine": "Amb aquest mateix correu entres quan vulguis a «El meu compte» per veure els teus rebuts, entrades, vals i certificats.",
+      "account": "Entrar a El meu compte",
+      "problem": "Algun problema amb aquest pagament?"
     }
   },
   "nav": {
@@ -10119,8 +10137,8 @@
       "vouchersTarget": "Objectiu: {count, plural, one {# val} other {# vals}}",
       "vouchersSoldOut": "Vals esgotats",
       "buyVouchers": "Comprar vals",
-      "noProduct": "Aportar sense producte",
-      "refundNoProduct": "Vals esgotats: l’aportació sense producte no es retorna",
+      "noProduct": "Aportar sense rebre vals",
+      "refundNoProduct": "Vals esgotats: aquesta aportació no dona vals i no es retorna",
       "voucherPriceAdd": "{price} / val + despeses",
       "goalSurpassed": "Meta superada!",
       "closesAt": "Tanca el {when} (hora d’Espanya)",
@@ -10147,7 +10165,7 @@
         "refund": "Devolució del 100 % si no s’assoleix la meta",
         "independence": "Independència total de proveïdors",
         "deadline": "Data límit",
-        "refundNoProduct": "Vals esgotats: l’aportació sense producte no es retorna",
+        "refundNoProduct": "Vals esgotats: aquesta aportació no dona vals i no es retorna",
         "saleUntil": "Venda fins al <strong>{date}</strong>",
         "paymentsClose": "Els pagaments es tanquen {minutes} minuts abans de l’hora de tancament, a les {time} (hora d’Espanya).",
         "paymentsClosed": "Els pagaments ja s’han tancat, {minutes} minuts abans de l’hora de tancament (a les {time}, hora d’Espanya).",
@@ -10215,7 +10233,7 @@
         "contribute": "Aporta a aquesta iniciativa",
         "buyTickets": "Compra entrades",
         "buyVouchers": "Comprar vals",
-        "noProduct": "Aportar sense producte"
+        "noProduct": "Aportar sense rebre vals"
       },
       "contributionsClosed": "Aquesta iniciativa ja no admet aportacions",
       "selfBoost": "La plataforma KORUM també ha ajudat a aconseguir el repte.",
@@ -10225,7 +10243,8 @@
       "surpassedNote": "La meta ja està aconseguida i la campanya continua oberta: el que s’aporti ara va a la reserva addicional del projecte.",
       "goalSurpassed": "Meta: {goal} (s’ha superat)",
       "socialReviewedNote": "KORUM va revisar aquesta campanya abans de publicar-la: la destinació que declara l’entitat correspon a una causa social. De la campanya i dels seus diners en respon l’entitat que l’organitza.",
-      "allHeld": "Tot reservat mentre s’acaben altres pagaments. Torneu d’aquí a uns minuts."
+      "allHeld": "Tot reservat mentre s’acaben altres pagaments. Torneu d’aquí a uns minuts.",
+      "about": "Sobre aquesta iniciativa"
     },
     "share": {
       "title": "Comparteix a KORUM",
@@ -10392,7 +10411,12 @@
           "CULTURAL": "A quin grup sumem la teva participació en el repte?"
         },
         "none": "Prefereixo no triar",
-        "hint": "Només compta per al repte: ningú no veurà el teu nom ni el teu import."
+        "hint": "Només compta per al repte: ningú no veurà el teu nom ni el teu import.",
+        "summary": {
+          "SCHOOL": "Amb quin curs hi participes? (opcional)",
+          "SPORTS_CLUB": "De quin equip ets? (opcional)",
+          "CULTURAL": "De quin grup ets? (opcional)"
+        }
       },
       "plaque": "Placa commemorativa: quan es completi, lluirà una placa d’agraïment a totes les famílies que hi han participat.",
       "guarantee": {
@@ -10419,7 +10443,8 @@
         "provincePlaceholder": "Tria la teva província",
         "taxIdError": "Aquest NIF no sembla correcte. Revisa les lletres i els números.",
         "fieldsError": "Completa els cognoms i el nom i la província, o desmarca el certificat.",
-        "retryNotice": "Per la teva seguretat, torna a escriure el teu NIF."
+        "retryNotice": "Per la teva seguretat, torna a escriure el teu NIF.",
+        "reveal": "Vull el meu certificat fiscal (opcional)"
       },
       "summary": {
         "label": "Resum del pagament",
@@ -10430,7 +10455,7 @@
         "total": "Total",
         "vouchersAdd": "{count, plural, one {# val} other {# vals}} ({amount}) + {fee} de Despeses de gestió digital",
         "vouchersInc": "{count, plural, one {# val} other {# vals}} ({amount}, Despeses de gestió digital incloses)",
-        "noProduct": "Sense producte · equival a {count, plural, one {# val} other {# vals}}",
+        "noProduct": "Sense rebre vals · equival a {count, plural, one {# val} other {# vals}}",
         "surplus": "{donation} a la reserva addicional del projecte (menys la comissió de la plataforma i la passarel·la)",
         "surplusCovered": "{donation} a la reserva addicional del projecte (menys la comissió de la plataforma; la passarel·la la paga KORUM)",
         "surplusWithGuarantee": "{donation} a la reserva addicional del projecte (menys la comissió de la plataforma i la passarel·la) + {guarantee} d’aportació voluntària a KORUM",
@@ -10569,7 +10594,7 @@
       "voucher": {
         "fee": "{fixed} + {pct} per compra",
         "badge": "Vals",
-        "badgeNoProduct": "Aportació sense producte",
+        "badgeNoProduct": "Aportació sense rebre vals",
         "soldOut": "Vals esgotats",
         "available": "En queden {available} de {max}",
         "unlimited": "Sense límit de vals",
@@ -10584,7 +10609,7 @@
         "soldOutError": "{count, plural, =0 {Ja no queden vals. Gràcies per intentar-ho!} one {Només queda # val.} other {Només queden # vals.}}",
         "useAvailable": "{count, plural, one {Triar # val} other {Triar # vals}}"
       },
-      "refundNoteNoProduct": "L’aportació sense producte no dona vals ni certificat fiscal i no es retorna, llevat que l’entitat cancel·li la venda.",
+      "refundNoteNoProduct": "Aquesta aportació no dona vals ni certificat fiscal i no es retorna, llevat que l’entitat cancel·li la venda.",
       "closesAt": "Oberta fins al {when}. Els pagaments es tanquen a les {time} (hora d’Espanya).",
       "surpassed": {
         "title": "Meta superada!",
@@ -10642,7 +10667,19 @@
         "vouchersEmail": "També te l’hem enviat per correu: és el codi QR que ensenyaràs al punt.",
         "noProductReceipt": "T’hem enviat el rebut per correu. Aquesta aportació no dona vals ni certificat fiscal.",
         "vouchersBought": "{count, plural, one {Has comprat # val, que es pot gastar fins al {date}.} other {Has comprat # vals, que es poden gastar fins al {date}.}}",
-        "vouchersRefund": "Si no en gastes cap, pots demanar la devolució del 100 % durant 14 dies."
+        "vouchersRefund": "Si no en gastes cap, pots demanar la devolució del 100 % durant 14 dies.",
+        "whatsapp": {
+          "intro": "Ho expliques a algú? Com més famílies, abans s’aconsegueix.",
+          "cta": "Compartir per WhatsApp",
+          "previewLabel": "Missatge que s’enviarà",
+          "more": "Altres maneres de compartir",
+          "donation": "He fet una aportació a «{title}», de {entity}. Ja va pel {pct} %. T’hi sumes?",
+          "course": "He fet una aportació a «{title}», de {entity}. Per al repte de {group} només {count, plural, one {falta # família} other {falten # famílies}}. T’hi sumes?",
+          "courseReward": "He fet una aportació a «{title}», de {entity}. Al repte de {group} només li {count, plural, one {falta # família} other {falten # famílies}} per aconseguir «{reward}». T’hi sumes?",
+          "courseReached": "He fet una aportació a «{title}», de {entity}. El repte de {group} ja està aconseguit! T’hi sumes?",
+          "tickets": "Ja tinc les meves entrades per a «{title}», de {entity}. Vens?",
+          "vouchers": "He comprat vals de «{title}», de {entity}. T’hi sumes?"
+        }
       },
       "pending": {
         "title": "Estem confirmant el teu pagament…",
@@ -11059,6 +11096,22 @@
         "overGoal": {
           "q": "I si la iniciativa ja ha arribat a la meta?",
           "a": "Continua oberta fins a la seva data i hi pots continuar aportant. Abans de pagar t’avisem que la meta està aconseguida: el que aportis va a la reserva addicional del projecte, que rep l’entitat amb la comissió de la plataforma i el cost de la passarel·la d’aquests pagaments ja descomptats. L’entitat la pot tancar abans per liquidar-la; des d’aquell moment no admet pagaments. Els pagaments de qualsevol iniciativa es tanquen 20 minuts abans de la seva hora de tancament, i un pagament que es confirmi després del tancament se’t torna sencer."
+        },
+        "receiptMissing": {
+          "q": "No m’ha arribat el rebut ni l’entrada",
+          "a": "Mira primer a la carpeta de correu brossa o de promocions. Si no hi és, entra a «El meu compte» amb el correu que vas posar en pagar: t’enviem un enllaç o un codi, sense contrasenya, i allà tens els teus rebuts, entrades, vals i certificats. Si tampoc no hi apareix, escriu-nos des d’aquesta pàgina amb el tema dels pagaments."
+        },
+        "wrongEmail": {
+          "q": "Vaig posar malament el meu correu en pagar",
+          "a": "Escriu-nos des d’aquesta pàgina amb el tema dels pagaments i digues-nos el correu correcte, la iniciativa, el dia i l’import del pagament. Ho comprovem i et diem com recuperar el teu rebut, les teves entrades o els teus vals."
+        },
+        "ticketAgain": {
+          "q": "Com torno a veure la meva entrada o els meus vals?",
+          "a": "Amb el botó «Veure la meva entrada» o «Veure els meus vals» del correu que vas rebre en pagar, que continua funcionant. També els tens a «El meu compte», entrant amb el mateix correu."
+        },
+        "taxIdChange": {
+          "q": "Em vaig equivocar en escriure el meu NIF",
+          "a": "Escriu-nos com més aviat millor des d’aquesta pàgina amb el tema «Corregir les meves dades personals», i millor abans que acabi l’any: el teu NIF va al certificat fiscal de donació i a la declaració que l’entitat presenta a Hisenda (Model 182)."
         }
       },
       "support": {
@@ -11106,7 +11159,9 @@
           "ORGANIZATION": "{entity} llegeix la teva consulta, però no veu el teu correu. No escriguis dades de salut ni dades de menors.",
           "SUPERADMIN": "Fem servir el teu correu i el teu missatge només per respondre’t.",
           "link": "Política de privacitat"
-        }
+        },
+        "paymentSubject": "Un problema amb el pagament {reference}",
+        "paymentSubjectPlain": "Un problema amb un pagament"
       }
     },
     "sponsorRenewal": {
@@ -11315,7 +11370,7 @@
       "howToUse": "Reps un sol codi QR amb tots els teus vals. L’ensenyes al punt de l’entitat i allà descompten els que gastes; els que et quedin continuen al mateix codi.",
       "noProduct": {
         "title": "Els vals s’han esgotat, però pots continuar aportant",
-        "body": "És una aportació «sense producte»: tries a quants vals equival i tot va a la causa de l’entitat.",
+        "body": "És una aportació que no dona vals: tries a quants vals equival i tot va a la causa de l’entitat.",
         "noVoucher": "No reps vals ni codi QR.",
         "noCertificate": "No dona dret a certificat fiscal de donació.",
         "noRefund": "No es retorna, llevat que l’entitat cancel·li la venda."
@@ -13053,7 +13108,8 @@
           "resizePoll": "Enllaç per votar què fer amb una campanya vençuda",
           "resizeResult": "Resultat d’una votació",
           "refundingSupporter": "Avís a qui va aportar que se li retornen els diners",
-          "expiredSupporter": "Avís a qui va aportar de la data de la seva devolució"
+          "expiredSupporter": "Avís a qui va aportar de la data de la seva devolució",
+          "finalHoursSupporter": "Avís a qui va aportar de les últimes 72 hores d’una campanya"
         },
         "refund": {
           "issued": "Avís de devolució"

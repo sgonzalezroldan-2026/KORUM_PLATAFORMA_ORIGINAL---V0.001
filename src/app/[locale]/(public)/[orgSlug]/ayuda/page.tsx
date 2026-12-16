@@ -11,16 +11,16 @@ import { localizedPath } from '@/lib/seo/marketing-routes';
 import { entityCardVersion } from '@/lib/seo/entity-card';
 import { buildPageMetadata, fitText, TITLE_MAX, TITLE_SUFFIX } from '@/lib/seo/metadata';
 import { helpPath, ogEntityUrl, portalPath } from '@/lib/seo/portal-routes';
-import { loadHuchaMode, loadPortalOrganization } from '@/services/portal/portal-data';
+import { loadHuchaMode, loadPortalOrganization, loadPortalSections } from '@/services/portal/portal-data';
 import { isForProfitSchool } from '@/core/onboarding/for-profit-school';
 
 interface PageProps {
   params: Promise<{ locale: string; orgSlug: string }>;
 }
 
-const FAQ_IDS = ['guarantee', 'family', 'refund', 'vote', 'overGoal', 'payments', 'fiscal', 'ideas', 'hucha', 'data', 'independence'] as const;
+const FAQ_IDS = ['guarantee', 'family', 'refund', 'vote', 'overGoal', 'payments', 'receiptMissing', 'wrongEmail', 'ticketAgain', 'fiscal', 'taxIdChange', 'ideas', 'hucha', 'data', 'independence'] as const;
 /** Lo que no tiene un colegio con ánimo de lucro, que no recibe donaciones ni aportaciones mensuales nuevas (decisiones 42, 51 y 245): fuera de su ayuda. */
-const DONATION_FAQ_IDS: ReadonlySet<string> = new Set(['guarantee', 'refund', 'vote', 'overGoal', 'fiscal', 'hucha']);
+const DONATION_FAQ_IDS: ReadonlySet<string> = new Set(['guarantee', 'refund', 'vote', 'overGoal', 'fiscal', 'taxIdChange', 'hucha']);
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { locale, orgSlug } = await params;
@@ -48,13 +48,15 @@ export default async function HelpPage({ params }: PageProps) {
   if (!isLocale(locale)) notFound();
   setRequestLocale(locale);
 
-  const [organization, huchaMode, t, nav] = await Promise.all([
+  const [organization, huchaMode, t, nav, shown] = await Promise.all([
     loadPortalOrganization(orgSlug),
     loadHuchaMode(),
     getTranslations({ locale, namespace: 'portal.help' }),
-    getTranslations({ locale, namespace: 'portal' })
+    getTranslations({ locale, namespace: 'portal' }),
+    loadPortalSections(orgSlug)
   ]);
-  const items: FaqItem[] = FAQ_IDS.filter((id) => (id !== 'hucha' || huchaMode === 'PLEDGE') && !(isForProfitSchool(organization.legalForm) && DONATION_FAQ_IDS.has(id))).map((id) => ({ id, question: t(`items.${id}.q`), answer: t(`items.${id}.a`) }));
+  // El NIF solo se pide donde hay certificado fiscal de donación (Ley 49/2002 acreditada): sin él, la pregunta de corregirlo no tiene sentido.
+  const items: FaqItem[] = FAQ_IDS.filter((id) => (id !== 'hucha' || huchaMode === 'PLEDGE') && (id !== 'taxIdChange' || shown.certificate) && !(isForProfitSchool(organization.legalForm) && DONATION_FAQ_IDS.has(id))).map((id) => ({ id, question: t(`items.${id}.q`), answer: t(`items.${id}.a`) }));
   const loginHref = `/login?next=${encodeURIComponent(localizedPath(locale, helpPath(orgSlug)))}`;
 
   return (
@@ -65,7 +67,7 @@ export default async function HelpPage({ params }: PageProps) {
           faqJsonLd(items.map((item) => ({ q: item.question, a: item.answer })))
         ]}
       />
-      <PortalNav orgSlug={orgSlug} current="help" />
+      <PortalNav orgSlug={orgSlug} current="help" shown={shown} />
 
       <section aria-labelledby="help-title" className="rounded-3xl border border-amber-200 bg-amber-50 p-6">
         <p className="text-xs font-extrabold uppercase text-amber-900">{t('badge')}</p>

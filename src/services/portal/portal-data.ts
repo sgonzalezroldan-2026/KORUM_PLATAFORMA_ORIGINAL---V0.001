@@ -8,6 +8,8 @@ import { getPrisma } from '@/lib/prisma';
 import { isIndexable } from '@/lib/seo/indexing';
 import { getIndexingFacts, getPublicImpact, getPublicInitiative, isSelfBoostShown, getPublicOrganization, listPricingFacts, listPublicInitiatives } from '@/repositories/public.repository';
 import { entitySponsorshipAnchor, getSponsorPageFacts, listFriendlySponsors, listSponsorableInitiatives, listThankedSponsors } from '@/repositories/sponsorship.repository';
+import { thankedSponsorNames } from '@/core/sponsors/sponsor-thanks';
+import { hasPublicAchievements } from '@/repositories/achievements.repository';
 import { ResourceNotFoundError } from '@/repositories/tenant-guard';
 import { getSetting } from '@/services/settings/settings.service';
 
@@ -140,3 +142,27 @@ export async function loadSponsorDirectory(slug: string, now: Date) {
     certificate: facts ? facts.ley49 && facts.ley49VerifiedAt !== null : false
   };
 }
+
+/** La página de comercios de ahora, una sola lectura por petición: la comparten la propia página y la barra de pestañas. */
+export const loadCurrentSponsorDirectory = cache((slug: string) => loadSponsorDirectory(slug, new Date()));
+
+/** Las pestañas del portal que pueden ocultarse cuando no tienen nada que enseñar, y si la entidad emite certificado fiscal (para la ayuda). */
+export interface PortalSectionsShown {
+  achievements: boolean;
+  sponsors: boolean;
+  certificate: boolean;
+}
+
+/**
+ * Qué pestañas enseña el portal (Sprint 5.25a, R-09): «Logros» solo con algún logro, y «Comercios amigos» solo si hay comercios que enseñar, nombres que
+ * agradecer o algo que un comercio pueda patrocinar (esa página es también donde se apunta un comercio nuevo). Un colegio con ánimo de lucro la enseña
+ * siempre: allí explica cómo se le patrocina. El buzón de ideas se enseña siempre (decisión del promotor, 2026-12-14). Las páginas siguen existiendo
+ * aunque su pestaña no se vea.
+ */
+export const loadPortalSections = cache(async (slug: string): Promise<PortalSectionsShown> => {
+  const [achievements, directory, organization] = await Promise.all([hasPublicAchievements(getPrisma(), slug), loadCurrentSponsorDirectory(slug), loadPortalOrganization(slug)]);
+  // Los nombres que agradece, como los enseña la página: sin los que la entidad quitó.
+  const thanked = thankedSponsorNames(directory.thanked, organization.contentLocale, directory.thankedHidden);
+  const sponsors = directory.forProfitSchool || directory.sponsors.length > 0 || thanked.length > 0 || directory.sponsorable.length > 0;
+  return { achievements, sponsors, certificate: directory.certificate };
+});

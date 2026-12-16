@@ -1,6 +1,6 @@
 # Política de privacidad
 
-> **Documento:** `privacidad` · **Versión:** 2026-12-14.1 · **Estado:** VALIDADO por el promotor (2026-11-18; las condiciones aceptadas de los §3.3, §3.9 y §8, el 2026-11-21, Sprint 5.10a; el cambio de email desde *Mi cuenta* del §10, el 2026-11-21, decisión 91, Sprint 5.10b; sin el proveedor de facturación del §6, que KORUM no usa porque envía ella misma sus facturas a la Agencia Tributaria, el 2026-12-12, decisión 247, Sprint 5.23: no es un cambio importante, quita un destinatario; lo que KORUM lee al pedir retirar una imagen o denunciar una respuesta, del §3.5, con su base legal, y el plazo de las consultas y de una petición de retirada sin resolver, de los §8 y §9, el 2026-12-14, Sprint 5.24a) · **Idioma:** castellano (catalán e inglés, en la SESIÓN I1)
+> **Documento:** `privacidad` · **Versión:** 2026-12-16 · **Estado:** VALIDADO por el promotor (2026-11-18; las condiciones aceptadas de los §3.3, §3.9 y §8, el 2026-11-21, Sprint 5.10a; el cambio de email desde *Mi cuenta* del §10, el 2026-11-21, decisión 91, Sprint 5.10b; sin el proveedor de facturación del §6, que KORUM no usa porque envía ella misma sus facturas a la Agencia Tributaria, el 2026-12-12, decisión 247, Sprint 5.23: no es un cambio importante, quita un destinatario; lo que KORUM lee al pedir retirar una imagen o denunciar una respuesta, del §3.5, con su base legal, y el plazo de las consultas y de una petición de retirada sin resolver, de los §8 y §9, el 2026-12-14, Sprint 5.24a; el aviso único de las 72 horas antes del cierre del §3.1, el 2026-12-16, decisión 82, Sprint 5.25a: no es un cambio importante, concreta un aviso del servicio) · **Idioma:** castellano (catalán e inglés, en la SESIÓN I1)
 > **A quién va dirigido:** todas las personas que usan KORUM: familias, socios, comercios, firmantes de entidades y voluntarios.
 > **Se publica en:** `/privacidad` (Sprint 5.10a). Los plazos de conservación se resumen aquí; la tabla completa, que manda, es [tabla-de-plazos.md](tabla-de-plazos.md) (documento interno). Las notas de este recuadro no forman parte del texto publicado.
 
@@ -53,7 +53,7 @@ En las tablas, la columna «Base legal» indica en qué se apoya la ley para que
 | Un código seudónimo creado a partir de tu conexión a internet (no guardamos tu dirección IP) | Detectar pagos fraudulentos y abusos | Interés legítimo en la seguridad del servicio (art. 6.1.f) |
 | La versión de las condiciones que aceptas | Poder demostrar qué se aceptó | Interés legítimo y ejecución de lo contratado |
 
-Después de aportar recibirás los **avisos sobre tu propia aportación**: si se ha conseguido la meta, cómo ha quedado el proyecto, la votación si la hay y cualquier devolución. Forman parte del servicio «todo o nada» que contratas al pagar y no son publicidad.
+Después de aportar recibirás los **avisos sobre tu propia aportación**: si se ha conseguido la meta, cómo ha quedado el proyecto, la votación si la hay y cualquier devolución, y, una sola vez, si a la campaña le faltan 72 horas para cerrar y va entre la mitad y casi la meta, cuánto falta y qué pasa con tu aportación si no se llega. Forman parte del servicio «todo o nada» que contratas al pagar y no son publicidad.
 
 ### 3.2 Si pides tu certificado fiscal
 

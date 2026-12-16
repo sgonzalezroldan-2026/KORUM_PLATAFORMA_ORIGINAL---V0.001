@@ -3,6 +3,7 @@ import { dataHmac } from '@/core/security/data-hmac';
 import type { Prisma } from '@/generated/prisma/client';
 import { inTransaction, type Db } from '@/lib/db';
 import { DONOR_RECIPIENT_SELECT, donorRecipient } from './donor-recipient';
+import { finalHoursStillDue } from './final-hours-notices';
 import { hasUnspentVouchers, isPerPurchase, isVoucherBroadcast, voucherBroadcastPayload, voucherBroadcastReadiness, voucherBroadcastVersion, voucherRecipientWhere } from './voucher-broadcasts';
 
 /**
@@ -29,6 +30,9 @@ import { hasUnspentVouchers, isPerPurchase, isVoucherBroadcast, voucherBroadcast
  * quien ya tiene la devolución en marcha, una vez por persona aunque comprara varias veces. El aviso de un cambio de fecha lleva un enlace por persona y por
  * cambio, y lo reparte `event-reschedule-notices.ts`.
  *
+ * Sprint 5.25a, últimas 72 horas (decisión 82): el aviso a quien ya donó cuando la campaña cierra en 72 horas o menos y va entre el 50 % y el 99 %
+ * (`initiative.finalHoursSupporter`); lo deja pendiente `queueDueFinalHoursNotices` y, al repartirlo, `finalHoursStillDue` vuelve a comprobarlo todo.
+ *
  * Sprint 5.14c, vales: la cancelación de la venta, el cambio de validez y el recordatorio de caducidad, solo a quien tiene vales sin gastar (`voucher-broadcasts.ts`).
  */
 
@@ -39,6 +43,7 @@ export const SUPPORTER_TEMPLATES = [
   'initiative.resizeResult',
   'initiative.refundingSupporter',
   'initiative.expiredSupporter',
+  'initiative.finalHoursSupporter',
   'event.cancelledBuyer',
   'voucher.cancelledBuyer',
   'voucher.validityChanged',
@@ -54,6 +59,7 @@ const RECIPIENT_STATUSES: Record<SupporterTemplate, Array<'COMPLETED' | 'REFUND_
   'initiative.resizeResult': ['COMPLETED'],
   'initiative.refundingSupporter': ['COMPLETED', 'REFUND_PENDING', 'REFUNDED'],
   'initiative.expiredSupporter': ['COMPLETED'],
+  'initiative.finalHoursSupporter': ['COMPLETED'],
   'event.cancelledBuyer': ['COMPLETED', 'REFUND_PENDING', 'REFUNDED'],
   // Los avisos de vales van a quien aún tiene vales: una compra devuelta ya no los tiene.
   'voucher.cancelledBuyer': ['COMPLETED'],
@@ -69,6 +75,7 @@ const RECIPIENT_TYPE: Record<SupporterTemplate, 'DONATION' | 'TICKET'> = {
   'initiative.resizeResult': 'DONATION',
   'initiative.refundingSupporter': 'DONATION',
   'initiative.expiredSupporter': 'DONATION',
+  'initiative.finalHoursSupporter': 'DONATION',
   'event.cancelledBuyer': 'TICKET',
   'voucher.cancelledBuyer': 'TICKET',
   'voucher.validityChanged': 'TICKET',
@@ -159,6 +166,7 @@ async function advance(db: Db, broadcastId: number, run: BroadcastRun): Promise<
         voucherCancelledAt: true,
         voucherValidityShortenedAt: true,
         expiredRefundAt: true,
+        closesAt: true,
         format: true,
         raisedCents: true,
         goalCents: true,
@@ -167,7 +175,11 @@ async function advance(db: Db, broadcastId: number, run: BroadcastRun): Promise<
     });
     const templateKey = broadcast.templateKey;
     const vouchers = isVoucherBroadcast(templateKey);
-    const state = vouchers ? voucherBroadcastReadiness(templateKey, initiative, run.now) : isSupporterTemplate(templateKey) ? readiness(templateKey, initiative.status, initiative.resizePoll, run.now, initiative.expiredRefundAt, initiative.format === 'BUDGET' && initiative.goalCents > 0 && initiative.raisedCents >= initiative.goalCents) : 'DROP';
+    const state = vouchers
+      ? voucherBroadcastReadiness(templateKey, initiative, run.now)
+      : templateKey === 'initiative.finalHoursSupporter'
+        ? (await finalHoursStillDue(tx, initiative, run.now)) ? 'SEND' : 'DROP'
+        : isSupporterTemplate(templateKey) ? readiness(templateKey, initiative.status, initiative.resizePoll, run.now, initiative.expiredRefundAt, initiative.format === 'BUDGET' && initiative.goalCents > 0 && initiative.raisedCents >= initiative.goalCents) : 'DROP';
     if (state !== 'SEND' || !isSupporterTemplate(templateKey)) {
       if (state === 'DROP') await tx.supporterBroadcast.update({ where: { id: broadcast.id }, data: { completedAt: run.now } });
       return { queued: 0, done: true };

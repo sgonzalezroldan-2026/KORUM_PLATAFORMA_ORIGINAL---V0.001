@@ -26,8 +26,12 @@ const INITIATIVE_SELECT = {
   ticketVenue: true,
   voucherValidUntil: true,
   status: true,
+  format: true,
+  thanksMessage: true,
   organizationId: true,
-  organization: { select: { name: true, legalName: true, slug: true } }
+  organization: { select: { name: true, legalName: true, slug: true, suspensions: { where: { liftedAt: null, initiativeId: null }, select: { id: true }, take: 1 } } },
+  // Una suspensión activa de la campaña o de la entidad entera: el aviso de las 72 horas no sale y el recibo no invita a compartir (Sprint 5.25a).
+  suspensions: { where: { liftedAt: null }, select: { id: true }, take: 1 }
 } as const;
 
 const initiativeIdOf = (payload: unknown): number | undefined => {
@@ -43,7 +47,8 @@ export async function loadEmailContext(db: Db, message: { organizationId: string
     // Un mensaje de una entidad nunca debe mostrar datos de otra: sin entidad en el mensaje no hay con qué comprobarlo, y si no coinciden, no se envía.
     if (!message.organizationId) throw new EmailContextError('El mensaje cita una iniciativa pero no indica su entidad.');
     if (message.organizationId !== initiative.organizationId) throw new EmailContextError('La iniciativa del mensaje es de otra entidad.');
-    return { organization: initiative.organization, initiative };
+    const { suspensions, organization: { suspensions: entitySuspensions, ...organization }, ...view } = initiative;
+    return { organization, initiative: { ...view, suspended: suspensions.length > 0 || entitySuspensions.length > 0 } };
   }
   if (message.organizationId) {
     const organization = await db.organization.findUnique({ where: { id: message.organizationId }, select: { name: true, legalName: true, slug: true } });

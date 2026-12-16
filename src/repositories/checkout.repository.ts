@@ -98,6 +98,7 @@ export async function getCheckoutResult(db: KorumPrismaClient, slug: string, ini
           voucherTargetCount: true,
           voucherValidUntil: true,
           rewardEnabled: true,
+          rewardText: true,
           targetFamiliesPerCourse: true,
           courses: { select: { groupName: true, familiesCount: true } },
           organization: { select: { name: true, contentLocale: true, vertical: true, participationGroupsJson: true } }

@@ -23,7 +23,7 @@ const checkoutModal = (page: Page) => page.locator('#checkout-modal');
 /** Abre el pago desde la ficha pública de una iniciativa, como quien pulsa su botón principal. */
 export async function openCheckout(page: Page, locale: Lang, slug: string, initiativeId: number): Promise<Locator> {
   await page.goto(localized(locale, `/${slug}/iniciativas/${initiativeId}`));
-  await page.locator('#fview-detail a[href$="/aportar"]').click();
+  await page.locator('#fview-detail a[href$="/aportar"]:not([data-testid="detail-cta-sticky"])').click();
   await expect(checkoutModal(page)).toBeVisible(NAVIGATION);
   return checkoutModal(page);
 }
@@ -59,7 +59,9 @@ export async function donate(page: Page, t: T, locale: Lang, options: DonationOp
   // El NIF es opcional: solo se pide a quien quiere su certificado.
   await expect(modal.getByLabel(t('portal.checkout.fiscal.taxId'))).toHaveCount(0);
   if (options.certificate) {
-    await modal.getByLabel(t('portal.checkout.fiscal.toggle')).check();
+    // Desde el 5.25a el certificado empieza como un enlace: al pulsarlo se marca la casilla y se abren los campos.
+    await modal.getByTestId('fiscal-reveal').click();
+    await expect(modal.getByLabel(t('portal.checkout.fiscal.toggle'))).toBeChecked();
     await modal.getByLabel(t('portal.checkout.fiscal.taxId')).fill(options.certificate.taxId);
     await modal.getByLabel(t('portal.checkout.fiscal.fullName')).fill(options.certificate.fullName);
     await modal.getByLabel(t('portal.checkout.fiscal.province')).selectOption('08');

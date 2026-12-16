@@ -206,7 +206,7 @@ test.describe('QA-VAL03 · venta de vales', () => {
     const initiativeId = await soldOutSale();
     await page.goto(`/basket-valles/iniciativas/${initiativeId}`);
     await server(page.getByTestId('no-product-notice')).toBeVisible();
-    await expect(page.getByTestId('detail-cta')).toHaveText(/Aportar sin producto/);
+    await expect(page.getByTestId('detail-cta')).toHaveText(/Aportar sin recibir vales/);
     await checkPage(page, isMobile);
 
     await page.getByTestId('detail-cta').click();
@@ -218,7 +218,7 @@ test.describe('QA-VAL03 · venta de vales', () => {
     await expect(notice).toContainText('No se devuelve, salvo que la entidad cancele la venta.');
     await modal.getByRole('button', { name: 'Un vale más' }).click();
     await modal.getByLabel(EMAIL_LABEL).fill(uniqueEmail('sinproducto'));
-    await expect(modal.getByTestId('checkout-summary')).toContainText('Sin producto · equivale a 2 vales');
+    await expect(modal.getByTestId('checkout-summary')).toContainText('Sin recibir vales · equivale a 2 vales');
     await checkPage(page, isMobile);
 
     await modal.getByTestId('payment-terms-check').check();

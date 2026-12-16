@@ -27,6 +27,8 @@ export interface RenderEmailInput {
   locale: EmailLocale;
   payload: unknown;
   createdAt: Date;
+  /** Cuándo se envía (por defecto, `createdAt`): lo que depende del momento, como el avance de una campaña, se cuenta con esta hora (Sprint 5.25a). */
+  sentAt?: Date;
   appUrl: string;
   organization?: TemplateContext['organization'];
   initiative?: TemplateContext['initiative'];
@@ -50,6 +52,7 @@ export function toPlainText(content: EmailContent, footer: { footer: string; pla
   if (content.highlight) blocks.push(`${content.highlight.label}: ${content.highlight.value}`);
   if (content.facts.length > 0) blocks.push(content.facts.map((fact) => `${fact.label}: ${fact.value}`).join('\n'));
   if (content.button) blocks.push(`${content.button.label}: ${content.button.url}`);
+  if (content.links && content.links.length > 0) blocks.push(content.links.map((link) => `${link.label}: ${link.url}`).join('\n'));
   if (content.invoice) {
     blocks.push([content.invoice.title, ...content.invoice.facts.map((fact) => `${fact.label}: ${fact.value}`)].join('\n'));
     blocks.push(content.invoice.note, `${content.invoice.link.label}: ${content.invoice.link.url}`);
@@ -79,6 +82,7 @@ export async function renderEmail(input: RenderEmailInput): Promise<RenderedEmai
     ...createEmailFormatters(input.locale),
     url: (path) => buildPublicUrl(input.appUrl, input.locale, path),
     createdAt: input.createdAt,
+    sentAt: input.sentAt ?? input.createdAt,
     ...(input.organization ? { organization: input.organization } : {}),
     ...(input.initiative ? { initiative: input.initiative } : {}),
     ...(input.qrSecret ? { qrSecret: input.qrSecret } : {})

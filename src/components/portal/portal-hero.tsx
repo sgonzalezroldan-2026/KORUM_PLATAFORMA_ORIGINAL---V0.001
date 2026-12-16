@@ -61,23 +61,28 @@ export function PortalHero({ orgSlug, name, vertical, accent, logoSrc = null, ba
         {huchaMode ? <HuchaPill mode={huchaMode} orgSlug={orgSlug} /> : null}
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 text-varsity-navy">
-        <div className="flex items-center gap-3">
-          <span aria-hidden="true" className="text-3xl">
-            {'💛'}
-          </span>
-          <div>
-            <p className="text-sm font-bold uppercase tracking-wide text-ink-soft">{t(`impact.label.${vertical}`, { year: impact.academicYear })}</p>
-            <p className="font-corp text-lg font-extrabold tabular-nums">{t(`impact.raised.${vertical}`, { amount: formatCents(impact.raisedCents, locale) })}</p>
-            <p className="text-sm font-semibold text-emerald-800">{t('impact.refund')}</p>
+      {/* Sin nada sumado ni logrado todavía, la barra de impacto no dice nada: se quita y las iniciativas suben (Sprint 5.25a, R-09). */}
+      {impact.raisedCents > 0 || impact.achievementsCount > 0 ? (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 text-varsity-navy" data-testid="portal-impact">
+          <div className="flex items-center gap-3">
+            <span aria-hidden="true" className="text-3xl">
+              {'💛'}
+            </span>
+            <div>
+              <p className="text-sm font-bold uppercase tracking-wide text-ink-soft">{t(`impact.label.${vertical}`, { year: impact.academicYear })}</p>
+              <p className="font-corp text-lg font-extrabold tabular-nums">{t(`impact.raised.${vertical}`, { amount: formatCents(impact.raisedCents, locale) })}</p>
+              <p className="text-sm font-semibold text-emerald-800">{t('impact.refund')}</p>
+            </div>
           </div>
+          {impact.achievementsCount > 0 ? (
+            <Link href={achievementsPath(orgSlug)} className="inline-flex min-h-11 items-center rounded-xl bg-emerald-50 px-4 py-2 font-joy text-base font-bold text-emerald-900 underline underline-offset-4">
+              <span aria-hidden="true">{'✨ '}</span>
+              {t('impact.achievements', { count: impact.achievementsCount })}
+              <span aria-hidden="true">{' →'}</span>
+            </Link>
+          ) : null}
         </div>
-        <Link href={achievementsPath(orgSlug)} className="inline-flex min-h-11 items-center rounded-xl bg-emerald-50 px-4 py-2 font-joy text-base font-bold text-emerald-900 underline underline-offset-4">
-          <span aria-hidden="true">{'✨ '}</span>
-          {t('impact.achievements', { count: impact.achievementsCount })}
-          <span aria-hidden="true">{' →'}</span>
-        </Link>
-      </div>
+      ) : null}
       {bannerSrc ? (
         <div className="mt-2 flex justify-end">
           <ImageRemovalLink orgSlug={orgSlug} about={name} onDark />

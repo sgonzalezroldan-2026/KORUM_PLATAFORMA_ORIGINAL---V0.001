@@ -1,6 +1,18 @@
 import { z } from 'zod';
 import type { EmailContent, TemplateDefinition } from './email-content';
+import { noteHasPersonalData } from '@/core/admin/org-360-rules';
+import { paymentsCloseAt } from '@/core/checkout/payment-cutoff';
+import { inFinalHoursRange } from '@/core/public/final-hours';
+import { initiativeUrl, openCampaignProgress, shareButton } from './supporter-links';
+import { percentOf } from '@/core/public/catalog';
 import { initiativeOf, organizationOf } from './template-guards';
+
+// Cualquier dominio, con la terminación que sea (los clientes de correo convierten solos «ampa.co» en un enlace): ante la duda, la frase de siempre.
+// Los límites, con letras de cualquier alfabeto: \b solo entiende las ASCII y dejaba pasar «ampa.рф».
+const LINK = /https?:\/\/|www\.|(?<![\p{L}\p{N}])[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.\p{L}{2,}(?![\p{L}\p{N}])/iu;
+
+/** El agradecimiento de la entidad viaja en el email solo si no lleva enlaces ni datos de contacto. */
+const entityThanksFits = (message: string | null | undefined): message is string => Boolean(message) && !LINK.test(message!) && !noteHasPersonalData(message!);
 
 /**
  * Liquidación y logros (Sprint 4.4a, EXPERIENCIA §3 y §4).
@@ -12,7 +24,10 @@ import { initiativeOf, organizationOf } from './template-guards';
  *   nadie y sin nombres: el email puede reenviarse.
  * - `initiative.achievementPhotos`: a quienes donaron, cuando la campaña está cerrada y tiene el Antes y el Después («Mirad cómo ha quedado»).
  *
- * Los dos últimos los reparte por lotes la tarea `SUPPORTER_BROADCAST`; son avisos sobre el destino de su propia donación (pie `transactional`).
+ * - `initiative.finalHoursSupporter` (Sprint 5.25a, decisión 82): a quienes donaron, cuando faltan 72 horas o menos y la campaña va entre el 50 % y el 99 %: lo
+ *   que falta, hasta cuándo se puede aportar, qué pasa con su aportación si no se llega y el botón para compartir. Una sola vez por persona y campaña.
+ *
+ * Los tres últimos los reparte por lotes la tarea `SUPPORTER_BROADCAST`; son avisos sobre el destino de su propia donación (pie `transactional`).
  */
 
 const executedPayload = z.object({
@@ -106,9 +121,45 @@ export const initiativeAchievementPhotos: TemplateDefinition<z.infer<typeof supp
       subject: t('supporter.photos.subject', { initiative: initiative.title }),
       preheader: t('supporter.photos.preheader'),
       title: t('supporter.photos.title'),
-      paragraphs: [t('supporter.photos.body', { initiative: initiative.title, organization: organization.name }), t('supporter.photos.thanks')],
+      // Habla la entidad (Sprint 5.25a, R-06): su agradecimiento, entre comillas y a su nombre; sin él, o si lleva un enlace o un dato de contacto (que nadie
+      // use el email de KORUM para llevar a quien donó a otra parte), la frase de siempre.
+      paragraphs: [
+        t('supporter.photos.body', { initiative: initiative.title, organization: organization.name }),
+        entityThanksFits(initiative.thanksMessage)
+          ? t('supporter.photos.entityThanks', { organization: organization.name, message: initiative.thanksMessage })
+          : t('supporter.photos.thanks')
+      ],
       facts: [],
       button: { label: t('supporter.photos.cta'), url: context.url(`/${organization.slug}/logros`) },
+      footer: 'transactional'
+    };
+  }
+};
+
+export const initiativeFinalHoursSupporter: TemplateDefinition<z.infer<typeof supporterPayload>> = {
+  schema: supporterPayload,
+  needs: 'initiative',
+  // Si al enviarlo la campaña ya llegó a su meta, bajó del 50 % o dejó de recaudar, no sale (decisión 82).
+  stillRelevant: ({ initiative }, now) => initiative !== undefined && openCampaignProgress(initiative, now) !== null && inFinalHoursRange(initiative.raisedCents, initiative.goalCents),
+  build(_payload, context): EmailContent {
+    const { t } = context;
+    const initiative = initiativeOf(context, 'initiative.finalHoursSupporter');
+    const organization = organizationOf(context, 'initiative.finalHoursSupporter');
+    // El reparto y `stillRelevant` ya comprueban que la campaña sigue recaudando entre el 50 % y el 99 %: aquí solo se cuentan el avance y lo que falta.
+    const progress = { pct: percentOf(initiative.raisedCents, initiative.goalCents), missingCents: Math.max(0, initiative.goalCents - initiative.raisedCents) };
+    return {
+      subject: t('supporter.finalHours.subject', { initiative: initiative.title, pct: progress.pct }),
+      preheader: t('supporter.finalHours.preheader', { missing: context.formatMoney(progress.missingCents) }),
+      title: t('supporter.finalHours.title'),
+      paragraphs: [
+        t('supporter.finalHours.body', { initiative: initiative.title, organization: organization.name, pct: progress.pct, missing: context.formatMoney(progress.missingCents), date: context.formatDateTime(paymentsCloseAt(initiative.closesAt)) }),
+        t('supporter.finalHours.guarantee', { organization: organization.name }),
+        t('supporter.finalHours.share')
+      ],
+      facts: [],
+      button: shareButton(context, organization, initiative),
+      links: [{ label: t('receipt.cta'), url: initiativeUrl(context, organization, initiative) }],
+      footnote: t('supporter.finalHours.footnote'),
       footer: 'transactional'
     };
   }

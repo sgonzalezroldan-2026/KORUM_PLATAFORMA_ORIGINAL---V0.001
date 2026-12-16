@@ -20,6 +20,66 @@
 
 ## Entradas
 
+### Sprint 5.25a — Familias: que más aporten y lo compartan (P12; R-01, R-02, R-04 a R-10, R-40; decisión 82) · 2026-12-14 a 2026-12-16 · terminado
+
+- **Inicio:** 2026-12-14 19:14 (hora de España). Estimada en la ficha: 4–6 h; freno al doble (12 h), a las 07:14 del 2026-12-15 (Regla 04 §4, Puerta 5.5).
+- **Modelo y esfuerzo:** Claude Opus 5.5 · alto (el recomendado).
+- **Decisiones del promotor (2026-12-14, al empezar):**
+  1. La pestaña «Buzón de ideas» se ve siempre, aunque esté vacía.
+  2. En el recibo, mientras la campaña recauda sin llegar a la meta, el botón grande es «Compartir por WhatsApp» y «Ver la iniciativa» pasa a un enlace debajo; conseguida o cerrada, el botón es «Ver la iniciativa».
+- **Por defecto, anunciado sin objeción:**
+  - «Logros» se oculta sin logros.
+  - «Comercios amigos» se oculta solo si no hay comercios, ni nombres que agradecer, ni nada que patrocinar, porque esa página es también donde se apunta un comercio nuevo. Un colegio con ánimo de lucro la ve siempre.
+  - El aviso de 72 horas lo deja la tarea diaria de las 01:45, así que llega entre 48 y 72 horas antes del cierre, con la fecha y la hora del cierre de los pagos.
+- **`/code-review high` (una vez, Regla 04 §4; 7 hallazgos, todos reales y corregidos):**
+  1. El aviso de las 72 horas y el recibo no miraban si la campaña o la entidad estaban suspendidas al enviarse: el contexto del email lo lee ahora y entonces no sale el aviso ni se invita a compartir.
+  2. El recibo medía el avance cuando se escribía, no cuando se envía (`sentAt`).
+  3. Tras «Aportar sin recibir vales», el mensaje de WhatsApp decía «He comprado vales»: ahora habla de una aportación.
+  4. Al desmarcar «Quiero mi certificado fiscal», el bloque volvía a ser el enlace y el foco se perdía (WCAG 2.4.3): ahora la casilla se queda en su sitio y el foco solo va al NIF al abrirlo desde el enlace.
+  5. La pestaña «Comercios amigos» contaba también los nombres que la entidad había quitado del agradecimiento.
+  6. Un reto de curso con objetivo 0 no salía en el WhatsApp: cuenta como una familia, como la pegatina de la página.
+  7. Una condición repetida en la ficha.
+- **Pausa por el límite semanal de uso:** la sesión se paró el 2026-12-14 hacia las 21:30, con la revisión de experiencia a medias, y se retomó el 2026-12-16 a las 08:25. El freno al doble se cuenta con el tiempo de trabajo, no con la pausa.
+- **Primera revisión de `antifraud-legal-guardian`:** RECHAZADO por 1 `LEVE`, sin nada grave. La política de privacidad no nombraba el aviso de las 72 horas. **Decisión del promotor (2026-12-16):** se añade al §3.1 («…y, una sola vez, si a la campaña le faltan 72 horas para cerrar y va entre la mitad y casi la meta, cuánto falta y qué pasa con tu aportación si no se llega»), versión 2026-12-16, sin aviso de cambio importante. De sus observaciones, corregidas también:
+  - el parámetro `ref` del enlace de ayuda pasa a `referencia`, para que una analítica futura no lo lea como origen de la visita;
+  - el agradecimiento de la entidad no viaja en el email si lleva un enlace o un dato de contacto;
+  - la línea de «Mi cuenta» del recibo ya no dice «sin contraseña», que no es cierto para quien firma en una entidad.
+- **Primera revisión de `ux-school-director-reviewer`** (retomada tras la pausa): APROBADO con 1 `LEVE`, corregido: la barra fija «Aportar» solo salía al bajar más allá del botón; ahora sale siempre que el botón no se ve, también si al cargar queda por debajo de la pantalla (móvil bajo o portada con imagen), con su prueba E2E a 360 × 640.
+- **Decisión del promotor (2026-12-16):** las condiciones generales (§14, «Avisos que recibirás») nombran también el aviso de las 72 horas entre los mensajes del servicio, como la política de privacidad. Versión 2026-12-16, sin aviso de cambio importante: los pagos nuevos aceptan esa versión.
+- **Pasada final N.º 1** (integración completa, E2E completa, `antifraud-legal-guardian` nuevo): el auditor, RECHAZADO por 1 `GRAVE`. El filtro del agradecimiento de la entidad solo reconocía unas terminaciones de dominio y dejaba pasar «ampa-sol.co» o «donar.shop», que los clientes de correo convierten en enlace. Corregido con un patrón general de dominio que, ante la duda, pone la frase de siempre, con sus pruebas. Observación al registro: **N157** (el procedimiento de soporte para quien se equivocó de email, Sprint 6.1c).
+- **Pasada final N.º 2** (solo de seguridad; integración completa, compilación y E2E completa repetidas con el código corregido): `antifraud-legal-guardian` nuevo, RECHAZADO por 1 `LEVE`, porque `\b` solo entiende letras ASCII y dejaba pasar un dominio como «ampa.рф». Corregido con límites Unicode y confirmado en una vuelta intermedia: **APROBADO**.
+- **E2E completa (modo producción):** 679 pasan y 4 fallan, las del recorrido completo (`full-lifecycle-journey`), en los cuatro casos. Su ayudante `journey-stages.ts` aún marcaba la casilla del certificado, que desde este sprint está detrás de un enlace. Es un fallo de la prueba, no de la aplicación: se corrige el ayudante y pasan 4 de 4. Lección: al cambiar un formulario, buscar también en los ayudantes de la E2E.
+- **`ux-school-director-reviewer` de la pasada final N.º 1:** APROBADO con 2 `LEVE` en el mensaje de WhatsApp tras pagar: el premio del reto iba sin comillas, y con un grupo de comunidad la frase quedaba forzada («A Vecino / Amigo del Barrio solo le faltan…»). Pasa a «Al reto de {grupo} solo le faltan N familias para conseguir «{premio}»» en es, ca y en. Confirmado en una vuelta intermedia; recompilado, families-share y family-checkout-tickets dan 25 en verde.
+- **Pasadas finales:** N.º 1 con 1 `GRAVE` (seguridad); N.º 2, solo de seguridad, con 1 `LEVE`, corregido y confirmado.
+- **`qa-e2e-verifier` de la pasada final N.º 1:** APROBADO sin hallazgos. Recorrido con el MCP de Playwright a 430 y 1440 px: ficha, pago como invitada con curso y certificado, simulador, pantalla tras pagar, recibo de `.email-preview`, enlace de ayuda y portadas, con 0 errores de consola. Observación: en la E2E, el enlace de WhatsApp de la pantalla tras pagar usa la URL pública de la compilación (`:3000`) y el email la del servidor (`:3100`); es la configuración del entorno de pruebas, no un fallo.
+- **Puerta 4, recorrido propio con el MCP (sesión principal, sobre la compilación de producción), después de las capturas del verificador:**
+  - a 360 × 640, la barra «Aportar» sale al cargar, con el botón principal fuera de la pantalla;
+  - con teclado, el enlace del certificado marca la casilla y lleva el foco a «NIF o NIE»;
+  - la ayuda, a 320 px con alto contraste y sin movimiento, no se desborda, y su acceso conserva el tema y la referencia;
+  - basket-valles no enseña «Logros»;
+  - 0 errores de consola.
+- **Duración:** estimada en 4–6 h. Real, sin la pausa por el límite de uso, unas **4 h**: de 19:14 a 21:30 del 2026-12-14 y de 08:25 a 10:10 del 2026-12-16 (38,8 h de reloj).
+- **Consumo** (`medir-consumo-sesion.mjs --desde 2026-12-14T19:14`, estimación a precio de la API): **56,10 $**. Reparto:
+  - sesión principal, 33,58;
+  - asesor, 4,52;
+  - `antifraud-legal-guardian`, 10,82 en 3;
+  - `ux-school-director-reviewer`, 2,80 en 2;
+  - `/code-review`, 2,74;
+  - `korum-community-target-psychologist`, 0,83;
+  - `qa-e2e-verifier`, 0,81.
+
+  Hubo 2 resúmenes automáticos de la conversación.
+- **Archivos nuevos:** `src/core/public/final-hours.ts` y `whatsapp.ts`; `src/services/notifications/final-hours-notices.ts`; `src/services/email/templates/supporter-links.ts`; `src/components/portal/sticky-cta.tsx`; `src/components/checkout/result-share.tsx`; pruebas en `tests/unit/families-share-5-25a.spec.tsx`, `tests/integration/final-hours-notice.spec.ts` y `tests/e2e/families-share.spec.ts`. Cambiados: la ficha, el pago, la pantalla tras pagar, la ayuda y el soporte, la navegación y la cabecera del portal, las plantillas y el envío de emails, los catálogos es/ca/en, la política de privacidad y las condiciones generales (versión 2026-12-16), EXPERIENCIA §4 y CUMPLIMIENTO (decisión 82, construida).
+- **Puertas** (2 pasadas finales):
+  - P1 ✅: invariantes (0 violaciones; los 1.175 archivos de `src/` en 500 líneas o menos), `typecheck` y `lint`.
+  - P2 ✅: `test:unit` con 143 archivos y 3.063 pruebas (1 saltada); `test:integration` completa, con 101 archivos y 1.703 pruebas.
+  - P3 ✅: `/code-review high` (7 hallazgos, corregidos); `antifraud-legal-guardian`, `ux-school-director-reviewer` y `qa-e2e-verifier`, todos APROBADO al final.
+  - P4 ✅: E2E completa en modo producción (`CI=1`), escritorio y móvil con axe: 683 pasan, 0 fallos y 49 saltadas, tras corregir el ayudante del recorrido completo. Tras el último cambio de textos se recompiló y se repitieron `families-share` y `family-checkout-tickets` (25 en verde). Recorrido con el MCP del verificador y propio.
+  - P5 ✅: todo lo encontrado, corregido y confirmado.
+- **CI de GitHub (Regla 04 §5.4):** los tres últimos (`299fa9e`, `cbd30ab`, `e1defcd`) en verde. Nada que arreglar.
+- **Deuda anotada:** N157 (Sprint 6.1c).
+- **Siguiente:** el **Sprint 5.25b · Entidad: saber qué hacer hoy (P12)** · Claude Sonnet 5.5 · esfuerzo alto · 4–6 h, en sesión nueva. La próxima pasada de pulido toca tras el 5.25d. El plan queda con **117 entradas: 100 hechas y 17 por hacer**.
+
 ### Pasada de pulido tras el 5.24b (Regla 04 §5.7; N137, N147) · 2026-12-14 · terminada
 
 - **Inicio:** 2026-12-14 16:26 (hora de España). Estimada en 3–5 h (unas 10.200 líneas añadidas en 345 archivos de `src/` desde la pasada anterior, `771b866`, más N137 y N147): freno al doble (10 h), a las 02:26 del 2026-12-15 (Regla 04 §4, Puerta 5.5).

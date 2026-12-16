@@ -15,9 +15,17 @@ const PUBLIC_FILE = { select: { id: true, visibility: true, deletedAt: true } } 
 /** Tope de logros en pantalla (los más recientes primero). */
 export const PUBLIC_ACHIEVEMENTS_LIMIT = 48;
 
+/** Las iniciativas que la página de logros enseña (las mismas que cuenta `hasPublicAchievements`). */
+const achievementsWhere = (slug: string) => ({ status: { in: ['GOAL_REACHED' as const, 'CLOSED' as const] }, ...PUBLIC_INITIATIVE_WHERE, organization: { slug, ...PUBLIC_ORGANIZATION_WHERE } });
+
+/** ¿Tiene la entidad algún logro que enseñar? Decide si el portal muestra la pestaña «Logros» (Sprint 5.25a, R-09). */
+export async function hasPublicAchievements(db: KorumPrismaClient, slug: string): Promise<boolean> {
+  return (await db.initiative.findFirst({ where: achievementsWhere(slug), select: { id: true } })) !== null;
+}
+
 export async function listPublicAchievements(db: KorumPrismaClient, slug: string) {
   const rows = await db.initiative.findMany({
-    where: { status: { in: ['GOAL_REACHED', 'CLOSED'] }, ...PUBLIC_INITIATIVE_WHERE, organization: { slug, ...PUBLIC_ORGANIZATION_WHERE } },
+    where: achievementsWhere(slug),
     select: {
       id: true,
       status: true,

@@ -73,7 +73,7 @@ test.describe('Sprint 5.19a2 · entrega automática de lo que nadie ha liquidado
     const family = await familyContext.newPage();
     const familyErrors = trackConsoleErrors(family);
     await family.goto(`/${entity.slug}/iniciativas/${initiativeId}`);
-    await family.locator('#fview-detail a[href$="/aportar"]').click();
+    await family.locator('#fview-detail a[href$="/aportar"]:not([data-testid="detail-cta-sticky"])').click();
     const modal = family.locator('#checkout-modal');
     await expect(modal).toBeVisible(NAVIGATION);
     await modal.getByText('10,00 €', { exact: true }).click();

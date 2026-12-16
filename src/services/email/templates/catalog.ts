@@ -35,7 +35,7 @@ import { activityFundAutoDelivered, activityFundReleased, orgGeneralEmailChanged
 import { legalChangeNotice, legalPrivacyChange } from './definitions-legal';
 import { debtAdjusted, debtCollected, debtCreated, debtFullCollection, debtFundCollected, debtOverdue, debtPaymentChargedBack, debtPaymentReceived, debtReminder, debtRulesChanged } from './definitions-debts';
 import { korumPaymentChargedBack, korumPaymentReceived, korumServiceRequested, korumServiceWithdrawn } from './definitions-korum-payments';
-import { initiativeAchievementPhotos, initiativeGoalReachedSupporter, payoutChanged, payoutExecuted } from './definitions-achievements';
+import { initiativeAchievementPhotos, initiativeFinalHoursSupporter, initiativeGoalReachedSupporter, payoutChanged, payoutExecuted } from './definitions-achievements';
 import { eventCancelledBuyer, eventChanged, eventDateReached, eventRescheduledBuyer, gateRefundedPassUsed } from './definitions-events';
 import { expiredDecisionReminder, initiativeExpiredDecided, initiativeExpiredSupporter, initiativeRefundingSupporter, initiativeResizeClosed, initiativeResizePoll, initiativeResizeResult } from './definitions-resize';
 
@@ -56,6 +56,8 @@ export interface RegisteredTemplate {
   needs: TemplateDefinition<unknown>['needs'];
   sender: NonNullable<TemplateDefinition<unknown>['sender']>;
   invoice: boolean;
+  /** Si al enviarlo ya no tiene sentido, se cancela (Sprint 5.25a). Sin ella, siempre sale. */
+  stillRelevant: (context: Pick<TemplateContext, 'organization' | 'initiative'>, now: Date) => boolean;
   build: (rawPayload: unknown, context: TemplateContext) => Promise<EmailContent>;
 }
 
@@ -67,6 +69,7 @@ function register<Payload>(templateKey: string, definition: TemplateDefinition<P
       needs: definition.needs,
       sender: definition.sender ?? 'organization',
       invoice: definition.invoice ?? false,
+      stillRelevant: definition.stillRelevant ?? (() => true),
       build: async (rawPayload, context) => {
         const parsed = definition.schema.safeParse(rawPayload);
         // Solo la ruta del campo, nunca su valor: el payload puede llevar enlaces o códigos de un solo uso.
@@ -192,6 +195,7 @@ const ENTRIES = [
   register('org.generalEmailChanged', orgGeneralEmailChanged),
   register('initiative.goalReachedSupporter', initiativeGoalReachedSupporter),
   register('initiative.achievementPhotos', initiativeAchievementPhotos),
+  register('initiative.finalHoursSupporter', initiativeFinalHoursSupporter),
   register('initiative.expiredDecided', initiativeExpiredDecided),
   register('initiative.resizeClosed', initiativeResizeClosed),
   register('initiative.resizePoll', initiativeResizePoll),

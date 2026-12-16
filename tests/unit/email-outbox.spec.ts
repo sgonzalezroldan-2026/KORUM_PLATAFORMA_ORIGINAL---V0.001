@@ -211,6 +211,8 @@ const SAMPLES: Record<string, unknown> = {
   'initiative.refundingSupporter': { initiativeId: 7, walletEscrowId: 'WLT-ESC-007' },
   // Sprint 5.17: la devolución automática empieza al comienzo (en España) del 15 de diciembre; el último día para decidir es el 14.
   'initiative.expiredSupporter': { initiativeId: 7, walletEscrowId: 'WLT-ESC-007', refundAt: '2026-12-14T23:00:00.000Z' },
+  // Últimas 72 horas, a quien ya aportó (Sprint 5.25a, R-07, decisión 82).
+  'initiative.finalHoursSupporter': { initiativeId: 7, walletEscrowId: 'WLT-ESC-007' },
   'expired.decisionReminder': { initiativeId: 7, walletEscrowId: 'WLT-ESC-007', daysLeft: 7, refundAt: '2026-12-14T23:00:00.000Z' },
   // Eventos con entradas: llega la fecha, cancelación y cambio de fecha (Sprint 5.13).
   'event.dateReached': { initiativeId: 7, walletEscrowId: 'WLT-ESC-007', outcome: 'SETTLE', ticketsSold: 40, raisedCents: 20_000 },
@@ -845,7 +847,7 @@ describe('QA-VAL03 · emails de los vales', () => {
   it('el recibo «sin producto» se mide en vales, desglosa la gestión y dice que no da vales, ni certificado, ni devolución', async () => {
     const email = await render('voucher.noProductReceipt', 'es', { initiative: initiative('VOUCHER') });
     expect(email.attachments).toEqual([]);
-    expect(email.text).toContain('equivalente a 3 vales');
+    expect(email.text).toContain('No da vales y equivale a 3 vales');
     expect(email.text).toContain('Gastos de gestión digital');
     expect(email.text).toContain('0,57');
     expect(email.text).toContain('no da derecho a certificado fiscal');

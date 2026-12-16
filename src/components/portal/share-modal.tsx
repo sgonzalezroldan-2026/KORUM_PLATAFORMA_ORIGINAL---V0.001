@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import { buildShareUrl, whatsappShareUrl } from '@/core/public/whatsapp';
 
 export interface ShareGroup {
   slug: string;
@@ -30,13 +31,7 @@ export interface ShareModalProps {
   prepared?: ShareTarget;
 }
 
-/** Enlace de la ficha con el grupo elegido: la página sigue teniendo una sola canónica, solo cambia la imagen social. */
-export function buildShareUrl(url: string, groupSlug: string): string {
-  if (groupSlug === '') return url;
-  const target = new URL(url);
-  target.searchParams.set('grupo', groupSlug);
-  return target.toString();
-}
+export { buildShareUrl };
 
 /**
  * Compartir (`id="share-modal"`): WhatsApp, email, el menú de compartir del móvil y copiar el enlace. Diálogo nativo (`<dialog>`): atrapa el foco,
@@ -143,7 +138,7 @@ export function ShareModal({ target, onClose, prepared }: ShareModalProps) {
         </p>
 
         <div className="grid grid-cols-2 gap-2.5 text-sm">
-          <a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" className={`${buttonClass} bg-[#0f7a40] text-white`}>
+          <a href={whatsappShareUrl(message, link)} target="_blank" rel="noopener noreferrer" className={`${buttonClass} bg-[#0f7a40] text-white`}>
             <span aria-hidden="true">{'📲'}</span> {t('whatsapp')}
           </a>
           <a href={`mailto:?subject=${encodeURIComponent(t('emailSubject', { title: shown.title, entity: shown.entityName }))}&body=${encodeURIComponent(text)}`} className={`${buttonClass} bg-sky-700 text-white`}>

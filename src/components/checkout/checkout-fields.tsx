@@ -2,7 +2,7 @@
 
 import clsx from 'clsx';
 import { useTranslations } from 'next-intl';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { DONATION_MAX_CENTS, DONATION_MIN_CENTS } from '@/core/checkout/checkout-limits';
 import { maxSelectableTickets } from '@/core/checkout/checkout-summary';
 import { useMoney } from '@/components/portal/use-money';
@@ -150,16 +150,31 @@ export function TicketQuantityField({ offer, draft, update, error }: { offer: Ch
   );
 }
 
+/**
+ * Curso, equipo o grupo del reto, **plegado** (Sprint 5.25a, R-02): es opcional y ocupaba media pantalla en el móvil. Se abre solo si ya trae uno (un reintento o
+ * un enlace compartido con su curso); el resumen dice el elegido aunque esté cerrado.
+ */
 export function GroupField({ offer, draft, update }: { offer: CheckoutOffer; draft: CheckoutDraft; update: Update }) {
   const t = useTranslations('portal.checkout.group');
   const selectId = useId();
   const hintId = useId();
+  const [open, setOpen] = useState(draft.groupName !== '');
   if (offer.groups.length === 0) return null;
   const vertical = offer.vertical === 'SPORTS_CLUB' || offer.vertical === 'CULTURAL' ? offer.vertical : 'SCHOOL';
 
   return (
-    <div className="space-y-1 rounded-2xl border border-amber-300 bg-amber-50 p-3.5">
-      <label htmlFor={selectId} className="block font-extrabold text-varsity-navy">
+    <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)} className="group rounded-2xl border border-amber-300 bg-amber-50" data-testid="checkout-group">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-2xl px-3.5 py-2 font-extrabold text-varsity-navy [&::-webkit-details-marker]:hidden">
+        <span>
+          {t(`summary.${vertical}`)}
+          {draft.groupName !== '' ? <span className="font-semibold text-ink">{` · ${draft.groupName}`}</span> : null}
+        </span>
+        <span aria-hidden="true" className="transition-transform group-open:rotate-180 motion-reduce:transition-none">
+          {'▾'}
+        </span>
+      </summary>
+      <div className="space-y-1 px-3.5 pb-3.5">
+      <label htmlFor={selectId} className="block text-sm font-bold text-varsity-navy">
         {t(`label.${vertical}`)}
       </label>
       <select id={selectId} value={draft.groupName} onChange={(event) => update({ groupName: event.target.value })} aria-describedby={hintId} className={inputClass}>
@@ -177,7 +192,8 @@ export function GroupField({ offer, draft, update }: { offer: CheckoutOffer; dra
       <p id={hintId} className="text-sm text-ink-soft">
         {t('hint')}
       </p>
-    </div>
+      </div>
+    </details>
   );
 }
 

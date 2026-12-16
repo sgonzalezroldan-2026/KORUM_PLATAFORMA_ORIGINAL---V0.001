@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
+import type { PortalSectionsShown } from '@/services/portal/portal-data';
 import { achievementsPath, helpPath, ideasPath, portalPath, sponsorsPath } from '@/lib/seo/portal-routes';
 
 export type PortalSection = 'initiatives' | 'ideas' | 'achievements' | 'sponsors' | 'help';
@@ -14,15 +15,16 @@ const SECTIONS: ReadonlyArray<{ id: PortalSection; icon: string; href: (orgSlug:
 
 /**
  * Navegación entre los apartados del portal de la entidad (Entorno 1): iniciativas y taquilla, buzón de ideas, logros, comercios amigos y FAQ y soporte. El
- * apartado actual no es un enlace y se marca con `aria-current`; en móvil caben en filas, sin desplazamiento lateral.
+ * apartado actual no es un enlace y se marca con `aria-current`; en móvil caben en filas, sin desplazamiento lateral. «Logros» y «Comercios amigos» solo
+ * salen si tienen algo que enseñar (`loadPortalSections`, Sprint 5.25a, R-09); el apartado actual sale siempre.
  */
-export function PortalNav({ orgSlug, current }: { orgSlug: string; current: PortalSection }) {
+export function PortalNav({ orgSlug, current, shown }: { orgSlug: string; current: PortalSection; shown: PortalSectionsShown }) {
   const t = useTranslations('portal.nav');
 
   return (
     <nav aria-label={t('label')}>
       <ul className="flex flex-wrap gap-2">
-        {SECTIONS.map((section) => {
+        {SECTIONS.filter((section) => section.id === current || (section.id !== 'achievements' && section.id !== 'sponsors') || shown[section.id]).map((section) => {
           const label = (
             <>
               <span aria-hidden="true">{`${section.icon} `}</span>

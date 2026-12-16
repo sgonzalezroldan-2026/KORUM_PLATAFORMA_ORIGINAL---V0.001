@@ -104,7 +104,7 @@ test.describe('Sprint 4.4a · liquidación de una campaña conseguida', () => {
     const familyErrors = trackConsoleErrors(family);
     const familyEmail = uniqueEmail('familia');
     await family.goto(`/${entity.slug}/iniciativas/${initiativeId}`);
-    await family.locator('#fview-detail a[href$="/aportar"]').click();
+    await family.locator('#fview-detail a[href$="/aportar"]:not([data-testid="detail-cta-sticky"])').click();
     const modal = family.locator('#checkout-modal');
     await expect(modal).toBeVisible(NAVIGATION);
     await modal.getByText('10,00 €', { exact: true }).click();
@@ -275,7 +275,7 @@ const statusOf = (initiativeId: number) => withE2eDb((db) => db.query(`SELECT st
 /** Una familia aporta 10 € desde la ficha pública con el checkout de invitado y el pago simulado. */
 async function donateTen(family: Page, slug: string, initiativeId: number, email: string) {
   await family.goto(`/${slug}/iniciativas/${initiativeId}`);
-  await family.locator('#fview-detail a[href$="/aportar"]').click();
+  await family.locator('#fview-detail a[href$="/aportar"]:not([data-testid="detail-cta-sticky"])').click();
   const modal = family.locator('#checkout-modal');
   await expect(modal).toBeVisible(NAVIGATION);
   await modal.getByText('10,00 €', { exact: true }).click();

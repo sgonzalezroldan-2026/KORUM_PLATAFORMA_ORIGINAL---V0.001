@@ -24,6 +24,10 @@ import { DebouncedStatus } from '@/components/ui/debounced-status';
  * Formulario del checkout: donación o taquilla, sin registro (solo el email), con la aportación voluntaria **desmarcada** (QA-F04 · QA-F07). Al
  * pagar se guarda lo elegido (sin el NIF) y se va a la página segura de Paycomet; cualquier problema se explica dentro del diálogo, junto al
  * botón, para que un lector de pantalla lo anuncie. Desde el Sprint 5.15, la casilla de las condiciones (desmarcada) es obligatoria; su error va junto a ella.
+ *
+ * Pago en una pantalla (Sprint 5.25a, R-02): importe, email y pagar. La aportación voluntaria (texto oficial, desmarcada) va justo después del email; el curso
+ * del reto queda plegado («¿De qué curso eres?») y el certificado fiscal, tras un enlace. Los dos se abren solos si ya traen algo (un reintento, un enlace con
+ * su curso) o si hay un error en ellos.
  */
 
 type FormError =
@@ -206,6 +210,8 @@ export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, star
       ) : (
         <DonationAmountField offer={offer} draft={draft} update={update} error={error?.kind === 'amount'} />
       )}
+      <EmailField offer={offer} draft={draft} update={update} error={error?.kind === 'email'} />
+      {purchase ? null : <GuaranteeField offer={offer} draft={draft} update={update} />}
       <GroupField offer={offer} draft={draft} update={update} />
       {offer.plaque && !purchase ? (
         <p className="rounded-xl bg-amber-100 p-3 text-sm font-semibold text-amber-950">
@@ -213,8 +219,6 @@ export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, star
           {t('plaque')}
         </p>
       ) : null}
-      {purchase ? null : <GuaranteeField offer={offer} draft={draft} update={update} />}
-      <EmailField offer={offer} draft={draft} update={update} error={error?.kind === 'email'} />
       {purchase ? null : (
         <FiscalFields
           offer={offer}
@@ -227,6 +231,7 @@ export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, star
           }}
           error={error?.kind === 'fiscal' ? error.detail : null}
           askAgain={askTaxIdAgain}
+          collapsed
         />
       )}
 

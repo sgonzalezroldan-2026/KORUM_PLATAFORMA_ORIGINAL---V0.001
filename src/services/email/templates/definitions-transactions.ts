@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { buildPassQrPayload, signPassView } from '@/core/ticketing/qr-signature';
 import type { EmailContent, TemplateDefinition } from './email-content';
 import { initiativeOf, organizationOf } from './template-guards';
+import { accountLink, initiativeUrl, openCampaignProgress, paymentHelpLink, shareButton } from './supporter-links';
 import { buildCalendarAttachment, buildQrAttachment } from './ticket-assets';
 
 /**
@@ -38,14 +39,25 @@ export const contributionReceipt: TemplateDefinition<z.infer<typeof receiptPaylo
     if (payload.groupName) facts.push({ label: t('receipt.group'), value: payload.groupName });
     facts.push({ label: t('receipt.holder'), value: organization.legalName }, { label: t('receipt.reference'), value: payload.reference });
     if (payload.termsVersion) facts.push({ label: t('receipt.terms'), value: t('receipt.termsValue', { version: payload.termsVersion }) });
+    // Mientras la campaña recauda sin haber llegado, el recibo dice lo que falta y el botón invita a compartirla (Sprint 5.25a, R-04; decisión del promotor
+    // del 2026-12-14: un único botón, WhatsApp mientras recauda). Conseguida o cerrada, el botón vuelve a ser «Ver la iniciativa».
+    const progress = openCampaignProgress(initiative, context.sentAt);
+    const viewLink = { label: t('receipt.cta'), url: initiativeUrl(context, organization, initiative) };
     return {
       subject: t('receipt.subject', { initiative: initiative.title }),
       preheader: t('receipt.preheader'),
       title: t('receipt.title'),
       // Lo que aplica a esta donación (primeras capas §2): el soporte duradero de lo aceptado con la casilla.
-      paragraphs: [t('receipt.body', { amount: context.formatMoney(payload.amountCents), initiative: initiative.title, organization: organization.name }), t('receipt.summaryDonation'), t(payload.fiscalCertificate ? 'receipt.fiscalCertificate' : 'receipt.fiscalReceipt')],
+      paragraphs: [
+        t('receipt.body', { amount: context.formatMoney(payload.amountCents), initiative: initiative.title, organization: organization.name }),
+        ...(progress ? [t('supporterShare.progress', { pct: progress.pct, missing: context.formatMoney(progress.missingCents), days: progress.days })] : []),
+        t('receipt.summaryDonation'),
+        t(payload.fiscalCertificate ? 'receipt.fiscalCertificate' : 'receipt.fiscalReceipt'),
+        t('supporterShare.accountLine')
+      ],
       facts,
-      button: { label: t('receipt.cta'), url: context.url(`/${organization.slug}/iniciativas/${initiative.id}`) },
+      button: progress ? shareButton(context, organization, initiative) : viewLink,
+      links: [...(progress ? [viewLink] : []), accountLink(context), paymentHelpLink(context, organization, payload.reference)],
       footer: 'transactional'
     };
   }
@@ -87,9 +99,10 @@ export const ticketPass: TemplateDefinition<z.infer<typeof ticketPayload>> = {
       subject: t('ticket.subjectEvent', { initiative: initiative.title }),
       preheader: t('ticket.preheader'),
       title: t('ticket.titleEvent'),
-      paragraphs: [t('ticket.bodyEvent'), t('ticket.summary')],
+      paragraphs: [t('ticket.bodyEvent'), t('ticket.summary'), t('supporterShare.accountLine')],
       facts,
       button: { label: t('ticket.cta'), url: accessUrl },
+      links: [accountLink(context), paymentHelpLink(context, organization, payload.serialCode)],
       footnote: t('ticket.footnote'),
       footer: 'transactional',
       attachments

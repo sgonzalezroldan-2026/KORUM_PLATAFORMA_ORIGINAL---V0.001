@@ -1184,7 +1184,17 @@
         "title": "Mirad cómo ha quedado",
         "body": "{organization} ha publicado las fotos del Antes y el Después de «{initiative}», la iniciativa a la que aportaste.",
         "thanks": "Gracias por ayudar a que fuera posible.",
-        "cta": "Ver cómo ha quedado"
+        "cta": "Ver cómo ha quedado",
+        "entityThanks": "{organization} os dice: «{message}»"
+      },
+      "finalHours": {
+        "subject": "Últimos días para «{initiative}»: ya va el {pct} %",
+        "preheader": "Faltan {missing} para la meta.",
+        "title": "Ya queda poco",
+        "body": "«{initiative}», de {organization}, va por el {pct} %: faltan {missing} para la meta. Se puede aportar hasta el {date}.",
+        "guarantee": "Si no se llega a la meta, te devolvemos el 100 % de lo que pagaste, sin que tengas que pedirlo. Solo se queda en la campaña si {organization} propone un proyecto más pequeño y tú votas por mantenerla.",
+        "share": "Tú ya has hecho tu parte. Si te apetece, compártelo con quien pueda sumarse.",
+        "footnote": "Te escribimos solo esta vez porque aportaste a esta iniciativa."
       }
     },
     "resize": {
@@ -1522,7 +1532,7 @@
         "subject": "Recibo de tu aportación a «{initiative}»",
         "preheader": "Gracias por sumar. Aquí tienes tu recibo.",
         "title": "¡Gracias por sumar!",
-        "body": "Hemos recibido tu aportación sin producto, equivalente a {count, plural, one {# vale} other {# vales}}, para «{initiative}», de {organization}.",
+        "body": "Hemos recibido tu aportación para «{initiative}», de {organization}. No da vales y equivale a {count, plural, one {# vale} other {# vales}}.",
         "conditions": "Es una aportación sin producto: no da vales ni código QR, no da derecho a certificado fiscal de donación y no se devuelve, salvo que la entidad cancele la venta. Guarda este email como recibo.",
         "equivalent": "Equivale a",
         "amount": "Para la entidad",
@@ -2259,6 +2269,14 @@
           "UNSUITABLE": "Contenido inapropiado"
         }
       }
+    },
+    "supporterShare": {
+      "cta": "📲 Compartir por WhatsApp",
+      "message": "He aportado a «{initiative}», de {organization}. ¿Te sumas?",
+      "progress": "Ya va el {pct} %: faltan {missing} y {days, plural, one {queda # día} other {quedan # días}}. Si conoces a alguien a quien le importe, compártelo.",
+      "accountLine": "Con este mismo email entras cuando quieras en «Mi cuenta» para ver tus recibos, entradas, vales y certificados.",
+      "account": "Entrar en Mi cuenta",
+      "problem": "¿Algún problema con este pago?"
     }
   },
   "nav": {
@@ -10119,8 +10137,8 @@
       "vouchersTarget": "Objetivo: {count, plural, one {# vale} other {# vales}}",
       "vouchersSoldOut": "Vales agotados",
       "buyVouchers": "Comprar vales",
-      "noProduct": "Aportar sin producto",
-      "refundNoProduct": "Vales agotados: la aportación sin producto no se devuelve",
+      "noProduct": "Aportar sin recibir vales",
+      "refundNoProduct": "Vales agotados: esta aportación no da vales y no se devuelve",
       "voucherPriceAdd": "{price} / vale + gastos",
       "goalSurpassed": "¡Meta superada!",
       "closesAt": "Cierra el {when} (hora de España)",
@@ -10147,7 +10165,7 @@
         "refund": "Devolución del 100 % si no se logra la meta",
         "independence": "Independencia total de proveedores",
         "deadline": "Fecha límite",
-        "refundNoProduct": "Vales agotados: la aportación sin producto no se devuelve",
+        "refundNoProduct": "Vales agotados: esta aportación no da vales y no se devuelve",
         "saleUntil": "Venta hasta el <strong>{date}</strong>",
         "paymentsClose": "Los pagos se cierran {minutes} minutos antes de la hora de cierre, a las {time} (hora de España).",
         "paymentsClosed": "Los pagos ya se cerraron, {minutes} minutos antes de la hora de cierre (a las {time}, hora de España).",
@@ -10215,7 +10233,7 @@
         "contribute": "Aportar a esta iniciativa",
         "buyTickets": "Comprar entradas",
         "buyVouchers": "Comprar vales",
-        "noProduct": "Aportar sin producto"
+        "noProduct": "Aportar sin recibir vales"
       },
       "contributionsClosed": "Esta iniciativa ya no admite aportaciones",
       "selfBoost": "La plataforma KORUM también ayudó a conseguir el reto.",
@@ -10225,7 +10243,8 @@
       "surpassedNote": "La meta ya está conseguida y la campaña sigue abierta: lo que se aporte ahora va a la reserva adicional del proyecto.",
       "goalSurpassed": "Meta: {goal} (superada)",
       "socialReviewedNote": "KORUM revisó esta campaña antes de publicarla: el destino que declara la entidad corresponde a una causa social. De la campaña y de su dinero responde la entidad que la organiza.",
-      "allHeld": "Todo reservado mientras se terminan otros pagos. Vuelve en unos minutos."
+      "allHeld": "Todo reservado mientras se terminan otros pagos. Vuelve en unos minutos.",
+      "about": "Sobre esta iniciativa"
     },
     "share": {
       "title": "Compartir en KORUM",
@@ -10392,7 +10411,12 @@
           "CULTURAL": "¿A qué grupo sumamos tu participación en el reto?"
         },
         "none": "Prefiero no elegir",
-        "hint": "Solo cuenta para el reto: nadie verá tu nombre ni tu importe."
+        "hint": "Solo cuenta para el reto: nadie verá tu nombre ni tu importe.",
+        "summary": {
+          "SCHOOL": "¿Con qué curso participas? (opcional)",
+          "SPORTS_CLUB": "¿De qué equipo eres? (opcional)",
+          "CULTURAL": "¿De qué grupo eres? (opcional)"
+        }
       },
       "plaque": "Placa conmemorativa: al completarse, lucirá una placa en agradecimiento a todas las familias que han participado.",
       "guarantee": {
@@ -10419,7 +10443,8 @@
         "provincePlaceholder": "Elige tu provincia",
         "taxIdError": "Este NIF no parece correcto. Revisa las letras y los números.",
         "fieldsError": "Completa tus apellidos y nombre y la provincia, o desmarca el certificado.",
-        "retryNotice": "Por tu seguridad, vuelve a escribir tu NIF."
+        "retryNotice": "Por tu seguridad, vuelve a escribir tu NIF.",
+        "reveal": "Quiero mi certificado fiscal (opcional)"
       },
       "summary": {
         "label": "Resumen del pago",
@@ -10430,7 +10455,7 @@
         "total": "Total",
         "vouchersAdd": "{count, plural, one {# vale} other {# vales}} ({amount}) + {fee} de Gastos de gestión digital",
         "vouchersInc": "{count, plural, one {# vale} other {# vales}} ({amount}, Gastos de gestión digital incluidos)",
-        "noProduct": "Sin producto · equivale a {count, plural, one {# vale} other {# vales}}",
+        "noProduct": "Sin recibir vales · equivale a {count, plural, one {# vale} other {# vales}}",
         "surplus": "{donation} a la reserva adicional del proyecto (menos la comisión de la plataforma y la pasarela)",
         "surplusCovered": "{donation} a la reserva adicional del proyecto (menos la comisión de la plataforma; la pasarela la paga KORUM)",
         "surplusWithGuarantee": "{donation} a la reserva adicional del proyecto (menos la comisión de la plataforma y la pasarela) + {guarantee} de aportación voluntaria a KORUM",
@@ -10569,7 +10594,7 @@
       "voucher": {
         "fee": "{fixed} + {pct} por compra",
         "badge": "Vales",
-        "badgeNoProduct": "Aportación sin producto",
+        "badgeNoProduct": "Aportación sin recibir vales",
         "soldOut": "Vales agotados",
         "available": "Quedan {available} de {max}",
         "unlimited": "Sin límite de vales",
@@ -10584,7 +10609,7 @@
         "soldOutError": "{count, plural, =0 {Ya no quedan vales. ¡Gracias por intentarlo!} one {Solo queda # vale.} other {Solo quedan # vales.}}",
         "useAvailable": "{count, plural, one {Elegir # vale} other {Elegir # vales}}"
       },
-      "refundNoteNoProduct": "La aportación sin producto no da vales ni certificado fiscal y no se devuelve, salvo que la entidad cancele la venta.",
+      "refundNoteNoProduct": "Esta aportación no da vales ni certificado fiscal y no se devuelve, salvo que la entidad cancele la venta.",
       "closesAt": "Abierta hasta el {when}. Los pagos se cierran a las {time} (hora de España).",
       "surpassed": {
         "title": "¡Meta superada!",
@@ -10642,7 +10667,19 @@
         "vouchersEmail": "También te lo hemos enviado por email: es el código QR que enseñarás en el puesto.",
         "noProductReceipt": "Te hemos enviado el recibo por email. Esta aportación no da vales ni certificado fiscal.",
         "vouchersBought": "{count, plural, one {Has comprado # vale, que se puede gastar hasta el {date}.} other {Has comprado # vales, que se pueden gastar hasta el {date}.}}",
-        "vouchersRefund": "Si no gastas ninguno, puedes pedir la devolución del 100 % durante 14 días."
+        "vouchersRefund": "Si no gastas ninguno, puedes pedir la devolución del 100 % durante 14 días.",
+        "whatsapp": {
+          "intro": "¿Se lo cuentas a alguien? Cuantas más familias, antes se consigue.",
+          "cta": "Compartir por WhatsApp",
+          "previewLabel": "Mensaje que se enviará",
+          "more": "Otras formas de compartir",
+          "donation": "He aportado a «{title}», de {entity}. Ya va el {pct} %. ¿Te sumas?",
+          "course": "He aportado a «{title}», de {entity}. Para el reto de {group} solo {count, plural, one {falta # familia} other {faltan # familias}}. ¿Te sumas?",
+          "courseReward": "He aportado a «{title}», de {entity}. Al reto de {group} solo le {count, plural, one {falta # familia} other {faltan # familias}} para conseguir «{reward}». ¿Te sumas?",
+          "courseReached": "He aportado a «{title}», de {entity}. ¡El reto de {group} ya está conseguido! ¿Te sumas?",
+          "tickets": "Ya tengo mis entradas para «{title}», de {entity}. ¿Te vienes?",
+          "vouchers": "He comprado vales de «{title}», de {entity}. ¿Te sumas?"
+        }
       },
       "pending": {
         "title": "Estamos confirmando tu pago…",
@@ -11059,6 +11096,22 @@
         "overGoal": {
           "q": "¿Y si la iniciativa ya ha llegado a su meta?",
           "a": "Sigue abierta hasta su fecha y puedes seguir aportando. Antes de pagar te avisamos de que la meta está conseguida: lo que aportes va a la reserva adicional del proyecto, que recibe la entidad con la comisión de la plataforma y el coste de la pasarela de esos pagos ya descontados. La entidad puede cerrarla antes para liquidarla; desde ese momento no admite pagos. Los pagos de cualquier iniciativa se cierran 20 minutos antes de su hora de cierre, y un pago que se confirme después del cierre se te devuelve entero."
+        },
+        "receiptMissing": {
+          "q": "No me ha llegado el recibo ni la entrada",
+          "a": "Mira primero en la carpeta de correo no deseado o de promociones. Si no está, entra en «Mi cuenta» con el email que pusiste al pagar: te enviamos un enlace o un código, sin contraseña, y allí tienes tus recibos, entradas, vales y certificados. Si tampoco aparece, escríbenos desde esta página con el tema de los pagos."
+        },
+        "wrongEmail": {
+          "q": "Puse mal mi email al pagar",
+          "a": "Escríbenos desde esta página con el tema de los pagos y dinos el email correcto, la iniciativa, el día y el importe del pago. Lo comprobamos y te decimos cómo recuperar tu recibo, tus entradas o tus vales."
+        },
+        "ticketAgain": {
+          "q": "¿Cómo vuelvo a ver mi entrada o mis vales?",
+          "a": "Con el botón «Ver mi entrada» o «Ver mis vales» del email que recibiste al pagar, que sigue funcionando. También los tienes en «Mi cuenta», entrando con el mismo email."
+        },
+        "taxIdChange": {
+          "q": "Me equivoqué al escribir mi NIF",
+          "a": "Escríbenos cuanto antes desde esta página con el tema «Corregir mis datos personales», y mejor antes de que acabe el año: tu NIF va en el certificado fiscal de donación y en la declaración que la entidad presenta a Hacienda (Modelo 182)."
         }
       },
       "support": {
@@ -11106,7 +11159,9 @@
           "ORGANIZATION": "{entity} lee tu consulta, pero no ve tu email. No escribas datos de salud ni datos de menores.",
           "SUPERADMIN": "Usamos tu email y tu mensaje solo para contestarte.",
           "link": "Política de privacidad"
-        }
+        },
+        "paymentSubject": "Un problema con el pago {reference}",
+        "paymentSubjectPlain": "Un problema con un pago"
       }
     },
     "sponsorRenewal": {
@@ -11315,7 +11370,7 @@
       "howToUse": "Recibes un solo código QR con todos tus vales. Lo enseñas en el puesto de la entidad y allí descuentan los que gastas; los que te queden siguen en el mismo código.",
       "noProduct": {
         "title": "Los vales se han agotado, pero puedes seguir aportando",
-        "body": "Es una aportación «sin producto»: eliges a cuántos vales equivale y todo va a la causa de la entidad.",
+        "body": "Es una aportación que no da vales: eliges a cuántos vales equivale y todo va a la causa de la entidad.",
         "noVoucher": "No recibes vales ni código QR.",
         "noCertificate": "No da derecho a certificado fiscal de donación.",
         "noRefund": "No se devuelve, salvo que la entidad cancele la venta."
@@ -13053,7 +13108,8 @@
           "resizePoll": "Enlace para votar qué hacer con una campaña vencida",
           "resizeResult": "Resultado de una votación",
           "refundingSupporter": "Aviso a quienes aportaron de que se les devuelve el dinero",
-          "expiredSupporter": "Aviso a quienes aportaron de la fecha de su devolución"
+          "expiredSupporter": "Aviso a quienes aportaron de la fecha de su devolución",
+          "finalHoursSupporter": "Aviso a quienes aportaron de las últimas 72 horas de una campaña"
         },
         "refund": {
           "issued": "Aviso de devolución"

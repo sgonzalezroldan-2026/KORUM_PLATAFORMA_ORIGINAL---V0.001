@@ -1,6 +1,6 @@
 # Condiciones de uso de KORUM
 
-> **Documento:** `condiciones-generales` · **Versión:** 2026-12-10 · **Estado:** VALIDADO por el promotor (2026-11-18; el §4.7 (el Auto-Impulso como bonificación sobre la comisión de KORUM, con su frase y sin contar como recaudado), decisiones 81, 236 y 240, escrito en esta versión y validado sin cambios el 2026-12-10, Sprint 5.21; la campaña suspendida del §4.3, decisión 97, el 2026-11-27, Sprint 5.10d; los idiomas del §19, el 2026-11-21, Sprint 5.10a; la campaña que supera la meta del §4.1, decisión 68, y la aportación mínima, el cierre de los pagos y la aportación voluntaria de los §4.1, §4.2 y §5, decisiones 73, 79 y 80, el 2026-11-20) · **Idioma:** castellano (catalán e inglés, en la SESIÓN I1)
+> **Documento:** `condiciones-generales` · **Versión:** 2026-12-16 · **Estado:** VALIDADO por el promotor (2026-11-18; el aviso único de las 72 horas antes del cierre entre los mensajes del servicio, decisión 82, el 2026-12-16, Sprint 5.25a, sin aviso de cambio importante; el §4.7 (el Auto-Impulso como bonificación sobre la comisión de KORUM, con su frase y sin contar como recaudado), decisiones 81, 236 y 240, escrito en esta versión y validado sin cambios el 2026-12-10, Sprint 5.21; la campaña suspendida del §4.3, decisión 97, el 2026-11-27, Sprint 5.10d; los idiomas del §19, el 2026-11-21, Sprint 5.10a; la campaña que supera la meta del §4.1, decisión 68, y la aportación mínima, el cierre de los pagos y la aportación voluntaria de los §4.1, §4.2 y §5, decisiones 73, 79 y 80, el 2026-11-20) · **Idioma:** castellano (catalán e inglés, en la SESIÓN I1)
 > **A quién va dirigido:** familias, socios, vecinos y cualquier persona que aporta, compra, firma una idea o escribe a soporte.
 > **Se publica en:** `/condiciones` (Sprint 5.10a). Las notas de este recuadro no forman parte del texto publicado.
 
@@ -165,7 +165,7 @@ KORUM puede retirar un contenido, dejar una firma sin contar o suspender una cue
 
 ## 14. Avisos que recibirás
 
-Te enviamos por email los mensajes del servicio que has pedido: tu recibo o tus entradas, el resultado de la campaña a la que aportaste, las fotos de cómo ha quedado el proyecto, la votación si la hay y cualquier devolución. No son publicidad. Solo te enviaremos novedades u otras comunicaciones si nos das tu permiso, y podrás retirarlo cuando quieras.
+Te enviamos por email los mensajes del servicio que has pedido: tu recibo o tus entradas, el resultado de la campaña a la que aportaste, las fotos de cómo ha quedado el proyecto, la votación si la hay, cualquier devolución y, una sola vez, cuánto le falta a la campaña cuando quedan 72 horas para cerrar. No son publicidad. Solo te enviaremos novedades u otras comunicaciones si nos das tu permiso, y podrás retirarlo cuando quieras.
 
 ## 15. Tus datos
 

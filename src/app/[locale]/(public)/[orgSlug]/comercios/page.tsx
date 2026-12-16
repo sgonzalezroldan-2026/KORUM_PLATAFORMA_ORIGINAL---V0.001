@@ -17,7 +17,7 @@ import { entityCardVersion } from '@/lib/seo/entity-card';
 import { buildPageMetadata, fitText, TITLE_MAX, TITLE_SUFFIX } from '@/lib/seo/metadata';
 import { checkoutPath, entitySponsorshipPath, ogEntityUrl, portalPath, sponsorsPath } from '@/lib/seo/portal-routes';
 import { publicLogoSrc } from '@/services/portal/achievements-data';
-import { loadPortalOrganization, loadSponsorDirectory } from '@/services/portal/portal-data';
+import { loadCurrentSponsorDirectory, loadPortalOrganization, loadPortalSections } from '@/services/portal/portal-data';
 
 interface PageProps {
   params: Promise<{ locale: string; orgSlug: string }>;
@@ -50,12 +50,13 @@ export default async function SponsorsPage({ params }: PageProps) {
   if (!isLocale(locale)) notFound();
   setRequestLocale(locale);
 
-  const [organization, directory, t, nav, format] = await Promise.all([
+  const [organization, directory, t, nav, format, shown] = await Promise.all([
     loadPortalOrganization(orgSlug),
-    loadSponsorDirectory(orgSlug, new Date()),
+    loadCurrentSponsorDirectory(orgSlug),
     getTranslations({ locale, namespace: 'portal.sponsors' }),
     getTranslations({ locale, namespace: 'portal' }),
-    getFormatter({ locale })
+    getFormatter({ locale }),
+    loadPortalSections(orgSlug)
   ]);
   const sponsors = sortSponsorsByLevel(directory.sponsors);
   const thanked = thankedSponsorNames(directory.thanked, organization.contentLocale, directory.thankedHidden);
@@ -89,7 +90,7 @@ export default async function SponsorsPage({ params }: PageProps) {
   return (
     <div className="space-y-6">
       <JsonLd data={[breadcrumbJsonLd(locale, [{ name: nav('breadcrumb.home'), path: '/' }, { name: organization.name, path: portalPath(orgSlug) }, { name: t('breadcrumb'), path: sponsorsPath(orgSlug) }])]} />
-      <PortalNav orgSlug={orgSlug} current="sponsors" />
+      <PortalNav orgSlug={orgSlug} current="sponsors" shown={shown} />
 
       <section aria-labelledby="sponsors-title" className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-amber-300 bg-amber-50 p-6">
         <div className="max-w-xl space-y-2">

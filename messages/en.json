@@ -1184,7 +1184,17 @@
         "title": "See how it turned out",
         "body": "{organization} has published the Before and After photos of “{initiative}”, the initiative you contributed to.",
         "thanks": "Thank you for helping make it happen.",
-        "cta": "See how it turned out"
+        "cta": "See how it turned out",
+        "entityThanks": "{organization} says: “{message}”"
+      },
+      "finalHours": {
+        "subject": "Final days for “{initiative}”: already at {pct}%",
+        "preheader": "{missing} to go to reach the goal.",
+        "title": "Nearly there",
+        "body": "“{initiative}”, at {organization}, is at {pct}%: {missing} to go to reach the goal. You can contribute until {date}.",
+        "guarantee": "If the goal isn’t reached, we refund 100% of what you paid, without you having to ask. It only stays with the campaign if {organization} proposes a smaller project and you vote to keep it.",
+        "share": "You’ve already done your part. If you feel like it, share it with anyone who might join in.",
+        "footnote": "We’re writing to you just this once because you contributed to this initiative."
       }
     },
     "resize": {
@@ -1522,7 +1532,7 @@
         "subject": "Receipt for your contribution to “{initiative}”",
         "preheader": "Thank you for helping. Here is your receipt.",
         "title": "Thank you for helping!",
-        "body": "We have received your contribution without a product, worth {count, plural, one {# voucher} other {# vouchers}}, for “{initiative}”, from {organization}.",
+        "body": "We have received your contribution for “{initiative}”, from {organization}. It gives no vouchers and is worth {count, plural, one {# voucher} other {# vouchers}}.",
         "conditions": "It is a contribution without a product: it gives no vouchers or QR code, does not entitle you to a donation tax certificate and is not refunded, unless the organisation cancels the sale. Keep this email as your receipt.",
         "equivalent": "Worth",
         "amount": "For the organisation",
@@ -2259,6 +2269,14 @@
           "UNSUITABLE": "Inappropriate content"
         }
       }
+    },
+    "supporterShare": {
+      "cta": "📲 Share on WhatsApp",
+      "message": "I’ve chipped in to “{initiative}” at {organization}. Will you join in?",
+      "progress": "It’s already at {pct}%: {missing} to go and {days, plural, one {# day} other {# days}} left. If you know someone who’d care, share it.",
+      "accountLine": "With this same email you can sign in to “My account” whenever you like to see your receipts, tickets, vouchers and certificates.",
+      "account": "Go to My account",
+      "problem": "Any problem with this payment?"
     }
   },
   "nav": {
@@ -10119,8 +10137,8 @@
       "vouchersTarget": "Target: {count, plural, one {# voucher} other {# vouchers}}",
       "vouchersSoldOut": "Vouchers sold out",
       "buyVouchers": "Buy vouchers",
-      "noProduct": "Contribute without a product",
-      "refundNoProduct": "Vouchers sold out: a contribution without a product is not refunded",
+      "noProduct": "Contribute without getting vouchers",
+      "refundNoProduct": "Vouchers sold out: this contribution gives no vouchers and is not refunded",
       "voucherPriceAdd": "{price} / voucher + fees",
       "goalSurpassed": "Goal passed!",
       "closesAt": "Closes on {when} (Spanish time)",
@@ -10147,7 +10165,7 @@
         "refund": "100% refunded if the goal is missed",
         "independence": "Full independence from suppliers",
         "deadline": "Deadline",
-        "refundNoProduct": "Vouchers sold out: a contribution without a product is not refunded",
+        "refundNoProduct": "Vouchers sold out: this contribution gives no vouchers and is not refunded",
         "saleUntil": "On sale until <strong>{date}</strong>",
         "paymentsClose": "Payments close {minutes} minutes before the closing time, at {time} (Spanish time).",
         "paymentsClosed": "Payments have already closed, {minutes} minutes before the closing time (at {time}, Spanish time).",
@@ -10215,7 +10233,7 @@
         "contribute": "Contribute to this initiative",
         "buyTickets": "Buy tickets",
         "buyVouchers": "Buy vouchers",
-        "noProduct": "Contribute without a product"
+        "noProduct": "Contribute without getting vouchers"
       },
       "contributionsClosed": "This initiative is no longer taking contributions",
       "selfBoost": "The KORUM platform also helped reach the goal.",
@@ -10225,7 +10243,8 @@
       "surpassedNote": "The goal has been met and the campaign stays open: anything given now goes to the project’s additional reserve.",
       "goalSurpassed": "Goal: {goal} (passed)",
       "socialReviewedNote": "KORUM reviewed this campaign before it was published: the purpose the organisation declares corresponds to a social cause. The organisation running it is responsible for the campaign and its money.",
-      "allHeld": "Everything is reserved while other payments finish. Come back in a few minutes."
+      "allHeld": "Everything is reserved while other payments finish. Come back in a few minutes.",
+      "about": "About this initiative"
     },
     "share": {
       "title": "Share on KORUM",
@@ -10392,7 +10411,12 @@
           "CULTURAL": "Which group should your participation count towards in the challenge?"
         },
         "none": "I’d rather not choose",
-        "hint": "It only counts for the challenge: nobody will see your name or amount."
+        "hint": "It only counts for the challenge: nobody will see your name or amount.",
+        "summary": {
+          "SCHOOL": "Which year group are you taking part with? (optional)",
+          "SPORTS_CLUB": "Which team are you with? (optional)",
+          "CULTURAL": "Which group are you with? (optional)"
+        }
       },
       "plaque": "Commemorative plaque: once completed, a plaque will thank every family that took part.",
       "guarantee": {
@@ -10419,7 +10443,8 @@
         "provincePlaceholder": "Choose your province",
         "taxIdError": "This NIF does not look right. Check the letters and numbers.",
         "fieldsError": "Fill in your surnames and first name and the province, or untick the certificate.",
-        "retryNotice": "For your security, please type your NIF again."
+        "retryNotice": "For your security, please type your NIF again.",
+        "reveal": "I want my tax certificate (optional)"
       },
       "summary": {
         "label": "Payment summary",
@@ -10430,7 +10455,7 @@
         "total": "Total",
         "vouchersAdd": "{count, plural, one {# voucher} other {# vouchers}} ({amount}) + {fee} Digital handling fees",
         "vouchersInc": "{count, plural, one {# voucher} other {# vouchers}} ({amount}, Digital handling fees included)",
-        "noProduct": "Without a product · worth {count, plural, one {# voucher} other {# vouchers}}",
+        "noProduct": "Without vouchers · worth {count, plural, one {# voucher} other {# vouchers}}",
         "surplus": "{donation} to the project’s additional reserve (less the platform’s commission and the gateway cost)",
         "surplusCovered": "{donation} to the project’s additional reserve (less the platform’s commission; KORUM pays the gateway cost)",
         "surplusWithGuarantee": "{donation} to the project’s additional reserve (less the platform’s commission and the gateway cost) + {guarantee} voluntary contribution to KORUM",
@@ -10569,7 +10594,7 @@
       "voucher": {
         "fee": "{fixed} + {pct} per purchase",
         "badge": "Vouchers",
-        "badgeNoProduct": "Contribution without a product",
+        "badgeNoProduct": "Contribution without vouchers",
         "soldOut": "Vouchers sold out",
         "available": "{available} of {max} left",
         "unlimited": "No voucher limit",
@@ -10584,7 +10609,7 @@
         "soldOutError": "{count, plural, =0 {There are no vouchers left. Thanks for trying!} one {Only # voucher left.} other {Only # vouchers left.}}",
         "useAvailable": "{count, plural, one {Choose # voucher} other {Choose # vouchers}}"
       },
-      "refundNoteNoProduct": "The contribution without a product gives no vouchers or tax certificate and is not refunded, unless the organisation cancels the sale.",
+      "refundNoteNoProduct": "This contribution gives no vouchers or tax certificate and is not refunded, unless the organisation cancels the sale.",
       "closesAt": "Open until {when}. Payments close at {time} (Spanish time).",
       "surpassed": {
         "title": "Goal passed!",
@@ -10642,7 +10667,19 @@
         "vouchersEmail": "We have also emailed it to you: it is the QR code you will show at the stand.",
         "noProductReceipt": "We have emailed you the receipt. This contribution gives no vouchers or tax certificate.",
         "vouchersBought": "{count, plural, one {You have bought # voucher, which can be spent until {date}.} other {You have bought # vouchers, which can be spent until {date}.}}",
-        "vouchersRefund": "If you spend none, you can ask for a 100% refund within 14 days."
+        "vouchersRefund": "If you spend none, you can ask for a 100% refund within 14 days.",
+        "whatsapp": {
+          "intro": "Will you tell someone? The more families join, the sooner it happens.",
+          "cta": "Share on WhatsApp",
+          "previewLabel": "Message that will be sent",
+          "more": "Other ways to share",
+          "donation": "I’ve chipped in to “{title}” at {entity}. It’s already at {pct}%. Will you join in?",
+          "course": "I’ve chipped in to “{title}” at {entity}. The {group} challenge only {count, plural, one {needs # more family} other {needs # more families}}. Will you join in?",
+          "courseReward": "I’ve chipped in to “{title}” at {entity}. The {group} challenge only {count, plural, one {needs # more family} other {needs # more families}} to get “{reward}”. Will you join in?",
+          "courseReached": "I’ve chipped in to “{title}” at {entity}. The {group} challenge is already done! Will you join in?",
+          "tickets": "I’ve got my tickets for “{title}” at {entity}. Are you coming?",
+          "vouchers": "I’ve bought vouchers from “{title}” at {entity}. Will you join in?"
+        }
       },
       "pending": {
         "title": "We are confirming your payment…",
@@ -11059,6 +11096,22 @@
         "overGoal": {
           "q": "What if the initiative has already reached its goal?",
           "a": "It stays open until its closing date and you can keep giving. Before you pay we let you know the goal has been met: what you give goes to the project’s additional reserve, which the organisation receives with the platform’s commission and the payment gateway cost of those payments already deducted. The organisation can close it earlier to settle it; from then on it takes no payments. Payments for any initiative close 20 minutes before its closing time, and a payment confirmed after the close is refunded to you in full."
+        },
+        "receiptMissing": {
+          "q": "My receipt or ticket hasn’t arrived",
+          "a": "First check your spam or promotions folder. If it isn’t there, sign in to “My account” with the email you used to pay: we send you a link or a code, no password needed, and you’ll find your receipts, tickets, vouchers and certificates there. If it still doesn’t show up, write to us from this page with the payments topic."
+        },
+        "wrongEmail": {
+          "q": "I typed my email wrong when paying",
+          "a": "Write to us from this page with the payments topic and tell us the correct email, the initiative, the date and the amount of the payment. We’ll check it and tell you how to get your receipt, tickets or vouchers back."
+        },
+        "ticketAgain": {
+          "q": "How do I see my ticket or vouchers again?",
+          "a": "With the “See my ticket” or “See my vouchers” button in the email you got when you paid, which keeps working. They are also in “My account”, signing in with the same email."
+        },
+        "taxIdChange": {
+          "q": "I made a mistake typing my tax ID",
+          "a": "Write to us as soon as possible from this page with the topic “Correct my personal data”, ideally before the year ends: your tax ID goes on your donation tax certificate and on the return the organisation files with the Spanish Tax Agency (Form 182)."
         }
       },
       "support": {
@@ -11106,7 +11159,9 @@
           "ORGANIZATION": "{entity} reads your message but never sees your email. Don’t write health information or children’s data.",
           "SUPERADMIN": "We use your email and message only to reply to you.",
           "link": "Privacy policy"
-        }
+        },
+        "paymentSubject": "A problem with payment {reference}",
+        "paymentSubjectPlain": "A problem with a payment"
       }
     },
     "sponsorRenewal": {
@@ -11315,7 +11370,7 @@
       "howToUse": "You get a single QR code with all your vouchers. Show it at the organisation’s stand and they deduct the ones you spend; the rest stay on the same code.",
       "noProduct": {
         "title": "The vouchers have sold out, but you can still contribute",
-        "body": "It is a contribution “without a product”: you choose how many vouchers it is worth and it all goes to the organisation’s cause.",
+        "body": "It is a contribution that gives no vouchers: you choose how many vouchers it is worth and it all goes to the organisation’s cause.",
         "noVoucher": "You do not receive vouchers or a QR code.",
         "noCertificate": "It does not entitle you to a donation tax certificate.",
         "noRefund": "It is not refunded, unless the organisation cancels the sale."
@@ -13053,7 +13108,8 @@
           "resizePoll": "Link to vote on what to do with an expired campaign",
           "resizeResult": "Vote result",
           "refundingSupporter": "Notice to contributors that their money is being refunded",
-          "expiredSupporter": "Notice to contributors of their refund date"
+          "expiredSupporter": "Notice to contributors of their refund date",
+          "finalHoursSupporter": "Notice to contributors of a campaign’s final 72 hours"
         },
         "refund": {
           "issued": "Refund notice"

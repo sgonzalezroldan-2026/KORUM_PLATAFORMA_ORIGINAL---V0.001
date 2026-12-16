@@ -12,7 +12,7 @@ import { entityCardVersion } from '@/lib/seo/entity-card';
 import { buildPageMetadata, fitText, TITLE_MAX, TITLE_SUFFIX } from '@/lib/seo/metadata';
 import { achievementsPath, ogEntityUrl, portalPath } from '@/lib/seo/portal-routes';
 import { loadAchievements } from '@/services/portal/achievements-data';
-import { loadPortalOrganization } from '@/services/portal/portal-data';
+import { loadPortalOrganization, loadPortalSections } from '@/services/portal/portal-data';
 
 interface PageProps {
   params: Promise<{ locale: string; orgSlug: string }>;
@@ -43,17 +43,18 @@ export default async function AchievementsPage({ params }: PageProps) {
   if (!isLocale(locale)) notFound();
   setRequestLocale(locale);
 
-  const [organization, items, t, nav] = await Promise.all([
+  const [organization, items, t, nav, shown] = await Promise.all([
     loadPortalOrganization(orgSlug),
     loadAchievements(orgSlug, locale),
     getTranslations({ locale, namespace: 'portal.achievements' }),
-    getTranslations({ locale, namespace: 'portal' })
+    getTranslations({ locale, namespace: 'portal' }),
+    loadPortalSections(orgSlug)
   ]);
 
   return (
     <div className="space-y-6">
       <JsonLd data={[breadcrumbJsonLd(locale, [{ name: nav('breadcrumb.home'), path: '/' }, { name: organization.name, path: portalPath(orgSlug) }, { name: t('breadcrumb'), path: achievementsPath(orgSlug) }])]} />
-      <PortalNav orgSlug={orgSlug} current="achievements" />
+      <PortalNav orgSlug={orgSlug} current="achievements" shown={shown} />
 
       <section aria-labelledby="achievements-title" className="rounded-3xl border border-emerald-200 bg-emerald-50 p-6">
         <p className="text-xs font-extrabold uppercase text-emerald-800">{t('badge')}</p>

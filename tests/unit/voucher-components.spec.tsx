@@ -159,13 +159,13 @@ describe('tarjeta y ficha de una venta de vales', () => {
 
   it('agotada con «sin producto»: la tarjeta deja aportar sin producto en lugar de decir «agotados»', () => {
     renderWithIntl(<InitiativeCard orgSlug="basket-valles" card={toCardData({ ...ROW, ticketsSold: 300 }, NOW, FEES)} />);
-    expect(screen.getByRole('link', { name: /Aportar sin producto/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Aportar sin recibir vales/ })).toBeInTheDocument();
   });
 
   it('agotada sin «sin producto»: «Vales agotados», sin botón', () => {
     renderWithIntl(<InitiativeCard orgSlug="basket-valles" card={toCardData({ ...ROW, ticketsSold: 300, voucherNoProductEnabled: false }, NOW, FEES)} />);
     expect(screen.getByText('Vales agotados')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Comprar vales|Aportar sin producto/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Comprar vales|Aportar sin recibir vales/ })).toBeNull();
   });
 
   it('la ficha explica cómo se gastan, la validez y los gastos por compra, sin frase de devolución, lista de artículos ni «saldo»', () => {

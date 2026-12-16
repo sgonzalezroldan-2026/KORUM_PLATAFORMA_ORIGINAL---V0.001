@@ -12,7 +12,7 @@ import { entityCardVersion } from '@/lib/seo/entity-card';
 import { buildPageMetadata, fitText, TITLE_MAX, TITLE_SUFFIX } from '@/lib/seo/metadata';
 import { initiativePath, ogEntityUrl, portalPath } from '@/lib/seo/portal-routes';
 import { publicFileSrc } from '@/services/portal/achievements-data';
-import { loadPortalHome, loadPortalOrganization } from '@/services/portal/portal-data';
+import { loadPortalHome, loadPortalOrganization, loadPortalSections } from '@/services/portal/portal-data';
 
 interface PageProps {
   params: Promise<{ locale: string; orgSlug: string }>;
@@ -44,10 +44,11 @@ export default async function PortalPage({ params }: PageProps) {
   if (!isLocale(locale)) notFound();
   setRequestLocale(locale);
 
-  const [organization, home, t] = await Promise.all([
+  const [organization, home, t, shown] = await Promise.all([
     loadPortalOrganization(orgSlug),
     loadPortalHome(orgSlug, locale, new Date()),
-    getTranslations({ locale, namespace: 'portal' })
+    getTranslations({ locale, namespace: 'portal' }),
+    loadPortalSections(orgSlug)
   ]);
   const urls = Object.fromEntries(home.cards.map((card) => [card.id, absoluteUrl(locale, initiativePath(orgSlug, card.id))]));
   const description = t(`meta.entityDescription.${organization.vertical}`, { name: organization.name });
@@ -71,7 +72,7 @@ export default async function PortalPage({ params }: PageProps) {
         huchaMode={home.huchaMode}
         impact={home.impact}
       />
-      <PortalNav orgSlug={orgSlug} current="initiatives" />
+      <PortalNav orgSlug={orgSlug} current="initiatives" shown={shown} />
       <InitiativeCatalog orgSlug={orgSlug} entityName={organization.name} cards={home.cards} urls={urls} groups={home.groups} contentLang={home.contentLang} />
     </div>
   );

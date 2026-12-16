@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { buildPassQrPayload, signPassView } from '@/core/ticketing/qr-signature';
 import type { EmailContent, TemplateContext, TemplateDefinition } from './email-content';
 import { termsVersionSchema } from './definitions-transactions';
+import { accountLink, paymentHelpLink } from './supporter-links';
 import { buildQrAttachment } from './ticket-assets';
 
 /**
@@ -54,9 +55,10 @@ export const voucherPass: TemplateDefinition<z.infer<typeof passPayload>> = {
       subject: t('voucher.subject', { initiative: initiative.title }),
       preheader: t('voucher.preheader'),
       title: t('voucher.title'),
-      paragraphs: [t('voucher.body', { count: payload.quantity, organization: organization.name }), refund],
+      paragraphs: [t('voucher.body', { count: payload.quantity, organization: organization.name }), refund, t('supporterShare.accountLine')],
       facts,
       button: { label: t('voucher.cta'), url: accessUrl },
+      links: [accountLink(context), paymentHelpLink(context, organization, payload.serialCode)],
       footnote: t('voucher.footnote'),
       footer: 'transactional',
       attachments: [await buildQrAttachment(buildPassQrPayload(context.qrSecret, payload.passUuid), `${payload.serialCode}.png`)]
@@ -97,9 +99,10 @@ export const voucherNoProductReceipt: TemplateDefinition<z.infer<typeof noProduc
       subject: t('voucher.noProduct.subject', { initiative: initiative.title }),
       preheader: t('voucher.noProduct.preheader'),
       title: t('voucher.noProduct.title'),
-      paragraphs: [t('voucher.noProduct.body', { count: payload.equivalentVouchers, initiative: initiative.title, organization: organization.name }), t('voucher.noProduct.conditions')],
+      paragraphs: [t('voucher.noProduct.body', { count: payload.equivalentVouchers, initiative: initiative.title, organization: organization.name }), t('voucher.noProduct.conditions'), t('supporterShare.accountLine')],
       facts,
       button: { label: t('receipt.cta'), url: context.url(`/${organization.slug}/iniciativas/${initiative.id}`) },
+      links: [accountLink(context), paymentHelpLink(context, organization, payload.reference)],
       footer: 'transactional'
     };
   }

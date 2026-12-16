@@ -37,6 +37,21 @@ function imageRequestFrom(search: string): { about: string } | null {
   return params.get('tema') === 'imagen' ? { about: clipText(cleanSupportText(params.get('de') ?? ''), SUPPORT_SUBJECT_MAX) } : null;
 }
 
+/**
+ * «¿Algún problema con este pago?» desde un recibo (Sprint 5.25a, R-08): el tema «pago» y la referencia del pago, solo para escribir el asunto. No da acceso a
+ * nada: para escribir hay que entrar como siempre. La referencia se limpia (solo letras, números, «#» y guiones).
+ */
+function paymentRequestFrom(search: string): { reference: string } | null {
+  const params = new URLSearchParams(search);
+  return params.get('tema') === 'pago' ? { reference: (params.get('referencia') ?? '').replace(/[^A-Za-z0-9#-]/g, '').slice(0, 40) } : null;
+}
+
+/** El acceso que devuelve a la consulta del pago, con su referencia. */
+function paymentLoginHref(helpHref: string, reference: string, fallback: string): string {
+  const next = `${helpHref}?${new URLSearchParams({ tema: 'pago', referencia: reference }).toString()}#support-title`;
+  return safeNextPath(next) ? `/login?next=${encodeURIComponent(next)}` : fallback;
+}
+
 /** El acceso que devuelve a la petición de retirada. Si el nombre de la imagen no cabe en lo que admite `next` (512 caracteres), va recortado. */
 function imageLoginHref(helpHref: string, about: string, fallback: string): string {
   const next = [about, clipText(about, 40)].map((name) => `${helpHref}?tema=imagen&de=${encodeURIComponent(name)}#support-title`).find((path) => safeNextPath(path));
@@ -59,14 +74,23 @@ export function SupportForm({ orgSlug, orgName, loginHref, forProfitSchool = fal
   const email = data?.user.email ?? '';
   const reauth = useReauth(email);
   const ids = { topic: useId(), subject: useId(), message: useId(), hint: useId(), counter: useId(), limits: useId(), routing: useId(), error: useId(), privacy: useId() };
-  const imageRequest = imageRequestFrom(useSyncExternalStore(subscribeNothing, readSearch, serverSearch));
-  // Quien llega sin sesión a pedir que se retire una imagen vuelve, al entrar, con la petición ya elegida y de qué imagen se trata.
-  const loginTarget = imageRequest ? imageLoginHref(localizedPath(locale, helpPath(orgSlug)), imageRequest.about, loginHref) : loginHref;
+  const search = useSyncExternalStore(subscribeNothing, readSearch, serverSearch);
+  const imageRequest = imageRequestFrom(search);
+  const paymentRequest = imageRequest ? null : paymentRequestFrom(search);
+  // Quien llega sin sesión a pedir que se retire una imagen (o desde «¿Algún problema con este pago?») vuelve, al entrar, con la petición ya elegida.
+  const helpHref = localizedPath(locale, helpPath(orgSlug));
+  const loginTarget = imageRequest ? imageLoginHref(helpHref, imageRequest.about, loginHref) : paymentRequest ? paymentLoginHref(helpHref, paymentRequest.reference, loginHref) : loginHref;
   // Mientras la persona no elija otra cosa, mandan los de la petición que trae la dirección.
   const [chosenTopic, setTopic] = useState<SupportTopicValue | null>(null);
   const [typedSubject, setSubject] = useState<string | null>(null);
-  const topic = chosenTopic ?? (imageRequest ? 'IMAGE_REMOVAL' : 'INITIATIVE');
-  const subject = typedSubject ?? (imageRequest?.about ? clipText(t('imageSubject', { about: imageRequest.about }), SUPPORT_SUBJECT_MAX) : '');
+  const topic = chosenTopic ?? (imageRequest ? 'IMAGE_REMOVAL' : paymentRequest ? 'PAYMENT' : 'INITIATIVE');
+  const subject =
+    typedSubject ??
+    (imageRequest?.about
+      ? clipText(t('imageSubject', { about: imageRequest.about }), SUPPORT_SUBJECT_MAX)
+      : paymentRequest
+        ? clipText(paymentRequest.reference ? t('paymentSubject', { reference: paymentRequest.reference }) : t('paymentSubjectPlain'), SUPPORT_SUBJECT_MAX)
+        : '');
   const [message, setMessage] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<Sent | null>(null);

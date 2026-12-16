@@ -11,7 +11,7 @@ import { entityCardVersion } from '@/lib/seo/entity-card';
 import { buildPageMetadata, fitText, TITLE_MAX, TITLE_SUFFIX } from '@/lib/seo/metadata';
 import { ideasPath, ogEntityUrl } from '@/lib/seo/portal-routes';
 import { loadIdeaBoard } from '@/services/ideas/idea-board-data';
-import { loadPortalOrganization } from '@/services/portal/portal-data';
+import { loadPortalOrganization, loadPortalSections } from '@/services/portal/portal-data';
 
 /**
  * Siempre dinámica: «Ya has firmado» y el aviso de la huella dependen de la sesión de quien mira. El `layout` del portal regenera sus páginas cada
@@ -50,13 +50,13 @@ export default async function IdeasPage({ params }: PageProps) {
   if (!isLocale(locale)) notFound();
   setRequestLocale(locale);
 
-  const [organization, session] = await Promise.all([loadPortalOrganization(orgSlug), getAuthSession()]);
+  const [organization, session, shown] = await Promise.all([loadPortalOrganization(orgSlug), getAuthSession(), loadPortalSections(orgSlug)]);
   const board = await loadIdeaBoard(orgSlug, new Date(), session ? { userId: session.userId, email: session.email } : null, getEnv().DATA_HMAC_SECRET);
   const loginHref = `/login?next=${encodeURIComponent(localizedPath(locale, ideasPath(orgSlug)))}`;
 
   return (
     <div className="space-y-6">
-      <PortalNav orgSlug={orgSlug} current="ideas" />
+      <PortalNav orgSlug={orgSlug} current="ideas" shown={shown} />
       <IdeaBoard
         orgSlug={orgSlug}
         locale={locale}
