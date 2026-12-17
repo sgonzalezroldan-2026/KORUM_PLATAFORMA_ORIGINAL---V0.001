@@ -329,7 +329,12 @@ export const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'quota.renewed',
     // Exenciones con plazo (Sprint 5.18a2): una parte que caduca sin usarse entera y un saldo que pasa a seguirse por partes.
     'exemption.expired',
-    'exemption.balance_tracked'
+    'exemption.balance_tracked',
+    // Exención por recomendación (Sprint 5.25e): concedida, sin premio (con su motivo), y cambiada o anulada por KORUM.
+    'referral.exemption_granted',
+    'referral.reward_not_granted',
+    'referral.exemption_changed',
+    'referral.exemption_cancelled'
   ],
   account: [
     'account.passkey_added',
@@ -359,6 +364,7 @@ export const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'rules.medals_updated',
     'rules.goal_cap_updated',
     'rules.exempt_slots_updated',
+    'rules.referral_program_updated',
     'rules.chargeback_fee_updated',
     'rules.refund_fee_updated',
     'rules.risk_alerts_updated',

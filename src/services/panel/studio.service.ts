@@ -18,6 +18,7 @@ import { keepReplacedText, PUBLIC_TEXT_SELECT } from './initiative-text-versions
 import { applyTariffAcceptance, recordTariffAcceptance } from './tariff-acceptance.service';
 import { requireOwnedResource } from '@/repositories/ownership';
 import { assertNotSuspended, recordAudit, type SessionActor } from '@/repositories/tenant-guard';
+import { grantReferralExemptionSafely } from '@/services/entity/referral-exemption.service';
 import { requireSigner } from './kyb.service';
 
 /**
@@ -285,6 +286,8 @@ export async function publishStudioInitiative(db: KorumPrismaClient, actor: Sess
       }
       return published;
     });
+    // La primera iniciativa publicada de una entidad recomendada da su exención a la que la recomendó (Sprint 5.25e): después de confirmar y sin poder deshacer nada.
+    if (result.published) await grantReferralExemptionSafely(db, organizationId, now);
     return { initiativeId: saved.initiativeId, published: result.published };
   } catch (error) {
     if (error instanceof InsufficientQuotaError || error instanceof QuotaConcurrencyError) throw new StudioError('QUOTA', [], saved.initiativeId);

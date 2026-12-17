@@ -112,6 +112,7 @@ export default async function StudioPage({ params, searchParams }: { params: Pro
       maintFeeCents: initiative.maintFeeCents,
       defaultExemptAppliedCents: initiative.defaultExemptAppliedCents,
       medalExemptAppliedCents: initiative.medalExemptAppliedCents,
+      referralExemptAppliedCents: initiative.referralExemptAppliedCents,
       bracketRateAppliedBps: initiative.bracketRateAppliedBps,
       bracketFeeCents: initiative.bracketFeeCents,
       gatewayFeeCents: initiative.gatewayFeeCents,

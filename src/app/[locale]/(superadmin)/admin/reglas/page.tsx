@@ -9,6 +9,7 @@ import { MedalsForm } from '@/components/admin/medals-form';
 import { PaycometFeeForm } from '@/components/admin/paycomet-fee-form';
 import { RiskAlertsForm } from '@/components/admin/risk-alerts-form';
 import { DebtRulesForm } from '@/components/admin/debt-rules-form';
+import { ReferralProgramForm } from '@/components/admin/referral-program-form';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { requireSuperadminAccess } from '@/lib/auth/guards';
@@ -45,7 +46,7 @@ export default async function AdminRulesPage({ params }: { params: Promise<{ loc
         </h1>
         <p className="text-ink-soft">{t('intro')}</p>
         <nav aria-label={t('nav.label')} className="flex flex-wrap gap-2">
-          {(['pasarela', 'tramos', 'garantia', 'mantenimiento', 'duracion', 'meta-maxima', 'campanas-al-0', 'contracargos', 'devoluciones', 'avisos-de-riesgo', 'deudas', 'medallas', 'categorias', 'campanas-exentas'] as const).map((anchor) => (
+          {(['pasarela', 'tramos', 'garantia', 'mantenimiento', 'duracion', 'meta-maxima', 'campanas-al-0', 'contracargos', 'devoluciones', 'avisos-de-riesgo', 'deudas', 'recomendacion', 'medallas', 'categorias', 'campanas-exentas'] as const).map((anchor) => (
             <a key={anchor} href={`#${anchor}`} className="inline-flex min-h-11 items-center rounded-full border-2 border-varsity-navy/30 px-4 font-semibold text-varsity-navy hover:bg-varsity-navy/5">
               {t(`nav.${anchor}`)}
             </a>
@@ -56,6 +57,7 @@ export default async function AdminRulesPage({ params }: { params: Promise<{ loc
       <GlobalRulesForm key={view.rules.version} rules={view.rules.rules} version={view.rules.version} margins={view.pricing.margins} acknowledgements={view.pricing.acknowledgements} huchaEnabled={view.pricing.huchaEnabled}
         exemptCategoryCampaigns={view.exemptCampaigns.filter((row) => row.status === 'FUNDRAISING').length}
         maxMedalGrantCents={view.pricing.maxMedalGrantCents}
+        maxReferralExemptCents={view.pricing.maxReferralExemptCents}
       />
 
       <Block id="meta-maxima" title={t('goalCap.title')} hint={t('goalCap.hint')}>
@@ -80,6 +82,10 @@ export default async function AdminRulesPage({ params }: { params: Promise<{ loc
 
       <Block id="deudas" title={t('debtRules.title')} hint={t('debtRules.hint')}>
         <DebtRulesForm current={view.debtRules} />
+      </Block>
+
+      <Block id="recomendacion" title={t('referralProgram.title')} hint={t('referralProgram.hint')}>
+        <ReferralProgramForm current={view.referralProgram} />
       </Block>
 
       <Block id="medallas" title={t('medals.title')} hint={t('medals.hint')}>

@@ -133,6 +133,9 @@ export async function deleteUnverifiedSignup(tx: Db, id: string, options: { canc
   // La recomendación (5.25c) de un alta sin verificar se va con ella, en los dos sentidos: su código ya se ve en su portada, así que otra alta podría usarlo para
   // impedir que se borrara y «No he sido yo» dejaría de liberar el email.
   await tx.entityReferral.deleteMany({ where: { OR: [{ referredOrganizationId: { in: organizationIds } }, { referrerOrganizationId: { in: organizationIds } }] } });
+  // Sus partes de exención (la del alta y, si alguien llegó con su código y publicó, la de la recomendación) se van con ella: sin iniciativas no hay ningún uso que
+  // las ate, y sin borrarlas la entidad no se podría borrar (N162).
+  await tx.exemptionLot.deleteMany({ where: { organizationId: { in: organizationIds } } });
   await tx.organization.deleteMany({ where: { id: { in: organizationIds } } });
   // Sus propias invitaciones pendientes (si es una cuenta que solo creó una invitación) y sus códigos de acceso.
   await tx.verification.deleteMany({ where: { identifier: { startsWith: `${INVITE_PREFIX}${id}:` } } });

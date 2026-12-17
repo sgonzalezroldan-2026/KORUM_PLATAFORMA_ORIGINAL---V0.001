@@ -1661,7 +1661,8 @@
     "exemption": {
       "kinds": {
         "DEFAULT": "Importe exento del curso",
-        "MEDAL": "Beca de medalla"
+        "MEDAL": "Beca de medalla",
+        "REFERRAL": "Exención por recomendación"
       },
       "partValue": "{amount}, hasta el {date}",
       "publishInTime": "Basta con publicar la campaña antes de cada fecha (23:59, hora de España). Lo que no uséis a tiempo caduca, y si una campaña se cancela o se devuelve, lo que reservó vuelve solo si aún no ha caducado.",
@@ -2367,6 +2368,32 @@
           "boost": "Campañas con 💎 Auto-Impulso rentable"
         }
       }
+    },
+    "referral": {
+      "exemptionGranted": {
+        "subject": "Gracias por recomendar KORUM: {amount} sin comisión",
+        "preheader": "{referred} ya ha publicado su primera iniciativa.",
+        "title": "Vuestra recomendación ya ha sumado",
+        "body": "{referred}, la entidad que recomendasteis, ha publicado su primera iniciativa en KORUM. Como agradecimiento, {organization} tiene {amount} sin comisión de plataforma para una próxima campaña con presupuesto, hasta el {date}."
+      },
+      "notMoney": "No es dinero ni se puede retirar: es comisión que KORUM deja de cobraros. El coste de la pasarela de pago se aplica siempre.",
+      "explanation": "El motivo, en palabras de KORUM: {explanation}",
+      "facts": {
+        "referred": "Entidad recomendada",
+        "before": "Importe anterior"
+      },
+      "exemptionChanged": {
+        "subject": "Ha cambiado vuestra exención por recomendación",
+        "preheader": "Ahora es de {amount}, hasta el {date}.",
+        "title": "Hemos cambiado vuestra exención por recomendación",
+        "body": "La exención por recomendar a {referred} pasa de {before} a {amount} sin comisión, y sigue valiendo hasta el {date}."
+      },
+      "exemptionCancelled": {
+        "subject": "Hemos anulado vuestra exención por recomendación",
+        "preheader": "La de {before} por recomendar a {referred}.",
+        "title": "Exención por recomendación anulada",
+        "body": "Hemos anulado la exención de {before} sin comisión por recomendar a {referred}, que aún no habíais usado."
+      }
     }
   },
   "nav": {
@@ -2522,6 +2549,8 @@
       "gatewayValue": "{gatewayRate} más {gatewayFixed} por aportación, con su IVA, incluidos en la meta que ven las familias",
       "ticketsLabel": "Entradas",
       "ticketsValue": "«Gastos de gestión digital»: {ticketFixed} más el {ticketRate} del precio, siempre desglosados antes de pagar",
+      "referralLabel": "Por recomendar KORUM a otra entidad",
+      "referralValue": "{referralExempt} sin comisión de plataforma para una próxima campaña con presupuesto, por cada entidad que recomendéis y publique su primera iniciativa (como mucho {referralPerYear} por curso escolar, y valen como mucho hasta el final del curso). No es dinero: es comisión que KORUM deja de cobrar",
       "sponsorsLabel": "Patrocinio de comercios",
       "sponsorsValue": "El 100 % del nivel elegido llega a la iniciativa. El fee de gestión publicitaria ({sponsorFee} más IVA) se suma encima y lo paga el comercio",
       "voluntaryLabel": "Aportación voluntaria a KORUM",
@@ -3496,7 +3525,8 @@
         "publishInTime": "Basta con publicar la campaña antes de cada fecha (23:59, hora de España). Lo que no se usa a tiempo caduca.",
         "cap": "Cada campaña puede usar como mucho el {pct} de lo que recibe la entidad, y nunca más de {amount}, sin comisión. Lo que sobra queda para la siguiente.",
         "capAmountOnly": "Cada campaña puede usar como mucho {amount} sin comisión. Lo que sobra queda para la siguiente.",
-        "partExpired": "{amount} caducaron el {date} sin usarse"
+        "partExpired": "{amount} caducaron el {date} sin usarse",
+        "referral": "Exención por recomendación: <strong>{amount}</strong> sin comisión de plataforma."
       },
       "kybLink": "Ver los documentos",
       "kybLinkFix": "Corregir los documentos"
@@ -5223,13 +5253,15 @@
         "badgeVouchers": "Vales",
         "goalLabelVouchers": "Meta (vales vendidos)",
         "exemptCap": "Tope por campaña: esta campaña usa como mucho {cap} sin comisión (el {pct} de lo que recibe la entidad, y nunca más de {amount}). Os quedan {left} para la siguiente campaña, hasta la fecha de cada parte.",
-        "exemptPart": "{part, select, MEDAL {Beca de medalla} other {Importe exento}}: {amount} disponibles hasta el {date}",
+        "exemptPart": "{part, select, MEDAL {Beca de medalla} REFERRAL {Exención por recomendación} other {Importe exento}}: {amount} disponibles hasta el {date}",
         "exemptCapAmountOnly": "Tope por campaña: esta campaña usa como mucho {cap} sin comisión. Os quedan {left} para la siguiente campaña, hasta la fecha de cada parte.",
         "exemptNone": "Ahora no os queda importe sin comisión: lo del curso ya se usó o caducó. Lo veis con sus fechas en la cabecera del panel.",
         "ticketGatewayNotCovered": "Coste de la pasarela (la gestión no lo cubre)",
         "gatewayNotCoveredZero": "Por cada entrada, los Gastos de gestión digital, sin su IVA, pagan justo el cobro de PAYCOMET, sin ningún margen.",
         "goalCap": "Meta máxima de vuestra entidad: {cap}",
-        "exemptGatewayNote": "0 % de comisión de la plataforma: KORUM no cobra comisión por esta campaña. El coste de la pasarela de pago (PAYCOMET), con su IVA, se aplica siempre, porque es de un tercero y no de KORUM."
+        "exemptGatewayNote": "0 % de comisión de la plataforma: KORUM no cobra comisión por esta campaña. El coste de la pasarela de pago (PAYCOMET), con su IVA, se aplica siempre, porque es de un tercero y no de KORUM.",
+        "lineReferral": "Exención por recomendación",
+        "atZeroReferral": "{amount} al 0 % (ahorro {saved})"
       },
       "blockers": {
         "title": "Para publicar falta:",
@@ -6746,7 +6778,35 @@
           "ALREADY_SET": "Ya está anotado quién os recomendó.",
           "ALREADY_PUBLISHED": "Ya habéis publicado algo: el código solo se podía anotar antes.",
           "FORBIDDEN": "No se puede anotar con esta cuenta. Hace falta ser firmante y haber confirmado el segundo factor.",
-          "FAILED": "No se ha podido guardar. Volved a intentarlo."
+          "FAILED": "No se ha podido guardar. Volved a intentarlo.",
+          "RATE_LIMITED": "Demasiados intentos seguidos. Esperad una hora y volved a probar con el código."
+        }
+      },
+      "reward": {
+        "offer": "Cuando una entidad que recomendéis publique su primera iniciativa, recibís {amount} sin comisión de plataforma para una próxima campaña con presupuesto (hasta {count, plural, one {# recomendación} other {# recomendaciones}} por curso); lo concedido vale como mucho hasta el final del curso.",
+        "thisCourse": "Este curso: {done} de {count}.",
+        "listTitle": "Entidades que habéis traído",
+        "notMoney": "La exención por recomendación no es dinero: es comisión que KORUM deja de cobraros. Vale hasta el final del curso como mucho.",
+        "state": {
+          "PENDING": "Aún no ha publicado nada",
+          "GRANTED": "{amount} sin comisión, hasta el {date}",
+          "GRANTED_PARTIAL": "{amount} sin comisión; os quedan {left}, hasta el {date}",
+          "GRANTED_USED": "{amount} sin comisión, ya usados en una campaña",
+          "GRANTED_EXPIRED": "{amount} sin comisión: lo que no se usó ya ha caducado",
+          "GRANTED_PLAIN": "Concedida",
+          "CANCELLED": "Exención anulada por KORUM"
+        },
+        "reason": {
+          "PROGRAM_OFF": "Sin exención: el programa estaba en pausa",
+          "YEAR_CAP": "Sin exención: ya teníais todas las de este curso",
+          "REFERRER_SUSPENDED": "Sin exención: vuestra entidad estaba suspendida",
+          "REFERRER_LEAVING": "Sin exención: vuestra entidad se estaba dando de baja",
+          "REFERRER_CLOSED": "Sin exención",
+          "FOR_PROFIT_SCHOOL": "Sin exención: no publicáis campañas con presupuesto",
+          "SAME_PEOPLE": "Sin exención: alguien firma en las dos entidades",
+          "SAME_NIF": "Sin exención: las dos entidades tienen el mismo NIF",
+          "RECIPROCAL": "Sin exención: esa entidad os había recomendado antes",
+          "OTHER": "Sin exención"
         }
       }
     },
@@ -8530,7 +8590,8 @@
         "devoluciones": "Devoluciones",
         "avisos-de-riesgo": "Avisos de riesgo",
         "deudas": "Deudas",
-        "campanas-al-0": "Tope de campañas al 0 %"
+        "campanas-al-0": "Tope de campañas al 0 %",
+        "recomendacion": "Recomendación"
       },
       "unit": {
         "eur": "€",
@@ -8745,6 +8806,10 @@
       "exemptSlots": {
         "title": "Campañas al 0 % por curso",
         "hint": "Cuántas campañas de una categoría al 0 % puede enviar cada entidad en un curso. La siguiente se publica con la comisión de su tramo. Una entidad con su propio tope (en su ficha 360º) usa el suyo. Lo ya enviado conserva su plaza."
+      },
+      "referralProgram": {
+        "title": "Programa de recomendación",
+        "hint": "Lo que recibe una entidad cuando otra a la que recomendó publica su primera iniciativa: un importe sin comisión para una campaña con presupuesto. Nunca es dinero. Vale para lo que se decida desde que se guarda; lo concedido no cambia."
       }
     },
     "support": {
@@ -10276,23 +10341,82 @@
       "title": "Recomendaciones entre entidades ({count})",
       "none": "Todavía ninguna entidad ha llegado recomendada.",
       "region": "Tabla de recomendaciones",
-      "caption": "Quién recomendó a quién, por dónde se anotó y cuándo.",
+      "caption": "Quién recomendó a quién, por dónde se anotó, cuándo y su exención por recomendación.",
       "col": {
         "referrer": "Recomendó",
         "referred": "Llegó",
         "source": "Anotado en",
-        "date": "Fecha"
+        "date": "Fecha",
+        "reward": "Exención",
+        "granted": "Concedido",
+        "used": "Usado",
+        "available": "Disponible"
       },
       "source": {
         "SIGNUP": "El alta",
         "SETTINGS": "Ajustes"
       },
       "blockTitle": "Recomendaciones",
-      "blockHint": "Solo informa: la exención por recomendar todavía no existe.",
+      "blockHint": "Su código, quién la recomendó y las entidades que ha traído, con la exención por recomendación de cada una. La que sigue sin usar se puede cambiar o anular.",
       "code": "Su código",
       "referredByLabel": "La recomendó",
       "referredLabel": "Ha traído",
-      "nobody": "Nadie"
+      "nobody": "Nadie",
+      "reward": {
+        "state": {
+          "PENDING": "Pendiente de publicar",
+          "GRANTED": "Concedida",
+          "NOT_GRANTED": "Sin exención",
+          "CANCELLED": "Anulada"
+        },
+        "reason": {
+          "PROGRAM_OFF": "Programa apagado",
+          "YEAR_CAP": "Tope del curso alcanzado",
+          "REFERRER_SUSPENDED": "La que recomendó estaba suspendida",
+          "REFERRER_LEAVING": "La que recomendó se estaba dando de baja",
+          "REFERRER_CLOSED": "La que recomendó estaba cerrada",
+          "FOR_PROFIT_SCHOOL": "Colegio con ánimo de lucro",
+          "SAME_PEOPLE": "Alguien firma en las dos",
+          "SAME_NIF": "Mismo NIF",
+          "RECIPROCAL": "Recomendación recíproca"
+        },
+        "amounts": "Concedido {granted} · usado {used} · disponible {available} · caducado {expired}",
+        "until": "vale hasta el {date}"
+      },
+      "decide": {
+        "open": "Cambiar o anular la exención por {name}",
+        "what": "Qué quieres hacer",
+        "action": {
+          "CHANGE": "Cambiar el importe",
+          "CANCEL": "Anularla"
+        },
+        "amount": "Importe nuevo (€)",
+        "amountHint": "Entre {min} y {max}. Ahora es de {current}.",
+        "amountWrong": "Escribe un importe entre {min} y {max}, distinto del actual ({current}).",
+        "cancelWarning": "Se anula la exención de {amount}: la entidad deja de tenerla y libera su plaza del tope del curso.",
+        "explanation": "Explicación para la entidad",
+        "explanationHint": "La reciben por email quienes firman. Sin datos personales ni enlaces.",
+        "explanationLength": "Escribe entre {min} y {max} caracteres.",
+        "explanationUnsafe": "Quita los datos personales o los enlaces de la explicación.",
+        "sending": "Guardando…",
+        "submit": {
+          "CHANGE": "Cambiar el importe",
+          "CANCEL": "Anular la exención"
+        },
+        "changed": "Exención por {name} cambiada",
+        "cancelled": "Exención por {name} anulada",
+        "reauthLink": "Pasar el segundo factor",
+        "result": {
+          "FAILED": "No se ha podido guardar. Vuelve a intentarlo.",
+          "REAUTH_REQUIRED": "Para cambiar o anular una exención hace falta volver a pasar el segundo factor.",
+          "INVALID_INPUT": "No se ha podido leer lo enviado. Recarga la página.",
+          "INVALID": "Revisa el importe o la explicación (sin datos personales ni enlaces).",
+          "NOT_FOUND": "Esa recomendación ya no existe.",
+          "ARCHIVED": "La entidad está cerrada: su exención ya no se cambia.",
+          "NOT_EDITABLE": "Esa exención ya se ha usado, ha caducado o ya está anulada. Recarga la página.",
+          "SAME_AMOUNT": "Ese ya es su importe."
+        }
+      }
     },
     "documentQueue": {
       "title": "Documentos por revisar ({count, plural, =0 {nada pendiente} other {#}})",
@@ -10303,6 +10427,20 @@
       "review": "Revisar",
       "more": "{count, plural, one {Hay 1 entidad más.} other {Hay # entidades más.}}",
       "all": "Ver todas las entidades"
+    },
+    "referralProgram": {
+      "statusOn": "Encendido: {amount} sin comisión por recomendación, hasta {count, plural, one {# recomendación} other {# recomendaciones}} por entidad y curso.",
+      "statusOff": "Apagado: las recomendaciones que se decidan ahora no reciben exención.",
+      "active": "Programa encendido",
+      "amount": "Importe sin comisión por recomendación (€)",
+      "amountHint": "Entre {min} y {max}. Lo ya concedido conserva su importe.",
+      "amountError": "Escribe un importe entre {min} y {max}.",
+      "perYear": "Recomendaciones premiadas por curso",
+      "perYearHint": "Por cada entidad que recomienda. Las anuladas no cuentan.",
+      "perYearError": "Escribe un número entre {minCount} y {maxCount}.",
+      "save": "Guardar el programa",
+      "saving": "Guardando…",
+      "saved": "Programa de recomendación guardado"
     }
   },
   "forbidden": {
@@ -12927,7 +13065,8 @@
         "refund_fee_updated": "Coste por devolución cambiado",
         "risk_alerts_updated": "Avisos de riesgo cambiados",
         "exempt_slots_updated": "Tope global de campañas al 0 % cambiado",
-        "debt_rules_updated": "Umbrales de las deudas de las entidades cambiados"
+        "debt_rules_updated": "Umbrales de las deudas de las entidades cambiados",
+        "referral_program_updated": "Programa de recomendación cambiado"
       },
       "tariff": {
         "negative_return_fixed": "Tarifa corregida por retorno negativo"
@@ -13031,6 +13170,12 @@
       },
       "verifactu": {
         "submission": "Envío de facturas a la AEAT (Veri*factu)"
+      },
+      "referral": {
+        "exemption_granted": "Concedida la exención por recomendación",
+        "reward_not_granted": "Recomendación sin exención",
+        "exemption_changed": "Cambiada por KORUM la exención por recomendación",
+        "exemption_cancelled": "Anulada por KORUM la exención por recomendación"
       }
     },
     "dossier": {
@@ -13604,6 +13749,11 @@
         },
         "admin": {
           "dailySummary": "Resumen diario al Super-Admin"
+        },
+        "referral": {
+          "exemptionGranted": "Aviso de la exención por recomendación",
+          "exemptionChanged": "Aviso del cambio de la exención por recomendación",
+          "exemptionCancelled": "Aviso de la exención por recomendación anulada"
         }
       },
       "payoutGapMismatch": "ATENCIÓN: de la hucha salió menos que el importe para el proyecto, la comisión y el cargo por las devoluciones juntos. Hay que revisar el libro mayor.",

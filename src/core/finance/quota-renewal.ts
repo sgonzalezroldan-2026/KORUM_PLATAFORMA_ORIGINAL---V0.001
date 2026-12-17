@@ -15,12 +15,14 @@ import { courseExemptionStart, lastValidDayOf } from './exemption-rules';
  *
  * **Partes con plazo (Sprint 5.18a2, decisiones 135 y 137):** lo que quedaba del curso anterior se cierra, y el exento y la beca del curso nuevo nacen como dos partes
  * que cuentan desde el 1 de septiembre (o desde el alta, si es posterior) y valen los meses del motor de reglas. Si la renovación llega tarde y una parte ya nace
- * vencida, se cierra al momento. Quienes firman reciben un aviso con lo que tienen y hasta cuándo (`exemption.granted`).
+ * vencida, se cierra al momento. Quienes firman reciben un aviso con lo que tienen y hasta cuándo (`exemption.granted`). La exención por recomendación (Sprint 5.25e)
+ * se cierra con las demás y su caché vuelve a 0: no pasa al curso nuevo (decisión del promotor del 2026-12-17).
  *
  * Una entidad **sin curso asignado** (`quotaPeriod === null`, p. ej. recién creada) no recibe una reposición: sus cupos ya son los del curso en que
  * se creó y ya pueden haberse gastado. Solo se le asigna el curso vigente, a sus reservas abiertas (hechas sin curso) y a sus partes el mismo, para que si la
  * campaña se cancela el cupo siga abonándose. Si no, la entidad recibiría el exento dos veces en un mismo curso.
- * Cada cambio queda en `AuditLog` dentro de la misma transacción.
+ * Cada cambio queda en `AuditLog` dentro de la misma transacción. `courseStart: false` (la publicación de una campaña) manda el aviso de los cupos sin la invitación a
+ * preparar la primera campaña: quien la está publicando no la necesita.
  */
 export async function renewOrganizationQuotas(db: Db, organizationId: string, newPeriod: string, now: Date = new Date(), options: { courseStart?: boolean } = {}): Promise<{ renewed: boolean }> {
   return inTransaction(db, async (tx) => {
@@ -62,6 +64,7 @@ export async function renewOrganizationQuotas(db: Db, organizationId: string, ne
         medalGrantAvailableCents: medalGrantCents,
         medalGrantCourseCents: medalGrantCents,
         medalGrantUsedInTitle: null,
+        referralExemptRemainingCents: 0,
         maintPaidCents: 0,
         completedThisYear: 0
       }
@@ -78,13 +81,15 @@ export async function renewOrganizationQuotas(db: Db, organizationId: string, ne
     await audit('quota.renewed', { closedCents: closing.reduce((sum, lot) => sum + lot.remainingCents, 0) });
     // Una renovación tardía puede traer partes ya vencidas: se cierran aquí mismo.
     await syncExemptionLots(tx, organizationId, now);
-    await notifyGrantedLots(tx, organizationId, newPeriod, now, options);
+    // Inicio de curso (N168, Sprint 5.25e): la invitación va con el aviso la renueve quien la renueve (la tarea diaria, el Estudio u otra entidad que publica);
+    // antes solo la tarea diaria la pedía y, si alguien abría el Estudio primero, el curso empezaba sin ella. Al publicar la propia entidad, sin invitación.
+    await notifyGrantedLots(tx, organizationId, newPeriod, now, { courseStart: options.courseStart ?? true });
     return { renewed: true };
   });
 }
 
 /**
- * **Inicio de curso (Sprint 5.25d, R-26):** con `courseStart` (solo lo pide la tarea diaria, no quien está publicando o en el Estudio), quien tenga el correo confirmado y no
+ * **Inicio de curso (Sprint 5.25d, R-26):** con `courseStart` (lo pide cada cambio de curso, sea quien sea quien lo hace, salvo la publicación de una campaña de la propia entidad: N168, Sprint 5.25e; nunca el alta), quien tenga el correo confirmado y no
  * se haya dado de baja de los recordatorios (LSSI art. 21) recibe además la invitación a preparar la primera campaña, con su enlace de baja, y ese envío cuenta para el tope de un recordatorio
  * por semana. El aviso sale sin invitación si ya se envió un recordatorio esta semana, a un colegio con ánimo de lucro (no publica campañas) y a las entidades
  * suspendidas, que se van o con deuda vencida.

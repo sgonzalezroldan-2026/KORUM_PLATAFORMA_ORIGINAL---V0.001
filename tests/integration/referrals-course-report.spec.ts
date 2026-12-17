@@ -53,7 +53,7 @@ describe('código de recomendación', () => {
     const referrer = await entity({ name: 'AMPA Recomendadora' });
     const newcomer = await entity();
     await createInitiative(db, newcomer.organization.id, { status: 'BUDGETING' });
-    expect(await loadReferralSettings(db, newcomer.director, newcomer.organization.id)).toEqual({ code: newcomer.organization.referralCode, referredBy: null, canEnter: true });
+    expect(await loadReferralSettings(db, newcomer.director, newcomer.organization.id)).toMatchObject({ code: newcomer.organization.referralCode, referredBy: null, canEnter: true });
 
     const set = (code: string) => setReferrer(db, newcomer.director, newcomer.organization.id, code, NOW);
     expect(await reason(set('nada'))).toBe('INVALID_CODE');

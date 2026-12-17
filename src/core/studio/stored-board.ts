@@ -9,6 +9,8 @@ export function storedBudgetBoard(stored: {
   goalCents: number;
   defaultExemptAppliedCents: number;
   medalExemptAppliedCents: number;
+  /** Exención por recomendación (Sprint 5.25e); lo publicado antes no la tiene. */
+  referralExemptAppliedCents?: number;
   bracketRateAppliedBps: number;
   bracketFeeCents: number;
   maintFeeCents: number;
@@ -19,7 +21,8 @@ export function storedBudgetBoard(stored: {
   const baseCents = stored.costMatCents + stored.costInstCents;
   const contingencyCents = bpsOf(baseCents, stored.contingencyBps);
   const netCents = baseCents + contingencyCents;
-  const exempt = stored.defaultExemptAppliedCents + stored.medalExemptAppliedCents;
+  const referral = stored.referralExemptAppliedCents ?? 0;
+  const exempt = stored.defaultExemptAppliedCents + stored.medalExemptAppliedCents + referral;
   return {
     kind: 'BUDGET',
     baseCents,
@@ -28,6 +31,9 @@ export function storedBudgetBoard(stored: {
     defaultExemptCents: stored.defaultExemptAppliedCents,
     medalExemptCents: stored.medalExemptAppliedCents,
     medalSavedCents: 0,
+    referralExemptCents: referral,
+    referralSavedCents: 0,
+    stored: true,
     taxableCents: stored.bracketFeeCents === 0 && stored.bracketRateAppliedBps === 0 ? 0 : Math.max(0, netCents - exempt),
     rateBps: stored.bracketRateAppliedBps,
     bracketFeeCents: stored.bracketFeeCents,

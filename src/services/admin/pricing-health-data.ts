@@ -3,6 +3,7 @@ import { countOpenPricingAlerts, evaluatePricingHealth, reviewPricingAlerts, typ
 import type { Prisma } from '@/generated/prisma/client';
 import type { LedgerAccount } from '@/generated/prisma/enums';
 import type { Db } from '@/lib/db';
+import { loadReferralProgram } from '@/services/entity/referral-exemption.service';
 import { getSetting } from '@/services/settings/settings.service';
 import { loadGlobalRules } from './bi-facts';
 
@@ -64,20 +65,24 @@ export interface PricingHealthView {
   huchaEnabled: boolean;
   /** Beca de la medalla más alta: el motor de reglas prueba con ella el tope de descuento por campaña mientras se escribe (Sprint 5.18a2). */
   maxMedalGrantCents: number;
+  /** Lo más que una entidad puede tener por recomendaciones en un curso (Sprint 5.25e): también cuenta en esa prueba. */
+  maxReferralExemptCents: number;
 }
 
 export async function loadPricingHealth(db: Db): Promise<PricingHealthView> {
-  const [rules, margins, acknowledgements, huchaMode, topTier] = await Promise.all([
+  const [rules, margins, acknowledgements, huchaMode, topTier, referralProgram] = await Promise.all([
     loadGlobalRules(db),
     loadRealSourceMargins(db),
     getSetting(db, 'pricing.acknowledgements'),
     getSetting(db, 'hucha.mode'),
-    db.medalTierConfig.findFirst({ orderBy: { grantCents: 'desc' }, select: { grantCents: true } })
+    db.medalTierConfig.findFirst({ orderBy: { grantCents: 'desc' }, select: { grantCents: true } }),
+    loadReferralProgram(db)
   ]);
   const maxMedalGrantCents = topTier?.grantCents ?? 0;
+  const maxReferralExemptCents = referralProgram.active ? referralProgram.cents * referralProgram.perYear : 0;
   // Un código guardado que ya no existe no coincide con ningún aviso: simplemente no aplica.
   const saved: PricingAcknowledgement[] = (acknowledgements ?? []).map((acknowledgement) => ({ ...acknowledgement, code: acknowledgement.code as PricingAlertCode }));
   const huchaEnabled = huchaMode === 'PLEDGE';
-  const alerts = reviewPricingAlerts(evaluatePricingHealth(rules, margins, { huchaEnabled, maxMedalGrantCents }), saved);
-  return { alerts, ...countOpenPricingAlerts(alerts), margins, acknowledgements: saved, huchaEnabled, maxMedalGrantCents };
+  const alerts = reviewPricingAlerts(evaluatePricingHealth(rules, margins, { huchaEnabled, maxMedalGrantCents, maxReferralExemptCents }), saved);
+  return { alerts, ...countOpenPricingAlerts(alerts), margins, acknowledgements: saved, huchaEnabled, maxMedalGrantCents, maxReferralExemptCents };
 }

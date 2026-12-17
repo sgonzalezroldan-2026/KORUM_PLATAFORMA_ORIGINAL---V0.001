@@ -34,6 +34,10 @@ export interface PublicPricing {
   maintPerInitCents: number;
   maintAnnualCapCents: number;
   maxCampaignDays: number;
+  /** Exención por recomendación (Sprint 5.25e, decisión 84): si el programa está encendido, su importe y cuántas se premian por curso. Las condiciones remiten aquí. */
+  referralProgramActive: boolean;
+  referralExemptCents: number;
+  referralRewardsPerYear: number;
 }
 
 /** Fila de `GlobalConfig` que necesita la web pública. */
@@ -62,6 +66,9 @@ export interface GlobalConfigPricingRow {
   maintPerInitCents: number;
   maintAnnualCapCents: number;
   maxCampaignDays: number;
+  referralProgramActive: boolean;
+  referralExemptCents: number;
+  referralRewardsPerYear: number;
 }
 
 export function publicPricingFromGlobalConfig(row: GlobalConfigPricingRow): PublicPricing {
@@ -84,7 +91,10 @@ export function publicPricingFromGlobalConfig(row: GlobalConfigPricingRow): Publ
     maintActive: row.maintActive,
     maintPerInitCents: row.maintPerInitCents,
     maintAnnualCapCents: row.maintAnnualCapCents,
-    maxCampaignDays: row.maxCampaignDays
+    maxCampaignDays: row.maxCampaignDays,
+    referralProgramActive: row.referralProgramActive,
+    referralExemptCents: row.referralExemptCents,
+    referralRewardsPerYear: row.referralRewardsPerYear
   };
 }
 
@@ -111,5 +121,8 @@ export const DEFAULT_PUBLIC_PRICING: PublicPricing = {
   maintActive: false,
   maintPerInitCents: 4900,
   maintAnnualCapCents: 14_700,
-  maxCampaignDays: 60
+  maxCampaignDays: 60,
+  referralProgramActive: true,
+  referralExemptCents: 10_000,
+  referralRewardsPerYear: 3
 };

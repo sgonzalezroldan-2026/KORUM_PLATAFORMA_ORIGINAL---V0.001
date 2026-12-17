@@ -48,6 +48,8 @@ export interface GlobalRulesFormProps {
   exemptCategoryCampaigns?: number;
   /** Beca de la medalla más alta, para probar el tope de descuento por campaña (Sprint 5.18a2). */
   maxMedalGrantCents?: number;
+  /** Lo más que una entidad puede tener por recomendaciones en un curso (Sprint 5.25e), para la misma prueba. */
+  maxReferralExemptCents?: number;
 }
 
 /**
@@ -56,7 +58,7 @@ export interface GlobalRulesFormProps {
  * **salud de precios se recalcula en vivo** y cada aviso sale junto a los campos que lo provocan, con su cifra, «Ajustar» y «Aceptar y registrar». Nada se bloquea por
  * perder dinero; lo imposible (decimales, negativos, vacíos, fuera de rango) se marca en el campo y el servidor lo rechaza igualmente.
  */
-export function GlobalRulesForm({ rules, version, margins, acknowledgements, huchaEnabled, exemptCategoryCampaigns = 0, maxMedalGrantCents = 0 }: GlobalRulesFormProps) {
+export function GlobalRulesForm({ rules, version, margins, acknowledgements, huchaEnabled, exemptCategoryCampaigns = 0, maxMedalGrantCents = 0, maxReferralExemptCents = 0 }: GlobalRulesFormProps) {
   const focusPainted = useFocusPainted();
   const t = useTranslations('admin.rules');
   const current = useLocale();
@@ -68,11 +70,11 @@ export function GlobalRulesForm({ rules, version, margins, acknowledgements, huc
   const [showInvalid, setShowInvalid] = useState(false);
 
   const parsed = useMemo(() => parseState(state, locale), [state, locale]);
-  const savedAlerts = useMemo(() => evaluatePricingHealth(pricingRulesOf(rules), margins, { huchaEnabled, maxMedalGrantCents }), [rules, margins, huchaEnabled, maxMedalGrantCents]);
+  const savedAlerts = useMemo(() => evaluatePricingHealth(pricingRulesOf(rules), margins, { huchaEnabled, maxMedalGrantCents, maxReferralExemptCents }), [rules, margins, huchaEnabled, maxMedalGrantCents, maxReferralExemptCents]);
   const alerts: PricingAlertItem[] = useMemo(() => {
-    const draft = parsed.rules ? evaluatePricingHealth(pricingRulesOf(parsed.rules), margins, { huchaEnabled, maxMedalGrantCents }) : savedAlerts;
+    const draft = parsed.rules ? evaluatePricingHealth(pricingRulesOf(parsed.rules), margins, { huchaEnabled, maxMedalGrantCents, maxReferralExemptCents }) : savedAlerts;
     return reviewPricingAlerts(draft, acknowledgements).map((alert) => ({ ...alert, unsaved: !savedAlerts.some((saved) => sameAlert(saved, alert)) }));
-  }, [parsed.rules, savedAlerts, margins, acknowledgements, huchaEnabled, maxMedalGrantCents]);
+  }, [parsed.rules, savedAlerts, margins, acknowledgements, huchaEnabled, maxMedalGrantCents, maxReferralExemptCents]);
   const ticketSample = parsed.rules ? sampleTicketMargin(parsed.rules) : null;
   const voucherSample = parsed.rules ? sampleVoucherMargin(parsed.rules) : null;
   // Campos que el servidor ha rechazado (por ejemplo los gastos de gestión con una taquilla a la venta): se marcan igual que los imposibles.

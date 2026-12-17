@@ -175,6 +175,8 @@ describe('QA-C05 · catálogos de traducción', () => {
       'admin.chargebacks.korumReasons.PLATFORM_ERROR', 'email.chargeback.korumReasons.PLATFORM_ERROR', 'admin.chargebacks.decision.claimParts.feeValue', 'email.chargeback.facts.feeValue',
       // Pagos a KORUM (Sprint 5.20c4): «Bizum» es un nombre propio, «Total», «IVA (21 %)», «Retirar {reference}» y «Pagar {reference}» se escriben igual en catalán y «De {min} a {max}.» también.
       'email.korum.methods.BIZUM', 'panel.payouts.korum.pay.methods.BIZUM', 'panel.payouts.korum.pay.methodsShort.BIZUM', 'panel.payouts.korum.result.methods.BIZUM', 'email.korum.facts.total', 'email.korum.facts.vat', 'admin.org360.korumServices.withdraw', 'panel.payouts.korum.pay.serviceLabel', 'panel.payouts.korum.pay.amountHint', 'admin.org360.korumServices.payments.invoice',
+      // Exención por recomendación (Sprint 5.25e): «Disponible» y «Concedida» se escriben igual en catalán.
+      'admin.referrals.col.available', 'admin.referrals.reward.state.GRANTED',
       // Veri*factu (Sprint 5.23): «QR tributario:» y la frase de la factura verificable son literales de la AEAT y van en castellano en todos los idiomas.
       ...VERIFACTU_LITERALS]);
     const SAME_IN_ENGLISH = new Set(['privacy.export.no',

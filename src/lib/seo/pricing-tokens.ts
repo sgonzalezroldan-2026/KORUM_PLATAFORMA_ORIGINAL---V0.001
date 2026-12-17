@@ -35,7 +35,10 @@ export function pricingTokens(pricing: PublicPricing, locale: MoneyLocale): Pric
     voucherRate: formatBps(pricing.voucherFeeBps, locale),
     maintFee: formatCents(pricing.maintPerInitCents, locale),
     maintCap: formatCents(pricing.maintAnnualCapCents, locale),
-    maxDays: String(pricing.maxCampaignDays)
+    maxDays: String(pricing.maxCampaignDays),
+    // Sprint 5.25e (decisión 84): la exención por recomendación; las condiciones para entidades remiten a la página de precios para las dos cifras.
+    referralExempt: formatCents(pricing.referralExemptCents, locale),
+    referralPerYear: String(pricing.referralRewardsPerYear)
   };
 }
 

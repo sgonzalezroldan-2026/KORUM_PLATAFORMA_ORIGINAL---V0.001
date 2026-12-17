@@ -167,6 +167,10 @@ const SAMPLES: Record<string, unknown> = {
   // Exenciones con plazo (Sprint 5.18a2): lo que hay sin comisión y hasta cuándo, y el recordatorio de los 15 días.
   'exemption.granted': { parts: [{ kind: 'DEFAULT', cents: 100_000, lastDay: '2026-12-01' }, { kind: 'MEDAL', cents: 50_000, lastDay: '2026-12-01' }] },
   'exemption.expiringSoon': { parts: [{ kind: 'DEFAULT', cents: 40_000, lastDay: '2026-12-01' }] },
+  // Exención por recomendación (Sprint 5.25e, decisión 84): concedida, cambiada y anulada por KORUM.
+  'referral.exemptionGranted': { referredName: 'AMPA Sorolla', cents: 10_000, lastDay: '2027-03-17' },
+  'referral.exemptionChanged': { referredName: 'AMPA Sorolla', beforeCents: 10_000, cents: 15_000, lastDay: '2027-03-17', explanation: 'Campaña de bienvenida al barrio.' },
+  'referral.exemptionCancelled': { referredName: 'AMPA Sorolla', beforeCents: 10_000, cents: 0, lastDay: '2027-03-17', explanation: 'Las dos entidades comparten la misma junta directiva.' },
   // Revisión de las campañas al 0 % (Sprint 5.18a3): acuse, aprobada (o publicada sola, o sin publicar con su motivo) y no aprobada.
   'exemptReview.submitted': { title: 'Colonias de 5º', lastDay: '2026-12-04', initiativeId: 7 },
   'exemptReview.approved': { title: 'Colonias de 5º', initiativeId: 7, automatic: false, published: false, failure: 'CLOSING_PAST', note: 'Todo correcto' },

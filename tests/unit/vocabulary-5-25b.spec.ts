@@ -12,7 +12,7 @@ const FOR_ENTITY_OR_CONSOLE = [
   'panel', 'admin', 'audit', 'registration', 'marketing', 'calculator', 'home', 'metadata',
   'invoiceDocument.line.BRACKET_FEE', 'invoiceDocument.note.payout', 'invoiceDocument.note.entityBreach',
   'email.goalReached', 'email.expired', 'email.doubleCheck', 'email.split', 'email.activityFund', 'email.payout', 'email.org', 'email.medal',
-  'email.exemption', 'email.exemptReview', 'email.tariff', 'email.chargeback', 'email.debt', 'email.gatewayCover', 'email.image', 'email.signer',
+  'email.exemption', 'email.referral', 'email.exemptReview', 'email.tariff', 'email.chargeback', 'email.debt', 'email.gatewayCover', 'email.image', 'email.signer',
   'email.expiredReminder', 'email.korum', 'email.model182', 'email.gate', 'email.legal.changeNotice', 'email.sponsor.awaitingDecision',
   'email.sponsor.donationReceived', 'email.resize.decided', 'email.idea.quorumReached',
   // Sprint 5.25d: recordatorios a la entidad y su baja; `email.reminders.share` (lo que leen las familias) sí se comprueba.

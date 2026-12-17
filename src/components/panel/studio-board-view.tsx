@@ -42,6 +42,21 @@ function BudgetRows({ board, context, contingencyBps, gatewayCovered }: { board:
           tone="gold"
           phrase={medal !== null}
         />
+        {/* Exención por recomendación (Sprint 5.25e, decisión 84): su propia línea, solo si la entidad tiene alguna; sin ella, la pizarra no cambia. */}
+        {board.referralExemptCents > 0 || (!board.stored && (context.referralExemptAvailableCents ?? 0) > 0) ? (
+          <Row
+            label={t('lineReferral')}
+            value={
+              board.referralSavedCents > 0
+                ? t('atZeroReferral', { amount: money(board.referralExemptCents), saved: money(board.referralSavedCents) })
+                : board.referralExemptCents > 0
+                  ? t('atZero', { amount: money(board.referralExemptCents) })
+                  : money(0)
+            }
+            tone="emerald"
+            phrase={board.referralExemptCents > 0}
+          />
+        ) : null}
         {board.categoryExempt ? (
           <>
             <Row label={t('line3Exempt')} value={money(0)} />
@@ -66,7 +81,7 @@ function BudgetRows({ board, context, contingencyBps, gatewayCovered }: { board:
               : t('exemptCapAmountOnly', { cap: money(board.exemptCapCents), left: money(board.exemptLeftoverCents ?? 0) })}
           </p>
         ) : null}
-        {(context.exemptionLots ?? []).length === 0 && context.exemptionLots !== undefined && !board.categoryExempt && context.exemptRemainingCents + context.medalGrantAvailableCents === 0 ? (
+        {(context.exemptionLots ?? []).length === 0 && context.exemptionLots !== undefined && !board.categoryExempt && context.exemptRemainingCents + context.medalGrantAvailableCents + (context.referralExemptAvailableCents ?? 0) === 0 ? (
           <p className="text-xs leading-snug text-slate-300" data-testid="studio-exemption-none">
             {t('exemptNone')}
           </p>

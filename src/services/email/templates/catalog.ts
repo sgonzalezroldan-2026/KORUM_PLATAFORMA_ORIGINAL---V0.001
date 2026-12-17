@@ -26,6 +26,7 @@ import { kybHolderNotice, orgKybStatus, signerHandover } from './definitions-tea
 import { platformMessage } from './definitions-platform';
 import { imageRemovedByKorum, supportFollowUp, supportImageClosedByKorum, supportImageRemoval, supportImageRemovalKorum, supportImageRequestClosed, supportReplyHidden, supportReplyRestored, supportReportDecided } from './definitions-support';
 import { exemptionExpiringSoon, exemptionGranted, medalLevelUp } from './definitions-medals';
+import { referralExemptionCancelled, referralExemptionChanged, referralExemptionGranted } from './definitions-referral';
 import { adminDailySummary, entityCampaignPace, entityNoCampaign } from './definitions-reminders';
 import { exemptReviewApproved, exemptReviewRejected, exemptReviewSubmitted } from './definitions-exempt-review';
 import { tariffAccepted, tariffChanged } from './definitions-tariffs';
@@ -167,6 +168,9 @@ const ENTRIES = [
   register('medal.levelUp', medalLevelUp),
   register('exemption.granted', exemptionGranted),
   register('exemption.expiringSoon', exemptionExpiringSoon),
+  register('referral.exemptionGranted', referralExemptionGranted),
+  register('referral.exemptionChanged', referralExemptionChanged),
+  register('referral.exemptionCancelled', referralExemptionCancelled),
   register('exemptReview.submitted', exemptReviewSubmitted),
   register('exemptReview.approved', exemptReviewApproved),
   register('exemptReview.rejected', exemptReviewRejected),

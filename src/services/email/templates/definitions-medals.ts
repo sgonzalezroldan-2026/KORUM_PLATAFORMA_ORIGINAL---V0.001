@@ -49,7 +49,7 @@ export const medalLevelUp: TemplateDefinition<z.infer<typeof payload>> = {
 
 const partsPayload = z.object({
   parts: z
-    .array(z.object({ kind: z.enum(['DEFAULT', 'MEDAL']), cents: z.number().int().positive(), lastDay: isoDay }))
+    .array(z.object({ kind: z.enum(['DEFAULT', 'MEDAL', 'REFERRAL']), cents: z.number().int().positive(), lastDay: isoDay }))
     .min(1)
     .max(10),
   /** Inicio de curso con la invitación a preparar la campaña (Sprint 5.25d): con su enlace de baja. */

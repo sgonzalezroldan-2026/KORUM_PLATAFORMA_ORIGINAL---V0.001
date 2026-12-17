@@ -91,7 +91,7 @@ export function tariffTermsOf(
       units: null,
       capped: null,
       goalCents: board.goalCents,
-      exemptUsedCents: board.defaultExemptCents + board.medalExemptCents,
+      exemptUsedCents: board.defaultExemptCents + board.medalExemptCents + board.referralExemptCents,
       commissionCents: board.bracketFeeCents,
       digitalFeeUnitCents: null,
       maintFeeCents: board.maintFeeCents,

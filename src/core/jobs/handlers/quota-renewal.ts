@@ -3,6 +3,7 @@ import { syncExemptionLots } from '@/core/finance/exemption-lots';
 import { EXEMPTION_REMINDER_DAYS, lastValidDayOf } from '@/core/finance/exemption-rules';
 import { renewOrganizationQuotas } from '@/core/finance/quota-renewal';
 import { inTransaction } from '@/lib/db';
+import { sweepReferralExemptions } from '@/services/entity/referral-exemption.service';
 import { notifySigners } from '../notify';
 import type { JobHandler } from '../job-types';
 
@@ -20,8 +21,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  *
  * **Caducidad (Sprint 5.18a2, decisión 135):** después cierra las partes de la exención que ya han vencido (`exemption.expired`; publicar y el Estudio también las
  * cierran al usarlas) y avisa a quienes firman 15 días antes de que caduque lo que no han usado, una vez por entidad y fecha (`exemption.expiringSoon`).
+ * Al final decide las recomendaciones pendientes cuya entidad ya publicó (`sweepReferralExemptions`, Sprint 5.25e).
  */
-export const quotaRenewalHandler: JobHandler = async ({ db, now, batchSize }) => {
+export const quotaRenewalHandler: JobHandler = async ({ db, now, batchSize, deadline }) => {
   const period = academicYearFor(now);
   let processed = 0;
   let renewed = 0;
@@ -37,7 +39,7 @@ export const quotaRenewalHandler: JobHandler = async ({ db, now, batchSize }) =>
     let progressed = 0;
     for (const { id } of stale) {
       processed += 1;
-      const result = await renewOrganizationQuotas(db, id, period, now, { courseStart: true });
+      const result = await renewOrganizationQuotas(db, id, period, now);
       if (!result.renewed) continue;
       progressed += 1;
       renewed += 1;
@@ -78,5 +80,8 @@ export const quotaRenewalHandler: JobHandler = async ({ db, now, batchSize }) =>
       reminded += 1;
     });
   }
-  return { processed, hasMore, detail: { renewed, expired, reminded } };
+  // Exención por recomendación (Sprint 5.25e): las recomendaciones cuya entidad ya publicó y que se quedaron sin decidir (un fallo tras publicar, o publicadas justo
+  // antes del corte del curso) se deciden ahora, con los cupos ya renovados.
+  const referrals = await sweepReferralExemptions(db, now, batchSize, deadline);
+  return { processed, hasMore, detail: { renewed, expired, reminded, referralsDecided: referrals.decided, referralsFailed: referrals.failed } };
 };

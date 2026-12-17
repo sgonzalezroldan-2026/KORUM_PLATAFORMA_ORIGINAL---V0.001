@@ -1,5 +1,5 @@
 import type { Db } from '@/lib/db';
-import { allocateFromLots, assertValidityMonths, courseExemptionStart, EXEMPTION_VALIDITY_MONTHS_DEFAULT, exemptionExpiresAt, type ExemptionKind, usableLots } from './exemption-rules';
+import { allocateFromLots, assertValidityMonths, courseExemptionStart, EXEMPTION_KINDS, EXEMPTION_VALIDITY_MONTHS_DEFAULT, exemptionExpiresAt, type ExemptionKind, usableLots, zeroByKind } from './exemption-rules';
 
 /**
  * Partes de la exención sin comisión en la base de datos (Sprint 5.18a2, decisión 135): caducarlas, gastarlas, devolverlas y concederlas. Las reglas están en
@@ -10,6 +10,9 @@ import { allocateFromLots, assertValidityMonths, courseExemptionStart, EXEMPTION
  * (datos de antes de este sprint, o una entidad creada fuera del alta), `syncExemptionLots` las iguala sin crear exención: el importe lo manda la caché, como hasta
  * ahora, y las partes ponen las fechas. Lo que la caché tiene de más pasa a una parte `BALANCE` que empieza a contar ese día; lo que tiene de menos se descuenta de
  * las partes en su orden de uso. Con el alta, la renovación y la subida de medalla creando siempre su parte, en producción no ocurre.
+ *
+ * **Exención por recomendación (Sprint 5.25e):** su caché (`referralExemptRemainingCents`) nació con sus partes, así que en ella **mandan las partes**: la cuadratura
+ * nunca crea una parte `REFERRAL` ni recorta una; solo iguala la caché a lo que queda de ellas.
  */
 
 export type LotRow = {
@@ -23,7 +26,8 @@ export type LotRow = {
 };
 
 const LOT_SELECT = { id: true, kind: true, period: true, grantedCents: true, remainingCents: true, startsAt: true, expiresAt: true } as const;
-const KINDS: readonly ExemptionKind[] = ['DEFAULT', 'MEDAL'];
+const KINDS = EXEMPTION_KINDS;
+const ORG_CACHE = { quotaPeriod: true, exemptRemainingCents: true, medalGrantAvailableCents: true, referralExemptRemainingCents: true } as const;
 const MAX_LOCK_ATTEMPTS = 5;
 
 export class ExemptionLotsConcurrencyError extends Error {
@@ -62,13 +66,13 @@ export async function liveExemptionLots(db: Db, organizationId: string, period: 
 /** `true` si la entidad tiene partes vencidas sin cerrar o cachés que no cuadran con sus partes: solo entonces hace falta escribir. */
 async function needsSync(db: Db, organizationId: string, now: Date): Promise<boolean> {
   const [org, due] = await Promise.all([
-    db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { quotaPeriod: true, exemptRemainingCents: true, medalGrantAvailableCents: true } }),
+    db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: ORG_CACHE }),
     db.exemptionLot.count({ where: { organizationId, expiredAt: null, expiresAt: { lte: now } } })
   ]);
   if (due > 0) return true;
   const sums = await db.exemptionLot.groupBy({ by: ['kind'], where: { organizationId, period: org.quotaPeriod, expiredAt: null }, _sum: { remainingCents: true } });
   const sumOf = (kind: ExemptionKind) => sums.find((row) => row.kind === kind)?._sum.remainingCents ?? 0;
-  return sumOf('DEFAULT') !== org.exemptRemainingCents || sumOf('MEDAL') !== org.medalGrantAvailableCents;
+  return sumOf('DEFAULT') !== org.exemptRemainingCents || sumOf('MEDAL') !== org.medalGrantAvailableCents || sumOf('REFERRAL') !== org.referralExemptRemainingCents;
 }
 
 export interface SyncResult {
@@ -82,12 +86,12 @@ export interface SyncResult {
 export async function syncExemptionLots(tx: Db, organizationId: string, now: Date): Promise<SyncResult> {
   if (!(await needsSync(tx, organizationId, now))) return { expired: [] };
   await lockOrganizationRow(tx, organizationId);
-  const org = await tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { quotaPeriod: true, exemptRemainingCents: true, medalGrantAvailableCents: true } });
+  const org = await tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: ORG_CACHE });
   const open = await tx.exemptionLot.findMany({ where: { organizationId, expiredAt: null }, select: LOT_SELECT });
 
   // 1. Las vencidas (y las de cursos pasados que siguieran abiertas): a 0, con lo perdido en `expiredCents`.
   const expired: SyncResult['expired'] = [];
-  const cache: Record<ExemptionKind, number> = { DEFAULT: org.exemptRemainingCents, MEDAL: org.medalGrantAvailableCents };
+  const cache: Record<ExemptionKind, number> = { DEFAULT: org.exemptRemainingCents, MEDAL: org.medalGrantAvailableCents, REFERRAL: org.referralExemptRemainingCents };
   for (const lot of open) {
     const current = samePeriod(lot.period, org.quotaPeriod);
     if (current && now.getTime() < lot.expiresAt.getTime()) continue;
@@ -110,7 +114,10 @@ export async function syncExemptionLots(tx: Db, organizationId: string, now: Dat
       now
     );
     const tracked = lots.reduce((sum, lot) => sum + lot.remainingCents, 0);
-    if (cache[kind] > tracked) {
+    if (kind === 'REFERRAL') {
+      // Las partes mandan: nunca nace exención por recomendación de una caché, ni se recorta una parte concedida.
+      cache[kind] = tracked;
+    } else if (cache[kind] > tracked) {
       months ??= await validityMonths(tx);
       const cents = cache[kind] - tracked;
       const lot = await tx.exemptionLot.create({ data: { organizationId, kind, source: 'BALANCE', period: org.quotaPeriod, grantedCents: cents, remainingCents: cents, startsAt: now, expiresAt: exemptionExpiresAt(now, months) }, select: { id: true } });
@@ -125,8 +132,8 @@ export async function syncExemptionLots(tx: Db, organizationId: string, now: Dat
       }
     }
   }
-  if (cache.DEFAULT !== org.exemptRemainingCents || cache.MEDAL !== org.medalGrantAvailableCents) {
-    await tx.organization.update({ where: { id: organizationId }, data: { exemptRemainingCents: cache.DEFAULT, medalGrantAvailableCents: cache.MEDAL } });
+  if (cache.DEFAULT !== org.exemptRemainingCents || cache.MEDAL !== org.medalGrantAvailableCents || cache.REFERRAL !== org.referralExemptRemainingCents) {
+    await tx.organization.update({ where: { id: organizationId }, data: { exemptRemainingCents: cache.DEFAULT, medalGrantAvailableCents: cache.MEDAL, referralExemptRemainingCents: cache.REFERRAL } });
   }
   return { expired };
 }
@@ -136,7 +143,7 @@ export async function syncExemptionLots(tx: Db, organizationId: string, now: Dat
  * de pasar `syncExemptionLots` y ya descontó las cachés.
  */
 export async function consumeExemptionLots(tx: Db, organizationId: string, period: string | null, initiativeId: number, amounts: Record<ExemptionKind, number>, now: Date): Promise<void> {
-  if (amounts.DEFAULT === 0 && amounts.MEDAL === 0) return;
+  if (KINDS.every((kind) => amounts[kind] === 0)) return;
   const lots = await liveExemptionLots(tx, organizationId, period, now);
   // El reparto entero antes de escribir nada: si no alcanza, falla aquí (`RangeError`) sin tocar ninguna parte.
   const picks = KINDS.flatMap((kind) => allocateFromLots(lots, kind, amounts[kind], now));
@@ -168,10 +175,10 @@ export async function releaseExemptionLots(
   tx: Db,
   organizationId: string,
   initiativeId: number,
-  reserved: { period: string | null; reservedAt: Date | null; DEFAULT: number; MEDAL: number },
+  reserved: { period: string | null; reservedAt: Date | null } & Record<ExemptionKind, number>,
   now: Date
 ): Promise<Record<ExemptionKind, number>> {
-  const credited: Record<ExemptionKind, number> = { DEFAULT: 0, MEDAL: 0 };
+  const credited = zeroByKind();
   const org = await tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { quotaPeriod: true } });
   const uses = await tx.exemptionLotUse.findMany({ where: { initiativeId, releasedAt: null }, select: { id: true, amountCents: true, lot: { select: LOT_SELECT } } });
   const alive = (lot: LotRow) => samePeriod(lot.period, org.quotaPeriod) && samePeriod(lot.period, reserved.period) && now.getTime() < lot.expiresAt.getTime();
@@ -188,7 +195,8 @@ export async function releaseExemptionLots(
   // la parte vigente de su tipo que más tarde caduca, que crece lo que haga falta; si el tipo nunca se siguió por partes en el curso, nace una parte `BALANCE` desde hoy;
   // si sus partes del curso ya caducaron, no vuelve (decisión 135).
   if (uses.length === 0) {
-    for (const kind of KINDS) {
+    // La exención por recomendación nació siempre con sus usos anotados: no tiene reservas antiguas que recolocar.
+    for (const kind of ['DEFAULT', 'MEDAL'] as const) {
       if (reserved[kind] <= 0 || !samePeriod(reserved.period, org.quotaPeriod)) continue;
       const back = reserved[kind];
       // Solo a una parte que ya existía al reservar: una concedida después (la de una subida, o un saldo `BALANCE` cuadrado otro día) no puede recibir lo de una que ya
@@ -215,17 +223,27 @@ async function liveExemptionLotsAnyBalance(db: Db, organizationId: string, perio
 }
 
 /**
- * Concede una parte nueva (alta, renovación del curso o subida de medalla) con su plazo. No toca la caché: quien llama la ajusta en la misma transacción. Devuelve
+ * Concede una parte nueva (alta, renovación del curso, subida de medalla o recomendación) con su plazo. No toca la caché: quien llama la ajusta en la misma transacción. Devuelve
  * la parte, o `null` si el importe es 0.
  */
 export async function grantExemptionLot(
   tx: Db,
-  input: { organizationId: string; kind: ExemptionKind; source: 'COURSE_RENEWAL' | 'ENTITY_SIGNUP' | 'MEDAL_LEVEL_UP'; period: string | null; cents: number; startsAt: Date; months: number }
+  input: {
+    organizationId: string;
+    kind: ExemptionKind;
+    source: 'COURSE_RENEWAL' | 'ENTITY_SIGNUP' | 'MEDAL_LEVEL_UP' | 'REFERRAL';
+    period: string | null;
+    cents: number;
+    startsAt: Date;
+    months: number;
+    /** Caducidad ya calculada (la recomendación no pasa del final del curso); sin ella, `months` desde `startsAt`. */
+    expiresAt?: Date;
+  }
 ): Promise<LotRow | null> {
   if (!Number.isSafeInteger(input.cents) || input.cents < 0) throw new RangeError(`Exención no válida: ${String(input.cents)}`);
   if (input.cents === 0) return null;
   return tx.exemptionLot.create({
-    data: { organizationId: input.organizationId, kind: input.kind, source: input.source, period: input.period, grantedCents: input.cents, remainingCents: input.cents, startsAt: input.startsAt, expiresAt: exemptionExpiresAt(input.startsAt, input.months) },
+    data: { organizationId: input.organizationId, kind: input.kind, source: input.source, period: input.period, grantedCents: input.cents, remainingCents: input.cents, startsAt: input.startsAt, expiresAt: input.expiresAt ?? exemptionExpiresAt(input.startsAt, input.months) },
     select: LOT_SELECT
   });
 }

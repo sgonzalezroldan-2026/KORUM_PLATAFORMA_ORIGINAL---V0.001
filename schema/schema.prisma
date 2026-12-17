@@ -221,6 +221,7 @@ enum ExemptPurposeType {
 enum ExemptionKind {
   DEFAULT // Importe exento por defecto del curso
   MEDAL // Beca de medalla
+  REFERRAL // Exención por recomendación (Sprint 5.25e, decisión 84)
 }
 
 /// De dónde sale una parte de la exención.
@@ -229,6 +230,7 @@ enum ExemptionLotSource {
   ENTITY_SIGNUP // Al darse de alta la entidad: el exento por defecto
   MEDAL_LEVEL_UP // Al subir de medalla: la diferencia de beca
   BALANCE // Saldo que ya tenía la entidad antes de seguirse por partes (migración del Sprint 5.18a2)
+  REFERRAL // Al publicar su primera iniciativa una entidad que esta recomendó (Sprint 5.25e); solo para el tipo REFERRAL
 }
 
 /// Cómo se aplican los tramos de comisión. FLAT: el tramo se elige por el importe total y se aplica a todo lo
@@ -809,6 +811,11 @@ model GlobalConfig {
   /// categoría exenta no cuenta: sigue al 0 %.
   exemptCapPerCampaignCents Int         @default(150000)
   exemptCapPerCampaignBps   Int         @default(5000)
+  /// Exención por recomendación (Sprint 5.25e, decisión 84): el programa encendido o apagado, el importe exento que recibe la entidad que recomienda (100 € por
+  /// defecto, de 1 € a 10.000 €) y cuántas recomendaciones se le premian como mucho por curso (3). Un cambio vale para lo que se conceda después. No son tarifas.
+  referralProgramActive     Boolean     @default(true)
+  referralExemptCents       Int         @default(10000)
+  referralRewardsPerYear    Int         @default(3)
   /// Meta máxima global (Sprint 5.18b, decisiones 77 y 146): ninguna campaña, taquilla ni venta de vales se publica con una meta mayor, salvo en una entidad con
   /// la suya propia (`Organization.maxGoalCents`). `null` (por defecto): sin límite. No es una tarifa: no mueve `tariffsChangedAt` ni avisa por email.
   maxGoalCents              Int?
@@ -867,21 +874,21 @@ model GlobalCategory {
 /// Ajustes operativos editables desde la consola del Super-Admin (no secretos).
 /// Claves documentadas en docs/DECISIONES_TECNICAS.md §6 (p. ej. "hucha.mode", "autoBoost.publicDisclosureDefault").
 model PlatformSetting {
-  key         String   @id
-  valueJson   Json
-  version     Int      @default(1)
-  updatedAt   DateTime @updatedAt
+  key       String   @id
+  valueJson Json
+  version   Int      @default(1)
+  updatedAt DateTime @updatedAt
 }
 
 /// Secretos editables desde la consola (credenciales Paycomet, API key de email...). Cifrados con ENCRYPTION_KEY.
 model PlatformSecret {
-  key         String   @id
-  ciphertext  String
-  iv          String
-  authTag     String
-  keyVersion  Int
-  hint        String? // Últimos 4 caracteres, para reconocerla sin mostrarla
-  updatedAt   DateTime @updatedAt
+  key        String   @id
+  ciphertext String
+  iv         String
+  authTag    String
+  keyVersion Int
+  hint       String? // Últimos 4 caracteres, para reconocerla sin mostrarla
+  updatedAt  DateTime @updatedAt
 }
 
 // -----------------------------------------------------------------------------
@@ -1044,146 +1051,148 @@ model RateLimit {
 // -----------------------------------------------------------------------------
 
 model Organization {
-  id                        String               @id
-  slug                      String               @unique
+  id                           String               @id
+  slug                         String               @unique
   /// Nombre público de la comunidad (p. ej. "CEIP Cervantes").
-  name                      String
+  name                         String
   /// Razón social de la entidad TITULAR de los fondos (p. ej. "AFA CEIP Cervantes").
-  legalName                 String
-  legalForm                 LegalForm
-  centerOwnership           CenterOwnership      @default(NOT_APPLICABLE)
-  vertical                  OrganizationVertical @default(SCHOOL)
-  province                  String
-  provinceCode              String?
+  legalName                    String
+  legalForm                    LegalForm
+  centerOwnership              CenterOwnership      @default(NOT_APPLICABLE)
+  vertical                     OrganizationVertical @default(SCHOOL)
+  province                     String
+  provinceCode                 String?
   /// Municipio y código postal que declara la entidad en el alta: el buscador de la portada los usa (ARQUITECTURA_LANDING §1.1).
-  city                      String?
-  postalCode                String?
+  city                         String?
+  postalCode                   String?
   /// Domicilio fiscal de la entidad (calle y número), para su factura completa (Sprint 5.20b, decisión 183): se pide en el alta, se edita en Ajustes y hace falta para
   /// enviar los documentos a revisión. Con el código postal, el municipio y la provincia forma la dirección de la factura.
-  fiscalAddress             String?
+  fiscalAddress                String?
   /// Email y móvil de quien dirige, tal como los dio en el alta (son de esa persona: solo se le enseñan a ella).
-  contactEmail              String?
-  contactPhone              String?
+  contactEmail                 String?
+  contactPhone                 String?
   /// Teléfono de la entidad (Sprint 4.2c), distinto del móvil de quien dirige: lo editan las dos personas firmantes y precarga el Modelo 182.
-  phone                     String?
-  cif                       String?              @unique
-  iban                      String?
-  walletId                  String               @unique
+  phone                        String?
+  cif                          String?              @unique
+  iban                         String?
+  walletId                     String               @unique
   /// Identificador de la cuenta destino en Paycomet (Split Id) tras el KYB.
-  paycometSplitId           String?              @unique
-  kybStatus                 KybStatus            @default(PENDING)
+  paycometSplitId              String?              @unique
+  kybStatus                    KybStatus            @default(PENDING)
   /// Cuándo envió la entidad sus documentos a revisión (`SUBMITTED`).
-  kybSubmittedAt            DateTime?
-  kybReviewedAt             DateTime?
+  kybSubmittedAt               DateTime?
+  kybReviewedAt                DateTime?
   /// Qué falta o hay que corregir, escrito por KORUM al devolver los documentos (`REJECTED`). Sin datos personales.
-  kybReviewNote             String?
-  health                    HealthStatus         @default(OK)
-  completedThisYear         Int                  @default(0)
-  completedHistorical       Int                  @default(0)
-  activeSponsorsCount       Int                  @default(0)
-  historicalSponsorsCount   Int                  @default(0)
-  medalRank                 Int                  @default(0) // 0 = sin medalla; 1 Bronce, 2 Plata, 3 Oro
+  kybReviewNote                String?
+  health                       HealthStatus         @default(OK)
+  completedThisYear            Int                  @default(0)
+  completedHistorical          Int                  @default(0)
+  activeSponsorsCount          Int                  @default(0)
+  historicalSponsorsCount      Int                  @default(0)
+  medalRank                    Int                  @default(0) // 0 = sin medalla; 1 Bronce, 2 Plata, 3 Oro
   /// Cuándo subió por última vez de nivel (Sprint 5.18a): el panel lo celebra durante 30 días. El nivel nunca baja.
-  medalRankReachedAt        DateTime?
+  medalRankReachedAt           DateTime?
   /// Régimen Ley 49/2002 declarado por la entidad. Solo emite certificados fiscales si además ley49VerifiedAt != null.
-  ley49                     Boolean              @default(false)
-  ley49VerifiedAt           DateTime?
-  customRules               Boolean              @default(false)
-  exemptLimitCents          Int                  @default(100000)
-  exemptRemainingCents      Int                  @default(100000)
-  medalGrantAvailableCents  Int                  @default(0)
-  medalGrantUsedInTitle     String?
+  ley49                        Boolean              @default(false)
+  ley49VerifiedAt              DateTime?
+  customRules                  Boolean              @default(false)
+  exemptLimitCents             Int                  @default(100000)
+  exemptRemainingCents         Int                  @default(100000)
+  medalGrantAvailableCents     Int                  @default(0)
+  medalGrantUsedInTitle        String?
   /// Beca de medalla concedida en el curso de cupos (Sprint 5.18a, decisión 134): la del nivel en la renovación y, al subir, hasta la del nivel nuevo. La subida
   /// suma solo lo que falta para llegar a la beca del nivel nuevo, aunque la consola haya cambiado las becas a mitad de curso.
-  medalGrantCourseCents     Int                  @default(0)
-  t1Bps                     Int                  @default(500)
-  t2Bps                     Int                  @default(400)
-  t3Bps                     Int                  @default(300)
+  medalGrantCourseCents        Int                  @default(0)
+  t1Bps                        Int                  @default(500)
+  t2Bps                        Int                  @default(400)
+  t3Bps                        Int                  @default(300)
   /// Gestión de KORUM de un comercio en modo publicidad; `sponsorDonationFeeBps`, la de un comercio que dona (Sprint 5.16a).
-  sponsorFeeBps             Int                  @default(1500)
-  sponsorDonationFeeBps     Int                  @default(1500)
-  fullIntegrityCheckCents   Int                  @default(180)
-  ticketFeeFixedCents       Int                  @default(45)
-  ticketFeeBps              Int                  @default(200)
+  sponsorFeeBps                Int                  @default(1500)
+  sponsorDonationFeeBps        Int                  @default(1500)
+  fullIntegrityCheckCents      Int                  @default(180)
+  ticketFeeFixedCents          Int                  @default(45)
+  ticketFeeBps                 Int                  @default(200)
   /// Copia de la tarifa de vales (fijo por compra + porcentaje): la global o, con `customRules`, la propia de la entidad.
-  voucherFeeFixedCents      Int                  @default(45)
-  voucherFeeBps             Int                  @default(200)
-  maintActive               Boolean              @default(false)
-  maintPerInitCents         Int                  @default(4900)
-  maintAnnualCapCents       Int                  @default(14700)
+  voucherFeeFixedCents         Int                  @default(45)
+  voucherFeeBps                Int                  @default(200)
+  maintActive                  Boolean              @default(false)
+  maintPerInitCents            Int                  @default(4900)
+  maintAnnualCapCents          Int                  @default(14700)
   /// Copia del tope de descuento por campaña (Sprint 5.18a2): el global o, con `customRules`, el propio de la entidad (ficha 360º).
-  exemptCapPerCampaignCents Int                  @default(150000)
-  exemptCapPerCampaignBps   Int                  @default(5000)
+  exemptCapPerCampaignCents    Int                  @default(150000)
+  exemptCapPerCampaignBps      Int                  @default(5000)
   /// Meta máxima propia de la entidad (Sprint 5.18b, decisiones 77 y 146): si la tiene, manda sobre la global, más alta o más baja. `null`: sigue la global.
   /// No es una copia de las reglas globales: solo la cambia la ficha 360º.
-  maxGoalCents              Int?
+  maxGoalCents                 Int?
   /// Campañas al 0 % por curso propias de la entidad (Sprint 5.20a2, decisión 166): si las tiene, mandan sobre las globales. `null`: sigue las globales.
-  exemptCampaignsPerYear    Int?
+  exemptCampaignsPerYear       Int?
   /// Coste de PAYCOMET propio de la entidad (Sprint 5.20a2, decisiones 167 y 172): porcentaje y fijo por cobro, los dos o ninguno. Vale para todo lo suyo (línea de la
   /// pasarela de sus campañas, margen de sus entradas y vales, coste asentado en cada cobro y BI). Es una tarifa: cambiarlo avisa a la entidad. `null`: el global.
-  gatewayPctBps             Int?
-  gatewayFixedCents         Int?
+  gatewayPctBps                Int?
+  gatewayFixedCents            Int?
   /// Última vez que cambiaron las tarifas de la entidad (Sprint 5.18, decisión 87): por el motor de reglas, si no tiene tarifa propia, o por su ficha 360º. El
   /// Estudio avisa si un borrador se guardó antes; lo ya publicado conserva lo que aceptó.
-  tariffsChangedAt          DateTime?
+  tariffsChangedAt             DateTime?
   /// «Descontad toda la deuda de nuestras liquidaciones» (Sprint 5.20c2, decisión 202): cada liquidación descuenta todo lo que quepa, sin los porcentajes de la
   /// etapa, hasta saldar lo que se debe; entonces se quita sola. La entidad la quita mientras no tenga una liquidación pedida. Quién la puso queda en la auditoría.
-  debtFullDeductionAt       DateTime?
+  debtFullDeductionAt          DateTime?
   /// Umbrales de las deudas propios de la entidad (Sprint 5.20c2b, decisiones 205 y 209): los cinco o ninguno (`null`: los del motor de reglas). Los fija el
   /// Super-Admin en la ficha 360º según el riesgo de la entidad, más o menos exigentes que los generales, con su motivo, y nunca por debajo de 15 días de plazo ni
   /// de 30 hasta el cobro entero. El plazo y el día del cobro entero valen para las deudas nuevas; el importe pequeño y los porcentajes, desde la liquidación siguiente.
-  debtTermDays              Int?
-  debtFullCollectionDays    Int?
-  debtSmallCents            Int?
-  debtInTermBps             Int?
-  debtOverdueBps            Int?
+  debtTermDays                 Int?
+  debtFullCollectionDays       Int?
+  debtSmallCents               Int?
+  debtInTermBps                Int?
+  debtOverdueBps               Int?
   /// Coste por devolución de PAYCOMET propio de la entidad (Sprint 5.20c2b, decisión 187): vale para lo que se asienta en cada devolución suya confirmada, el cargo
   /// por las devoluciones que provoca, su aviso del coste y el BI. Es una tarifa: su cambio se le avisa. `null`: el del motor de reglas.
-  refundFeeCents            Int?
+  refundFeeCents               Int?
   /// Lo concedido se respeta durante su plazo (Sprint 5.18, decisión 87): un cambio que empeora lo que la entidad tiene en el curso en marcha (bajar su importe sin
   /// comisión o subir el tope anual del mantenimiento) espera aquí a la renovación del curso siguiente. `null`: nada pendiente.
-  exemptLimitNextCents      Int?
-  maintAnnualCapNextCents   Int?
-  maintPaidCents            Int                  @default(0)
+  exemptLimitNextCents         Int?
+  maintAnnualCapNextCents      Int?
+  maintPaidCents               Int                  @default(0)
   /// Curso al que pertenecen los cupos anuales de arriba (p. ej. "2026-2027"). La renovación anual de cupos lo cambia;
   /// una campaña reservada en un curso anterior ya no devuelve cupo al curso nuevo.
-  quotaPeriod               String?
-  donationPresetsCents      Int[]                @default([1000, 2500, 5000])
-  defaultDonationIdx        Int                  @default(1)
-  sponsorTiersCents         Int[]                @default([10000, 25000, 50000])
-  sponsorRenewalRule        SponsorRenewalRule   @default(SOONEST)
+  quotaPeriod                  String?
+  donationPresetsCents         Int[]                @default([1000, 2500, 5000])
+  defaultDonationIdx           Int                  @default(1)
+  sponsorTiersCents            Int[]                @default([10000, 25000, 50000])
+  sponsorRenewalRule           SponsorRenewalRule   @default(SOONEST)
   /// Modo de sus comercios (Sprint 5.16a, decisión 23). Un cambio solo afecta a los pagos nuevos; lo decide una persona firmante, sin el Super-Admin.
-  sponsorMode               SponsorMode          @default(DONATION)
+  sponsorMode                  SponsorMode          @default(DONATION)
   /// Declaración de que la entidad puede facturar con IVA (requisito del modo publicidad), bajo su responsabilidad: cuándo (quién, en la auditoría). Se borra al
   /// volver a donación.
-  sponsorVatDeclaredAt      DateTime?
+  sponsorVatDeclaredAt         DateTime?
   /// Agradecimiento con el nombre a los comercios que donan (Sprint 5.16b, decisión 23): solo si la entidad lo activa, en su página de comercios, en orden
   /// alfabético y durante 12 meses desde cada donación. Lo cambia una persona firmante, con auditoría.
-  sponsorThanksEnabled      Boolean              @default(false)
-  participationGroupsJson   Json?
-  minVotes                  Int                  @default(30)
-  maxIdeaDays               Int                  @default(45)
-  brandPrimary              String               @default("#FF5A43")
-  brandSecondary            String               @default("#FFB800")
-  logoFileId                String?
-  bannerFileId              String?
+  sponsorThanksEnabled         Boolean              @default(false)
+  participationGroupsJson      Json?
+  minVotes                     Int                  @default(30)
+  maxIdeaDays                  Int                  @default(45)
+  brandPrimary                 String               @default("#FF5A43")
+  brandSecondary               String               @default("#FFB800")
+  logoFileId                   String?
+  bannerFileId                 String?
   /// Idioma en el que el centro redacta sus contenidos (la interfaz se traduce aparte).
-  contentLocale             Locale               @default(es)
+  contentLocale                Locale               @default(es)
   /// La portada pública puede indexarse en buscadores (decisión del centro en el onboarding).
-  publicIndexing            Boolean              @default(true)
+  publicIndexing               Boolean              @default(true)
   /// Cuántas firmas necesita la entidad para aprobar ideas y liberar fondos (decisión del promotor, 2026-11-12): `DOUBLE` (por defecto) exige a Dirección y
   /// Cofirma, dos personas distintas; `SINGLE` la elige la propia entidad y solo exige la de Dirección, bajo su responsabilidad. Lo cambia Dirección.
-  signatureMode             SignatureMode        @default(DOUBLE)
+  signatureMode                SignatureMode        @default(DOUBLE)
   /// Código de recomendación (Sprint 5.25c): lo genera la base de datos al crear la entidad (REC-XXXXXX, sin letras que se confundan). Va en el enlace al alta que la
   /// entidad comparte; no es un secreto ni un dato personal.
-  referralCode              String               @unique @default(dbgenerated("korum_new_referral_code()"))
+  referralCode                 String               @unique @default(dbgenerated("korum_new_referral_code()"))
+  /// Lo que queda de la exención por recomendación vigente del curso (Sprint 5.25e): la suma de sus partes `REFERRAL`, en la misma transacción que ellas.
+  referralExemptRemainingCents Int                  @default(0)
   /// Email general de la entidad (Sprint 5.10d), distinto del de quien dirige: lo editan las dos personas firmantes y recibe los avisos de la baja y de una
   /// suspensión (y, desde el Sprint 5.19, de cada liberación con firma única). Es de la entidad, no de una persona.
-  generalEmail              String?
+  generalEmail                 String?
   /// Cierre del acceso tras la baja o el cierre por KORUM (Sprint 5.10d): desde aquí el panel no se abre y la página deja de ser pública.
-  archivedAt                DateTime?
-  createdAt                 DateTime             @default(now())
-  updatedAt                 DateTime             @updatedAt
+  archivedAt                   DateTime?
+  createdAt                    DateTime             @default(now())
+  updatedAt                    DateTime             @updatedAt
 
   logoFile              FileAsset?                @relation("OrgLogo", fields: [logoFileId], references: [id], onDelete: SetNull)
   bannerFile            FileAsset?                @relation("OrgBanner", fields: [bannerFileId], references: [id], onDelete: SetNull)
@@ -1238,19 +1247,50 @@ enum ReferralSource {
   SETTINGS
 }
 
-/// Quién recomendó a quién (Sprint 5.25c, decisión 84). Una entidad nueva solo cuenta una recomendación (única por recomendada) y nunca de sí misma (lo vigila la base). No
-/// mueve dinero: la exención por recomendación es del Sprint 5.25e. Quién lo escribió queda en la auditoría. Los dos identificadores y la fecha no se cambian.
-model EntityReferral {
-  id                     Int            @id @default(autoincrement())
-  referrerOrganizationId String
-  referredOrganizationId String         @unique
-  source                 ReferralSource
-  createdAt              DateTime       @default(now())
+/// Premio de una recomendación (Sprint 5.25e): concedido, sin premio (con su motivo) o anulado por el Super-Admin.
+enum ReferralRewardStatus {
+  GRANTED
+  NOT_GRANTED
+  CANCELLED
+}
 
-  referrer Organization @relation("ReferralsGiven", fields: [referrerOrganizationId], references: [id], onDelete: Restrict)
-  referred Organization @relation("ReferredBy", fields: [referredOrganizationId], references: [id], onDelete: Restrict)
+/// Por qué una recomendación quedó sin premio (decisiones del promotor del 2026-12-17). No se vuelve a decidir después.
+enum ReferralRewardReason {
+  PROGRAM_OFF // El programa estaba apagado
+  YEAR_CAP // La entidad ya tenía las recomendaciones premiadas de su curso
+  REFERRER_SUSPENDED // La entidad que recomendó estaba suspendida
+  REFERRER_LEAVING // Había pedido la baja o KORUM había anunciado su cierre
+  REFERRER_CLOSED // Ya estaba cerrada
+  FOR_PROFIT_SCHOOL // Colegio con ánimo de lucro: no publica campañas con presupuesto
+  SAME_PEOPLE // Alguna persona firma en las dos entidades
+  SAME_NIF // Las dos tienen el mismo NIF
+  RECIPROCAL // La recomendada ya había recomendado antes a la que la recomienda
+}
+
+/// Quién recomendó a quién (Sprint 5.25c, decisión 84). Una entidad nueva solo cuenta una recomendación (única por recomendada) y nunca de sí misma (lo vigila la base).
+/// Quién lo escribió queda en la auditoría. Los dos identificadores y la fecha no se cambian. **Premio (Sprint 5.25e):** cuando la recomendada publica su primera
+/// iniciativa se decide una sola vez si la que recomendó recibe la exención (`rewardLotId`, su parte `REFERRAL`) o no (`rewardReason`); lo concedido solo puede
+/// anularlo el Super-Admin mientras no se haya usado. La base lo vigila (`entity_referral_immutable`).
+model EntityReferral {
+  id                     Int                   @id @default(autoincrement())
+  referrerOrganizationId String
+  referredOrganizationId String                @unique
+  source                 ReferralSource
+  createdAt              DateTime              @default(now())
+  rewardStatus           ReferralRewardStatus?
+  rewardReason           ReferralRewardReason?
+  rewardDecidedAt        DateTime?
+  /// Curso de la entidad que recomendó al decidirse (cuenta para el tope por curso).
+  rewardPeriod           String?
+  rewardLotId            Int?                  @unique
+  rewardCancelledAt      DateTime?
+
+  referrer  Organization  @relation("ReferralsGiven", fields: [referrerOrganizationId], references: [id], onDelete: Restrict)
+  referred  Organization  @relation("ReferredBy", fields: [referredOrganizationId], references: [id], onDelete: Restrict)
+  rewardLot ExemptionLot? @relation(fields: [rewardLotId], references: [id], onDelete: Restrict)
 
   @@index([referrerOrganizationId])
+  @@index([referrerOrganizationId, rewardPeriod])
 }
 
 /// Una parte de la exención sin comisión de una entidad, con su importe y su plazo (Sprint 5.18a2, decisión 135): el exento por defecto del curso o del alta y
@@ -1279,6 +1319,7 @@ model ExemptionLot {
 
   organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   uses         ExemptionLotUse[]
+  referral     EntityReferral?
 
   @@index([organizationId, kind, expiredAt])
   @@index([expiredAt, expiresAt])
@@ -1541,6 +1582,8 @@ model Initiative {
   showPublicBreakdown        Boolean            @default(true)
   defaultExemptAppliedCents  Int                @default(0)
   medalExemptAppliedCents    Int                @default(0)
+  /// Exención por recomendación que usa la campaña (Sprint 5.25e): como la beca, se reserva al publicar y vuelve si se cancela o se devuelve.
+  referralExemptAppliedCents Int                @default(0)
   /// Reserva de cupos de la entidad (exento anual, beca de medalla y tope de mantenimiento). Se reserva al pasar a
   /// FUNDRAISING y se devuelve si la campaña se cancela o se reembolsa. Las dos marcas hacen ambas operaciones idempotentes.
   quotaReservedAt            DateTime?
@@ -1549,6 +1592,7 @@ model Initiative {
   /// aunque el presupuesto cambie después, y solo si los cupos de la entidad siguen siendo del mismo curso.
   quotaReservedExemptCents   Int                @default(0)
   quotaReservedMedalCents    Int                @default(0)
+  quotaReservedReferralCents Int                @default(0)
   quotaReservedMaintCents    Int                @default(0)
   quotaReservedPeriod        String?
   medalRankApplied           Int                @default(0)
@@ -2394,23 +2438,23 @@ model EscrowLedgerEntry {
 
 /// Token de tarjeta de Paycomet (JET-ID: idUser + tokenUser), siempre cifrado. Nunca se guarda el PAN.
 model PaymentMethodToken {
-  id                 Int                  @id @default(autoincrement())
-  userId             String?
-  provider           String               @default("paycomet")
-  idUserEnc          String
-  tokenUserEnc       String
-  keyVersion         Int
-  brand              String?
-  last4              String?
-  expiresMonth       Int?
-  expiresYear        Int?
-  createdAt          DateTime             @default(now())
-  revokedAt          DateTime?
+  id                Int                  @id @default(autoincrement())
+  userId            String?
+  provider          String               @default("paycomet")
+  idUserEnc         String
+  tokenUserEnc      String
+  keyVersion        Int
+  brand             String?
+  last4             String?
+  expiresMonth      Int?
+  expiresYear       Int?
+  createdAt         DateTime             @default(now())
+  revokedAt         DateTime?
   /// Borrada también en Paycomet (supresión de la cuenta). Hasta entonces se conserva el token cifrado para poder pedir el borrado.
-  providerDeletedAt  DateTime?
-  user               User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
-  sponsors           Sponsor[]
-  subscriptions      WalletSubscription[]
+  providerDeletedAt DateTime?
+  user              User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
+  sponsors          Sponsor[]
+  subscriptions     WalletSubscription[]
 }
 
 /// Aportación mensual programada a una entidad (modo PLEDGE, Sprint 3.8): cada mes se cobra con la tarjeta guardada en Paycomet y va como
@@ -2872,22 +2916,22 @@ model SupportTicketAttachment {
 // -----------------------------------------------------------------------------
 
 model FileAsset {
-  id             String         @id @default(cuid())
-  bucket         String
-  objectKey      String         @unique
-  visibility     FileVisibility
-  purpose        FilePurpose
-  mimeType       String
-  sizeBytes      Int
-  sha256         String
-  organizationId String?
-  uploadedById   String?
+  id               String         @id @default(cuid())
+  bucket           String
+  objectKey        String         @unique
+  visibility       FileVisibility
+  purpose          FilePurpose
+  mimeType         String
+  sizeBytes        Int
+  sha256           String
+  organizationId   String?
+  uploadedById     String?
   /// Fecha hasta la que hay que conservarlo por ley (facturas, KYB). El borrado lo hace DATA_RETENTION_PURGE.
-  retainUntil    DateTime?
-  deletedAt      DateTime?
+  retainUntil      DateTime?
+  deletedAt        DateTime?
   /// Sprint 5.24a (`L-102`): cuándo se confirmó que un fichero público retirado ya no está en el almacén. Vacío con `deletedAt`: la limpieza diaria lo reintenta.
   storageRemovedAt DateTime?
-  createdAt      DateTime       @default(now())
+  createdAt        DateTime       @default(now())
 
   organization             Organization?            @relation("OrgFiles", fields: [organizationId], references: [id], onDelete: Restrict)
   orgLogos                 Organization[]           @relation("OrgLogo")

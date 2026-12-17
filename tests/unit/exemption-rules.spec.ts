@@ -84,7 +84,7 @@ describe('QA-FIN13 · orden de uso de las partes', () => {
 
   it('primero lo que antes caduca; a igual fecha, el exento; sin las vencidas ni las gastadas', () => {
     expect(usableLots(lots, now).map((lot) => lot.id)).toEqual([1, 2, 3]);
-    expect(remainingByKind(lots, now)).toEqual({ DEFAULT: 100_000, MEDAL: 80_000 });
+    expect(remainingByKind(lots, now)).toEqual({ DEFAULT: 100_000, MEDAL: 80_000, REFERRAL: 0 });
     expect(medalExpiresFirst(lots, now)).toBe(false);
     expect(medalExpiresFirst([lots[0]!, { ...lots[1]!, expiresAt: new Date('2027-03-01T23:00:00Z') }], now)).toBe(true);
   });
@@ -169,6 +169,21 @@ describe('QA-FIN13 · tope de descuento por campaña (decisión 136)', () => {
     const exempt = calculateStudioBudgetTCO({ ...base, costMatCents: 800_000, isCategoryExempt: true, exemptCap: cap });
     expect([exempt.bracketFeeCents, exempt.defaultExemptUsedCents, exempt.exemptCapAppliedCents]).toEqual([0, 0, null]);
   });
+
+  it('la exención por recomendación va detrás de las demás, con su ahorro, y cuenta dentro del tope (Sprint 5.25e, N29)', () => {
+    const cap = { maxCents: 150_000, maxBps: 5_000 };
+    // 3.000 € de neto, 1.000 € de exento y 100 € por recomendación: sin tope se usan los dos y la recomendación ahorra su 5 %.
+    const free = calculateStudioBudgetTCO({ ...base, costMatCents: 300_000, referralExemptAvailableCents: 10_000 });
+    expect([free.defaultExemptUsedCents, free.referralExemptUsedCents, free.referralSavedCents, free.bracketFeeCents]).toEqual([100_000, 10_000, 500, 9_500]);
+    // Con la beca de 500 € el tope de 1.500 € se llena antes: la recomendación queda para la campaña siguiente.
+    const capped = calculateStudioBudgetTCO({ ...base, costMatCents: 300_000, medalGrantAvailableCents: 50_000, referralExemptAvailableCents: 10_000, exemptCap: cap });
+    expect([capped.defaultExemptUsedCents, capped.medalExemptUsedCents, capped.referralExemptUsedCents, capped.exemptCapAppliedCents]).toEqual([100_000, 50_000, 0, 150_000]);
+    // Si caduca antes, se gasta primero.
+    const first = calculateStudioBudgetTCO({ ...base, costMatCents: 300_000, referralExemptAvailableCents: 10_000, exemptCap: cap, exemptionOrder: [{ kind: 'REFERRAL', remainingCents: 10_000 }, { kind: 'DEFAULT', remainingCents: 100_000 }] });
+    expect([first.referralExemptUsedCents, first.defaultExemptUsedCents]).toEqual([10_000, 100_000]);
+    // En una categoría al 0 % no se usa.
+    expect(calculateStudioBudgetTCO({ ...base, isCategoryExempt: true, referralExemptAvailableCents: 10_000 }).referralExemptUsedCents).toBe(0);
+  });
 });
 
 describe('QA-FIN13 · salud de precios con el tope por campaña', () => {
@@ -202,6 +217,15 @@ describe('QA-FIN13 · salud de precios con el tope por campaña', () => {
     expect(negative?.params).toMatchObject({ netCents: 200_000, exemptCents: 150_000, feeCents: 2_500, feeBaseCents: 2_066, uncoveredCents: 2_957, lossCents: 891 });
     expect((negative?.params.lossCents ?? 0) > 0).toBe(true);
     expect(negative?.params.lossCents).toBe((negative?.params.uncoveredCents ?? 0) - 2_066);
+  });
+
+  it('cuenta también las exenciones por recomendación del curso (Sprint 5.25e): sin tope y sin medalla, 1.000 € de recomendación hacen gratis una campaña de 2.000 €', () => {
+    const noCap = { ...defaults, exemptCapPerCampaignBps: 10_000, exemptCapPerCampaignCents: 10_000_000 };
+    const without = evaluatePricingHealth(noCap, {}, { maxMedalGrantCents: 0 }).find((alert) => alert.code === 'EXEMPT_CAP_NO_REVENUE');
+    const withReferral = evaluatePricingHealth(noCap, {}, { maxMedalGrantCents: 0, maxReferralExemptCents: 100_000 }).find((alert) => alert.code === 'EXEMPT_CAP_NO_REVENUE');
+    expect(without?.params).toMatchObject({ netCents: 100_000, maxExemptCents: 100_000 });
+    expect(withReferral?.params).toMatchObject({ netCents: 200_000, exemptCents: 200_000, maxExemptCents: 200_000 });
+    expect(withReferral?.fingerprint).not.toBe(without?.fingerprint);
   });
 
   it('la huella cambia con los topes: una aceptación anterior deja de valer', () => {

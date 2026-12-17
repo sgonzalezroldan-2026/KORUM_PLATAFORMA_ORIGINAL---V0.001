@@ -19,6 +19,7 @@ export { renewOrganizationQuotas } from './quota-renewal';
  * - Bloqueo optimista sobre los cupos de la entidad: dos campañas nunca se quedan el mismo cupo.
  * - **Partes con plazo (Sprint 5.18a2, decisión 135):** el exento y la beca se gastan de sus partes vigentes, primero lo que antes caduca, y cada uso queda anotado;
  *   al devolver, cada parte recupera lo suyo solo si aún vale (`exemption-lots.ts`). Antes de reservar o devolver se cierran las partes vencidas.
+ * - **Exención por recomendación (Sprint 5.25e, decisión 84):** se reserva, se gasta de sus partes y se devuelve igual que la beca de medalla.
  */
 
 export class InsufficientQuotaError extends Error {
@@ -47,11 +48,13 @@ const QUOTA_FIELDS = {
   title: true,
   defaultExemptAppliedCents: true,
   medalExemptAppliedCents: true,
+  referralExemptAppliedCents: true,
   maintFeeCents: true,
   quotaReservedAt: true,
   quotaReleasedAt: true,
   quotaReservedExemptCents: true,
   quotaReservedMedalCents: true,
+  quotaReservedReferralCents: true,
   quotaReservedMaintCents: true,
   quotaReservedPeriod: true
 } as const;
@@ -60,14 +63,26 @@ const ORG_FIELDS = {
   exemptLimitCents: true,
   exemptRemainingCents: true,
   medalGrantAvailableCents: true,
+  referralExemptRemainingCents: true,
   medalRank: true,
   maintPaidCents: true,
   maintAnnualCapCents: true,
   quotaPeriod: true
 } as const;
 
-type OrgQuotas = { exemptLimitCents: number; exemptRemainingCents: number; medalGrantAvailableCents: number; medalRank: number; maintPaidCents: number; maintAnnualCapCents: number; quotaPeriod: string | null };
-type QuotaTarget = { exemptRemainingCents: number; medalGrantAvailableCents: number; maintPaidCents: number };
+type OrgQuotas = {
+  exemptLimitCents: number;
+  exemptRemainingCents: number;
+  medalGrantAvailableCents: number;
+  referralExemptRemainingCents: number;
+  medalRank: number;
+  maintPaidCents: number;
+  maintAnnualCapCents: number;
+  quotaPeriod: string | null;
+};
+type QuotaTarget = { exemptRemainingCents: number; medalGrantAvailableCents: number; referralExemptRemainingCents: number; maintPaidCents: number };
+/** Los cupos sin tocar (una devolución de otro curso no abona nada). */
+const unchanged = (current: OrgQuotas): QuotaTarget => ({ exemptRemainingCents: current.exemptRemainingCents, medalGrantAvailableCents: current.medalGrantAvailableCents, referralExemptRemainingCents: current.referralExemptRemainingCents, maintPaidCents: current.maintPaidCents });
 
 function assertAmount(initiativeId: number, name: string, value: number) {
   if (!Number.isSafeInteger(value) || value < 0) throw new RangeError(`La iniciativa ${initiativeId} tiene un ${name} no válido: ${String(value)}`);
@@ -86,6 +101,7 @@ async function updateOrganizationQuotas(tx: Db, organizationId: string, next: (c
         id: organizationId,
         exemptRemainingCents: current.exemptRemainingCents,
         medalGrantAvailableCents: current.medalGrantAvailableCents,
+        referralExemptRemainingCents: current.referralExemptRemainingCents,
         maintPaidCents: current.maintPaidCents,
         quotaPeriod: current.quotaPeriod
       },
@@ -106,13 +122,13 @@ export async function reserveInitiativeQuotas(db: Db, initiativeId: number, now:
     const before = await tx.initiative.findUniqueOrThrow({ where: { id: initiativeId }, select: QUOTA_FIELDS });
     if (before.quotaReservedAt && !before.quotaReleasedAt) return { reserved: false };
 
-    const amounts = { exempt: before.defaultExemptAppliedCents, medal: before.medalExemptAppliedCents, maint: before.maintFeeCents };
+    const amounts = { exempt: before.defaultExemptAppliedCents, medal: before.medalExemptAppliedCents, referral: before.referralExemptAppliedCents, maint: before.maintFeeCents };
     for (const [name, value] of Object.entries(amounts)) assertAmount(initiativeId, name, value);
 
     // 1. Marca la iniciativa (y bloquea su fila) solo si nadie la ha reservado entre medias.
     const marked = await tx.initiative.updateMany({
       where: { id: initiativeId, quotaReservedAt: before.quotaReservedAt, quotaReleasedAt: before.quotaReleasedAt },
-      data: { quotaReservedAt: new Date(), quotaReleasedAt: null, quotaReservedExemptCents: amounts.exempt, quotaReservedMedalCents: amounts.medal, quotaReservedMaintCents: amounts.maint }
+      data: { quotaReservedAt: new Date(), quotaReleasedAt: null, quotaReservedExemptCents: amounts.exempt, quotaReservedMedalCents: amounts.medal, quotaReservedReferralCents: amounts.referral, quotaReservedMaintCents: amounts.maint }
     });
     if (marked.count === 0) return { reserved: false };
 
@@ -123,7 +139,7 @@ export async function reserveInitiativeQuotas(db: Db, initiativeId: number, now:
       // La entidad queda bloqueada desde aquí (iniciativa → entidad, el orden de siempre): nadie gasta ni devuelve sus partes hasta que confirmemos.
       await lockOrganizationRow(tx, before.organizationId);
       const { quotaPeriod } = await tx.organization.findUniqueOrThrow({ where: { id: before.organizationId }, select: { quotaPeriod: true } });
-      if (quotaPeriod !== null) await renewOrganizationQuotas(tx, before.organizationId, academicYearFor(now), now);
+      if (quotaPeriod !== null) await renewOrganizationQuotas(tx, before.organizationId, academicYearFor(now), now, { courseStart: false });
       // Lo que caducó ya no se puede reservar (basta con publicar antes de la fecha): se cierra antes de comprobar el cupo.
       await syncExemptionLots(tx, before.organizationId, now);
       const org = await updateOrganizationQuotas(tx, before.organizationId, (current) => {
@@ -133,21 +149,25 @@ export async function reserveInitiativeQuotas(db: Db, initiativeId: number, now:
         if (current.medalGrantAvailableCents < amounts.medal) {
           throw new InsufficientQuotaError(before.organizationId, `beca de medalla disponible ${current.medalGrantAvailableCents} < ${amounts.medal} céntimos`);
         }
+        if (current.referralExemptRemainingCents < amounts.referral) {
+          throw new InsufficientQuotaError(before.organizationId, `exención por recomendación disponible ${current.referralExemptRemainingCents} < ${amounts.referral} céntimos`);
+        }
         if (current.maintPaidCents + amounts.maint > current.maintAnnualCapCents) {
           throw new InsufficientQuotaError(before.organizationId, `el mantenimiento superaría el tope anual (${current.maintAnnualCapCents} céntimos)`);
         }
         return {
           exemptRemainingCents: current.exemptRemainingCents - amounts.exempt,
           medalGrantAvailableCents: current.medalGrantAvailableCents - amounts.medal,
+          referralExemptRemainingCents: current.referralExemptRemainingCents - amounts.referral,
           maintPaidCents: current.maintPaidCents + amounts.maint
         };
       });
       try {
-        await consumeExemptionLots(tx, before.organizationId, org.quotaPeriod, initiativeId, { DEFAULT: amounts.exempt, MEDAL: amounts.medal }, now);
+        await consumeExemptionLots(tx, before.organizationId, org.quotaPeriod, initiativeId, { DEFAULT: amounts.exempt, MEDAL: amounts.medal, REFERRAL: amounts.referral }, now);
       } catch (error) {
         // Con la entidad bloqueada y las cachés recién cuadradas con sus partes no debería ocurrir; si ocurre, las cachés vuelven a lo leído y se rechaza la reserva.
         if (!(error instanceof RangeError || error instanceof ExemptionLotsConcurrencyError)) throw error;
-        await tx.organization.update({ where: { id: before.organizationId }, data: { exemptRemainingCents: org.exemptRemainingCents, medalGrantAvailableCents: org.medalGrantAvailableCents, maintPaidCents: org.maintPaidCents } });
+        await tx.organization.update({ where: { id: before.organizationId }, data: unchanged(org) });
         throw new QuotaConcurrencyError(before.organizationId);
       }
       await tx.initiative.update({ where: { id: initiativeId }, data: { quotaReservedPeriod: org.quotaPeriod } });
@@ -164,6 +184,7 @@ export async function reserveInitiativeQuotas(db: Db, initiativeId: number, now:
           quotaReleasedAt: before.quotaReleasedAt,
           quotaReservedExemptCents: before.quotaReservedExemptCents,
           quotaReservedMedalCents: before.quotaReservedMedalCents,
+          quotaReservedReferralCents: before.quotaReservedReferralCents,
           quotaReservedMaintCents: before.quotaReservedMaintCents,
           quotaReservedPeriod: before.quotaReservedPeriod
         }
@@ -201,19 +222,25 @@ export async function releaseInitiativeQuotas(db: Db, initiativeId: number, now:
       throw asQuotaError(error, before.organizationId);
     }
     await syncExemptionLots(tx, before.organizationId, now);
-    const back = await releaseExemptionLots(tx, before.organizationId, initiativeId, { period: before.quotaReservedPeriod, reservedAt: before.quotaReservedAt, DEFAULT: before.quotaReservedExemptCents, MEDAL: before.quotaReservedMedalCents }, now);
+    const back = await releaseExemptionLots(
+      tx,
+      before.organizationId,
+      initiativeId,
+      { period: before.quotaReservedPeriod, reservedAt: before.quotaReservedAt, DEFAULT: before.quotaReservedExemptCents, MEDAL: before.quotaReservedMedalCents, REFERRAL: before.quotaReservedReferralCents },
+      now
+    );
     try {
       await updateOrganizationQuotas(tx, before.organizationId, (current) => {
         credited = (current.quotaPeriod ?? null) === (before.quotaReservedPeriod ?? null);
-        if (!credited) {
-          return { exemptRemainingCents: current.exemptRemainingCents, medalGrantAvailableCents: current.medalGrantAvailableCents, maintPaidCents: current.maintPaidCents };
-        }
+        if (!credited) return unchanged(current);
         return {
           // Vuelve lo que sus partes han recuperado (`releaseExemptionLots`): lo reservado, salvo lo de las partes ya caducadas. La beca no tiene tope con la del nivel: el
           // motor de reglas puede bajarla a mitad de curso mientras la entidad conserva la que tenía (auditoría financiera del 5.3, I3). La condición de mismo curso de
           // arriba (`quotaReservedPeriod`) ya impide abonar un cupo de otro curso.
           exemptRemainingCents: Math.min(current.exemptLimitCents, current.exemptRemainingCents + back.DEFAULT),
           medalGrantAvailableCents: current.medalGrantAvailableCents + back.MEDAL,
+          // La recomendación vuelve a su parte solo si aún vale (`releaseExemptionLots`), sin tope: su importe lo fija cada parte.
+          referralExemptRemainingCents: current.referralExemptRemainingCents + back.REFERRAL,
           maintPaidCents: Math.max(0, current.maintPaidCents - before.quotaReservedMaintCents)
         };
       });
@@ -257,7 +284,7 @@ export async function shrinkReservedMaintenance(db: Db, initiativeId: number, ne
     await updateOrganizationQuotas(tx, before.organizationId, (current) => {
       credited = (current.quotaPeriod ?? null) === (before.quotaReservedPeriod ?? null);
       const maintPaidCents = credited ? Math.max(0, current.maintPaidCents - releasedCents) : current.maintPaidCents;
-      return { exemptRemainingCents: current.exemptRemainingCents, medalGrantAvailableCents: current.medalGrantAvailableCents, maintPaidCents };
+      return { ...unchanged(current), maintPaidCents };
     });
     return { releasedCents: credited ? releasedCents : 0 };
   });

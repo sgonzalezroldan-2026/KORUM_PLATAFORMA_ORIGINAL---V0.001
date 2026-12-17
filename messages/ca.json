@@ -1661,7 +1661,8 @@
     "exemption": {
       "kinds": {
         "DEFAULT": "Import exempt del curs",
-        "MEDAL": "Beca de la medalla"
+        "MEDAL": "Beca de la medalla",
+        "REFERRAL": "Exempció per recomanació"
       },
       "partValue": "{amount}, fins al {date}",
       "publishInTime": "N’hi ha prou de publicar la campanya abans de cada data (23:59, hora d’Espanya). El que no feu servir a temps caduca, i si una campanya es cancel·la o es retorna, el que havia reservat torna només si encara no ha caducat.",
@@ -2367,6 +2368,32 @@
           "boost": "Campanyes amb 💎 Auto-Impuls rendible"
         }
       }
+    },
+    "referral": {
+      "exemptionGranted": {
+        "subject": "Gràcies per recomanar KORUM: {amount} sense comissió",
+        "preheader": "{referred} ja ha publicat la seva primera iniciativa.",
+        "title": "La vostra recomanació ja ha sumat",
+        "body": "{referred}, l’entitat que vau recomanar, ha publicat la seva primera iniciativa a KORUM. Com a agraïment, {organization} té {amount} sense comissió de plataforma per a una propera campanya amb pressupost, fins al {date}."
+      },
+      "notMoney": "No són diners ni es poden retirar: és comissió que KORUM deixa de cobrar-vos. El cost de la passarel·la de pagament s’aplica sempre.",
+      "explanation": "El motiu, en paraules de KORUM: {explanation}",
+      "facts": {
+        "referred": "Entitat recomanada",
+        "before": "Import anterior"
+      },
+      "exemptionChanged": {
+        "subject": "Ha canviat la vostra exempció per recomanació",
+        "preheader": "Ara és de {amount}, fins al {date}.",
+        "title": "Hem canviat la vostra exempció per recomanació",
+        "body": "L’exempció per recomanar {referred} passa de {before} a {amount} sense comissió, i continua valent fins al {date}."
+      },
+      "exemptionCancelled": {
+        "subject": "Hem anul·lat la vostra exempció per recomanació",
+        "preheader": "La de {before} per recomanar {referred}.",
+        "title": "Exempció per recomanació anul·lada",
+        "body": "Hem anul·lat l’exempció de {before} sense comissió per recomanar {referred}, que encara no havíeu fet servir."
+      }
     }
   },
   "nav": {
@@ -2522,6 +2549,8 @@
       "gatewayValue": "{gatewayRate} més {gatewayFixed} per aportació, amb el seu IVA, inclosos a la meta que veuen les famílies",
       "ticketsLabel": "Entrades",
       "ticketsValue": "«Despeses de gestió digital»: {ticketFixed} més el {ticketRate} del preu, sempre desglossades abans de pagar",
+      "referralLabel": "Per recomanar KORUM a una altra entitat",
+      "referralValue": "{referralExempt} sense comissió de plataforma per a una propera campanya amb pressupost, per cada entitat que recomaneu i que publiqui la seva primera iniciativa (com a màxim {referralPerYear} per curs escolar, i valen com a màxim fins al final del curs). No són diners: és comissió que KORUM deixa de cobrar",
       "sponsorsLabel": "Patrocini de comerços",
       "sponsorsValue": "El 100 % del nivell triat arriba a la iniciativa. El fee de gestió publicitària ({sponsorFee} més IVA) se suma a sobre i el paga el comerç",
       "voluntaryLabel": "Aportació voluntària a KORUM",
@@ -3496,7 +3525,8 @@
         "publishInTime": "N’hi ha prou de publicar la campanya abans de cada data (23:59, hora d’Espanya). El que no es fa servir a temps caduca.",
         "cap": "Cada campanya pot fer servir com a màxim el {pct} del que rep l’entitat, i mai més de {amount}, sense comissió. El que sobra queda per a la següent.",
         "capAmountOnly": "Cada campanya pot fer servir com a màxim {amount} sense comissió. El que sobra queda per a la següent.",
-        "partExpired": "{amount} van caducar el {date} sense fer-se servir"
+        "partExpired": "{amount} van caducar el {date} sense fer-se servir",
+        "referral": "Exempció per recomanació: <strong>{amount}</strong> sense comissió de plataforma."
       },
       "kybLink": "Veure els documents",
       "kybLinkFix": "Corregir els documents"
@@ -5223,13 +5253,15 @@
         "badgeVouchers": "Vals",
         "goalLabelVouchers": "Meta (vals venuts)",
         "exemptCap": "Límit per campanya: aquesta campanya fa servir com a màxim {cap} sense comissió (el {pct} del que rep l’entitat, i mai més de {amount}). Us queden {left} per a la campanya següent, fins a la data de cada part.",
-        "exemptPart": "{part, select, MEDAL {Beca de medalla} other {Import exempt}}: {amount} disponibles fins al {date}",
+        "exemptPart": "{part, select, MEDAL {Beca de medalla} REFERRAL {Exempció per recomanació} other {Import exempt}}: {amount} disponibles fins al {date}",
         "exemptCapAmountOnly": "Límit per campanya: aquesta campanya fa servir com a màxim {cap} sense comissió. Us queden {left} per a la campanya següent, fins a la data de cada part.",
         "exemptNone": "Ara no us queda import sense comissió: el del curs ja s’ha fet servir o ha caducat. El veieu amb les seves dates a la capçalera del panell.",
         "ticketGatewayNotCovered": "Cost de la passarel·la (la gestió no el cobreix)",
         "gatewayNotCoveredZero": "Per cada entrada, les Despeses de gestió digital, sense el seu IVA, paguen just el cobrament de PAYCOMET, sense cap marge.",
         "goalCap": "Meta màxima de la vostra entitat: {cap}",
-        "exemptGatewayNote": "0 % de comissió de la plataforma: KORUM no cobra comissió per aquesta campanya. El cost de la passarel·la de pagament (PAYCOMET), amb el seu IVA, s’aplica sempre, perquè és d’un tercer i no de KORUM."
+        "exemptGatewayNote": "0 % de comissió de la plataforma: KORUM no cobra comissió per aquesta campanya. El cost de la passarel·la de pagament (PAYCOMET), amb el seu IVA, s’aplica sempre, perquè és d’un tercer i no de KORUM.",
+        "lineReferral": "Exempció per recomanació",
+        "atZeroReferral": "{amount} al 0 % (estalvi {saved})"
       },
       "blockers": {
         "title": "Per publicar falta:",
@@ -6746,7 +6778,35 @@
           "ALREADY_SET": "Ja està anotat qui us va recomanar.",
           "ALREADY_PUBLISHED": "Ja heu publicat alguna cosa: el codi només es podia anotar abans.",
           "FORBIDDEN": "No es pot anotar amb aquest compte. Cal ser signant i haver confirmat el segon factor.",
-          "FAILED": "No s’ha pogut desar. Torneu-ho a provar."
+          "FAILED": "No s’ha pogut desar. Torneu-ho a provar.",
+          "RATE_LIMITED": "Massa intents seguits. Espereu una hora i torneu a provar amb el codi."
+        }
+      },
+      "reward": {
+        "offer": "Quan una entitat que recomaneu publiqui la seva primera iniciativa, rebeu {amount} sense comissió de plataforma per a una propera campanya amb pressupost (fins a {count, plural, one {# recomanació} other {# recomanacions}} per curs); el que es concedeix val com a màxim fins al final del curs.",
+        "thisCourse": "Aquest curs: {done} de {count}.",
+        "listTitle": "Entitats que heu portat",
+        "notMoney": "L’exempció per recomanació no són diners: és comissió que KORUM deixa de cobrar-vos. Val com a màxim fins al final del curs.",
+        "state": {
+          "PENDING": "Encara no ha publicat res",
+          "GRANTED": "{amount} sense comissió, fins al {date}",
+          "GRANTED_PARTIAL": "{amount} sense comissió; us en queden {left}, fins al {date}",
+          "GRANTED_USED": "{amount} sense comissió, ja fets servir en una campanya",
+          "GRANTED_EXPIRED": "{amount} sense comissió: el que no es va fer servir ja ha caducat",
+          "GRANTED_PLAIN": "Atorgada",
+          "CANCELLED": "Exempció anul·lada per KORUM"
+        },
+        "reason": {
+          "PROGRAM_OFF": "Sense exempció: el programa estava en pausa",
+          "YEAR_CAP": "Sense exempció: ja teníeu totes les d’aquest curs",
+          "REFERRER_SUSPENDED": "Sense exempció: la vostra entitat estava suspesa",
+          "REFERRER_LEAVING": "Sense exempció: la vostra entitat s’estava donant de baixa",
+          "REFERRER_CLOSED": "Sense exempció",
+          "FOR_PROFIT_SCHOOL": "Sense exempció: no publiqueu campanyes amb pressupost",
+          "SAME_PEOPLE": "Sense exempció: algú signa a les dues entitats",
+          "SAME_NIF": "Sense exempció: les dues entitats tenen el mateix NIF",
+          "RECIPROCAL": "Sense exempció: aquella entitat us havia recomanat abans",
+          "OTHER": "Sense exempció"
         }
       }
     },
@@ -8530,7 +8590,8 @@
         "devoluciones": "Devolucions",
         "avisos-de-riesgo": "Avisos de risc",
         "deudas": "Deutes",
-        "campanas-al-0": "Límit de campanyes al 0 %"
+        "campanas-al-0": "Límit de campanyes al 0 %",
+        "recomendacion": "Recomanació"
       },
       "unit": {
         "eur": "€",
@@ -8745,6 +8806,10 @@
       "exemptSlots": {
         "title": "Campanyes al 0 % per curs",
         "hint": "Quantes campanyes d’una categoria al 0 % pot enviar cada entitat en un curs. La següent es publica amb la comissió del seu tram. Una entitat amb el seu propi límit (a la seva fitxa 360º) fa servir el seu. El que ja s’ha enviat conserva la seva plaça."
+      },
+      "referralProgram": {
+        "title": "Programa de recomanació",
+        "hint": "El que rep una entitat quan una altra que va recomanar publica la seva primera iniciativa: un import sense comissió per a una campanya amb pressupost. Mai no són diners. Val per al que es decideixi des que es desa; el que ja s’ha concedit no canvia."
       }
     },
     "support": {
@@ -10276,23 +10341,82 @@
       "title": "Recomanacions entre entitats ({count})",
       "none": "Encara cap entitat ha arribat recomanada.",
       "region": "Taula de recomanacions",
-      "caption": "Qui va recomanar qui, on es va anotar i quan.",
+      "caption": "Qui va recomanar qui, per on es va anotar, quan i la seva exempció per recomanació.",
       "col": {
         "referrer": "Va recomanar",
         "referred": "Va arribar",
         "source": "Anotat a",
-        "date": "Data"
+        "date": "Data",
+        "reward": "Exempció",
+        "granted": "Concedit",
+        "used": "Utilitzat",
+        "available": "Disponible"
       },
       "source": {
         "SIGNUP": "L’alta",
         "SETTINGS": "Ajustos"
       },
       "blockTitle": "Recomanacions",
-      "blockHint": "Només informa: l’exempció per recomanar encara no existeix.",
+      "blockHint": "El seu codi, qui la va recomanar i les entitats que ha portat, amb l’exempció per recomanació de cadascuna. La que encara no s’ha fet servir es pot canviar o anul·lar.",
       "code": "El seu codi",
       "referredByLabel": "La va recomanar",
       "referredLabel": "Ha portat",
-      "nobody": "Ningú"
+      "nobody": "Ningú",
+      "reward": {
+        "state": {
+          "PENDING": "Pendent de publicar",
+          "GRANTED": "Concedida",
+          "NOT_GRANTED": "Sense exempció",
+          "CANCELLED": "Anul·lada"
+        },
+        "reason": {
+          "PROGRAM_OFF": "Programa apagat",
+          "YEAR_CAP": "Límit del curs assolit",
+          "REFERRER_SUSPENDED": "La que va recomanar estava suspesa",
+          "REFERRER_LEAVING": "La que va recomanar s’estava donant de baixa",
+          "REFERRER_CLOSED": "La que va recomanar estava tancada",
+          "FOR_PROFIT_SCHOOL": "Escola amb ànim de lucre",
+          "SAME_PEOPLE": "Algú signa a les dues",
+          "SAME_NIF": "Mateix NIF",
+          "RECIPROCAL": "Recomanació recíproca"
+        },
+        "amounts": "Concedit {granted} · utilitzat {used} · disponible {available} · caducat {expired}",
+        "until": "val fins al {date}"
+      },
+      "decide": {
+        "open": "Canviar o anul·lar l’exempció per {name}",
+        "what": "Què vols fer",
+        "action": {
+          "CHANGE": "Canviar l’import",
+          "CANCEL": "Anul·lar-la"
+        },
+        "amount": "Import nou (€)",
+        "amountHint": "Entre {min} i {max}. Ara és de {current}.",
+        "amountWrong": "Escriu un import entre {min} i {max}, diferent de l’actual ({current}).",
+        "cancelWarning": "S’anul·la l’exempció de {amount}: l’entitat la deixa de tenir i allibera la seva plaça del límit del curs.",
+        "explanation": "Explicació per a l’entitat",
+        "explanationHint": "La reben per correu les persones que signen. Sense dades personals ni enllaços.",
+        "explanationLength": "Escriu entre {min} i {max} caràcters.",
+        "explanationUnsafe": "Treu les dades personals o els enllaços de l’explicació.",
+        "sending": "Desant…",
+        "submit": {
+          "CHANGE": "Canviar l’import",
+          "CANCEL": "Anul·lar l’exempció"
+        },
+        "changed": "Exempció per {name} canviada",
+        "cancelled": "Exempció per {name} anul·lada",
+        "reauthLink": "Passar el segon factor",
+        "result": {
+          "FAILED": "No s’ha pogut desar. Torna-ho a provar.",
+          "REAUTH_REQUIRED": "Per canviar o anul·lar una exempció cal tornar a passar el segon factor.",
+          "INVALID_INPUT": "No s’ha pogut llegir el que s’ha enviat. Recarrega la pàgina.",
+          "INVALID": "Revisa l’import o l’explicació (sense dades personals ni enllaços).",
+          "NOT_FOUND": "Aquesta recomanació ja no existeix.",
+          "ARCHIVED": "L’entitat està tancada: la seva exempció ja no es canvia.",
+          "NOT_EDITABLE": "Aquesta exempció ja s’ha fet servir, ha caducat o ja està anul·lada. Recarrega la pàgina.",
+          "SAME_AMOUNT": "Aquest ja és el seu import."
+        }
+      }
     },
     "documentQueue": {
       "title": "Documents per revisar ({count, plural, =0 {res pendent} other {#}})",
@@ -10303,6 +10427,20 @@
       "review": "Revisa",
       "more": "{count, plural, one {Hi ha 1 entitat més.} other {Hi ha # entitats més.}}",
       "all": "Veure totes les entitats"
+    },
+    "referralProgram": {
+      "statusOn": "Encès: {amount} sense comissió per recomanació, fins a {count, plural, one {# recomanació} other {# recomanacions}} per entitat i curs.",
+      "statusOff": "Apagat: les recomanacions que es decideixin ara no reben exempció.",
+      "active": "Programa encès",
+      "amount": "Import sense comissió per recomanació (€)",
+      "amountHint": "Entre {min} i {max}. El que ja s’ha concedit conserva el seu import.",
+      "amountError": "Escriu un import entre {min} i {max}.",
+      "perYear": "Recomanacions premiades per curs",
+      "perYearHint": "Per cada entitat que recomana. Les anul·lades no compten.",
+      "perYearError": "Escriu un nombre entre {minCount} i {maxCount}.",
+      "save": "Desar el programa",
+      "saving": "Desant…",
+      "saved": "Programa de recomanació desat"
     }
   },
   "forbidden": {
@@ -12927,7 +13065,8 @@
         "refund_fee_updated": "Cost per devolució canviat",
         "risk_alerts_updated": "Avisos de risc canviats",
         "exempt_slots_updated": "Límit global de campanyes al 0 % canviat",
-        "debt_rules_updated": "Llindars dels deutes de les entitats canviats"
+        "debt_rules_updated": "Llindars dels deutes de les entitats canviats",
+        "referral_program_updated": "Programa de recomanació canviat"
       },
       "tariff": {
         "negative_return_fixed": "Tarifa corregida per retorn negatiu"
@@ -13031,6 +13170,12 @@
       },
       "verifactu": {
         "submission": "Enviament de factures a l’AEAT (Veri*factu)"
+      },
+      "referral": {
+        "exemption_granted": "Concedida l’exempció per recomanació",
+        "reward_not_granted": "Recomanació sense exempció",
+        "exemption_changed": "Canviada per KORUM l’exempció per recomanació",
+        "exemption_cancelled": "Anul·lada per KORUM l’exempció per recomanació"
       }
     },
     "dossier": {
@@ -13604,6 +13749,11 @@
         },
         "admin": {
           "dailySummary": "Resum diari al Super-Admin"
+        },
+        "referral": {
+          "exemptionGranted": "Avís de l’exempció per recomanació",
+          "exemptionChanged": "Avís del canvi de l’exempció per recomanació",
+          "exemptionCancelled": "Avís de l’exempció per recomanació anul·lada"
         }
       },
       "payoutGapMismatch": "ATENCIÓ: de la guardiola va sortir menys que l’import per al projecte, la comissió i el càrrec per les devolucions junts. Cal revisar el llibre major.",

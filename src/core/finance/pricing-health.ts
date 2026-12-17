@@ -296,8 +296,8 @@ const REFERENCE_DONATION_CENTS = 2500;
 const EXEMPT_CAP_KEYS: readonly RuleKey[] = ['exemptCapPerCampaignCents', 'exemptCapPerCampaignBps', 'exemptLimitCents', 'bracketMode', 't1MaxCents', 't2MaxCents', 't1Bps', 't2Bps', 't3Bps', ...GATEWAY_KEYS];
 
 /**
- * Tope de descuento por campaña (Sprint 5.18a2, N29, decisión 136). Con la exención más alta que puede tener una entidad (el exento del curso más la beca de la medalla
- * más alta) y los topes elegidos, prueba campañas de 500 € a 10.000 €:
+ * Tope de descuento por campaña (Sprint 5.18a2, N29, decisión 136). Con la exención más alta que puede tener una entidad (el exento del curso, la beca de la medalla
+ * más alta y, desde el Sprint 5.25e, todas las exenciones por recomendación del curso con el programa encendido) y los topes elegidos, prueba campañas de 500 € a 10.000 €:
  * - `EXEMPT_CAP_NO_REVENUE`: alguna sale sin comisión para KORUM (ingreso 0).
  * - `EXEMPT_CAP_NEGATIVE`: alguna deja a KORUM en negativo: su comisión no cubre la pasarela que la meta no llega a pagar en el peor caso (todas las aportaciones de 5 €,
  *   más cobros de los estimados con la aportación sugerida de 25 €).
@@ -306,7 +306,7 @@ const EXEMPT_CAP_KEYS: readonly RuleKey[] = ['exemptCapPerCampaignCents', 'exemp
  * El mantenimiento no se cuenta: deja de cobrarse al llegar a su tope anual, así que el peor caso es sin él. La categoría exenta no entra (sigue al 0 %, decisión 136), ni el
  * Auto-Impulso (lo vigila su aviso 💎).
  */
-function evaluateExemptCap(rules: KorumGlobalRulesCents, maxMedalGrantCents: number): PricingAlert[] {
+function evaluateExemptCap(rules: KorumGlobalRulesCents, maxMedalGrantCents: number, maxReferralExemptCents: number): PricingAlert[] {
   const bracketConfig = bracketConfigFor(rules);
   const gateway = { pctBps: rules.gatewayPctBps, fixedCents: rules.gatewayFixedCents };
   const probes = EXEMPT_CAP_PROBE_NETS_CENTS.map((netCents) => {
@@ -317,6 +317,7 @@ function evaluateExemptCap(rules: KorumGlobalRulesCents, maxMedalGrantCents: num
       isCategoryExempt: false,
       baseExemptRemainingCents: rules.exemptLimitCents,
       medalGrantAvailableCents: maxMedalGrantCents,
+      referralExemptAvailableCents: maxReferralExemptCents,
       exemptCap: { maxCents: rules.exemptCapPerCampaignCents, maxBps: rules.exemptCapPerCampaignBps },
       bracketConfig,
       maintConfig: { active: false, perInitCents: 0, annualCapCents: 0, alreadyChargedOrReservedCents: 0 },
@@ -325,7 +326,7 @@ function evaluateExemptCap(rules: KorumGlobalRulesCents, maxMedalGrantCents: num
     });
     const worstGatewayCents = bpsOf(tco.finalGoalCents, gateway.pctBps) + Math.ceil(tco.finalGoalCents / WORST_DONATION_CENTS) * gateway.fixedCents;
     const uncoveredCents = Math.max(0, worstGatewayCents - withoutVat(tco.gatewayFeeCents));
-    return { netCents, exemptCents: tco.defaultExemptUsedCents + tco.medalExemptUsedCents, feeCents: tco.bracketFeeCents, feeBaseCents: withoutVat(tco.bracketFeeCents), uncoveredCents };
+    return { netCents, exemptCents: tco.defaultExemptUsedCents + tco.medalExemptUsedCents + tco.referralExemptUsedCents, feeCents: tco.bracketFeeCents, feeBaseCents: withoutVat(tco.bracketFeeCents), uncoveredCents };
   });
   const alerts: PricingAlert[] = [];
   const free = probes.filter((probe) => probe.feeCents === 0);
@@ -334,8 +335,8 @@ function evaluateExemptCap(rules: KorumGlobalRulesCents, maxMedalGrantCents: num
     alerts.push({
       code: 'EXEMPT_CAP_NO_REVENUE',
       severity: 'WARNING',
-      params: { netCents: largestFree.netCents, exemptCents: largestFree.exemptCents, maxExemptCents: rules.exemptLimitCents + maxMedalGrantCents, capCents: rules.exemptCapPerCampaignCents, capBps: rules.exemptCapPerCampaignBps },
-      fingerprint: fingerprintOf('EXEMPT_CAP_NO_REVENUE', rules, EXEMPT_CAP_KEYS, `medal=${maxMedalGrantCents}`),
+      params: { netCents: largestFree.netCents, exemptCents: largestFree.exemptCents, maxExemptCents: rules.exemptLimitCents + maxMedalGrantCents + maxReferralExemptCents, capCents: rules.exemptCapPerCampaignCents, capBps: rules.exemptCapPerCampaignBps },
+      fingerprint: fingerprintOf('EXEMPT_CAP_NO_REVENUE', rules, EXEMPT_CAP_KEYS, `medal=${maxMedalGrantCents},referral=${maxReferralExemptCents}`),
       settingKeys: ['exemptCapPerCampaignCents', 'exemptCapPerCampaignBps']
     });
   }
@@ -347,7 +348,7 @@ function evaluateExemptCap(rules: KorumGlobalRulesCents, maxMedalGrantCents: num
       code: 'EXEMPT_CAP_NEGATIVE',
       severity: 'CRITICAL',
       params: { netCents: worst.netCents, exemptCents: worst.exemptCents, feeCents: worst.feeCents, feeBaseCents: worst.feeBaseCents, uncoveredCents: worst.uncoveredCents, lossCents: worst.uncoveredCents - worst.feeBaseCents, capCents: rules.exemptCapPerCampaignCents, capBps: rules.exemptCapPerCampaignBps },
-      fingerprint: fingerprintOf('EXEMPT_CAP_NEGATIVE', rules, EXEMPT_CAP_KEYS, `medal=${maxMedalGrantCents}`),
+      fingerprint: fingerprintOf('EXEMPT_CAP_NEGATIVE', rules, EXEMPT_CAP_KEYS, `medal=${maxMedalGrantCents},referral=${maxReferralExemptCents}`),
       settingKeys: ['exemptCapPerCampaignCents', 'exemptCapPerCampaignBps']
     });
   }
@@ -368,6 +369,11 @@ export interface PricingHealthOptions {
   huchaEnabled?: boolean;
   /** Beca de la medalla más alta (motor de reglas): con ella se prueba el tope de descuento por campaña (Sprint 5.18a2). Sin ella, 0. */
   maxMedalGrantCents?: number;
+  /**
+   * Lo más que una entidad puede tener por recomendaciones en un curso (Sprint 5.25e): el importe por el tope por curso, con el programa encendido; apagado, 0. Cuenta
+   * en la prueba del tope de descuento por campaña. Sin él, 0.
+   */
+  maxReferralExemptCents?: number;
 }
 
 export function evaluatePricingHealth(rules: KorumGlobalRulesCents, realSourceMarginsCents: Partial<Record<RevenueSourceKey, number>> = {}, options: PricingHealthOptions = {}): PricingAlert[] {
@@ -398,7 +404,7 @@ export function evaluatePricingHealth(rules: KorumGlobalRulesCents, realSourceMa
     evaluateBracketThresholds(rules),
     evaluateBracketCliff(rules),
     evaluateBracketRates(rules),
-    ...evaluateExemptCap(rules, Math.max(0, options.maxMedalGrantCents ?? 0))
+    ...evaluateExemptCap(rules, Math.max(0, options.maxMedalGrantCents ?? 0), Math.max(0, options.maxReferralExemptCents ?? 0))
   ]
     .filter((alert): alert is PricingAlert => alert !== null)
     // Los críticos primero, sin cambiar el orden dentro de cada gravedad.

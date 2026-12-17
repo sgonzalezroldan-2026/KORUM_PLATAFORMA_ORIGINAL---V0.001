@@ -70,7 +70,8 @@ describe('QA-FIN13 · partes del curso con su plazo', () => {
     ]);
     expect(await quotasOf(organization.id)).toMatchObject({ exemptRemainingCents: 100_000, medalGrantAvailableCents: 100_000, quotaPeriod: '2026-2027' });
     const notice = await db.outboxMessage.findFirstOrThrow({ where: { organizationId: organization.id, templateKey: 'exemption.granted', userId: director.id } });
-    expect(notice.payloadJson).toEqual({ parts: [{ kind: 'DEFAULT', cents: 100_000, lastDay: '2026-12-01' }, { kind: 'MEDAL', cents: 100_000, lastDay: '2026-12-01' }] });
+    // Desde el 5.25e (N168), cualquier cambio de curso lleva la invitación a preparar la campaña, no solo la tarea diaria.
+    expect(notice.payloadJson).toEqual({ parts: [{ kind: 'DEFAULT', cents: 100_000, lastDay: '2026-12-01' }, { kind: 'MEDAL', cents: 100_000, lastDay: '2026-12-01' }], courseStart: true });
   });
 
   it('basta con publicar antes de la fecha: a las 23:59 del último día aún se reserva; a las 00:00 ya no, y lo que quedaba se pierde con auditoría', async () => {

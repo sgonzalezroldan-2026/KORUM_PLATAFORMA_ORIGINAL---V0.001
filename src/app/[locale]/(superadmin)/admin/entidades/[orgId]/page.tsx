@@ -35,6 +35,7 @@ import { requireSuperadminAccess } from "@/lib/auth/guards";
 import { getPrisma } from "@/lib/prisma";
 import { getOrganization360 } from "@/repositories/console.repository";
 import { getOrganizationReferrals } from "@/repositories/referral-admin.repository";
+import { ReferralRewardBadge, ReferralRewardsAdmin } from "@/components/admin/referral-rewards-admin";
 import {
   loadKorumPaymentsForAdmin,
   loadServiceRequests,
@@ -420,29 +421,19 @@ export default async function AdminOrganizationPage({
           </Fact>
           <Fact label={tReferrals("referredByLabel")}>
             {referrals.referredBy ? (
-              <Link href={`/admin/entidades/${referrals.referredBy.referrerId}`} className="inline-flex min-h-11 items-center underline">
-                {referrals.referredBy.referrerName}
-              </Link>
+              <span className="flex flex-col items-end gap-1">
+                <Link href={`/admin/entidades/${referrals.referredBy.referrerId}`} className="inline-flex min-h-11 items-center underline">
+                  {referrals.referredBy.referrerName}
+                </Link>
+                <ReferralRewardBadge reward={referrals.referredBy.reward} />
+              </span>
             ) : (
               tReferrals("nobody")
-            )}
-          </Fact>
-          <Fact label={tReferrals("referredLabel")}>
-            {referrals.referred.length === 0 ? (
-              tReferrals("nobody")
-            ) : (
-              <ul className="flex flex-col items-end gap-1">
-                {referrals.referred.map((row) => (
-                  <li key={row.id}>
-                    <Link href={`/admin/entidades/${row.referredId}`} className="inline-flex min-h-11 items-center underline">
-                      {row.referredName}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
             )}
           </Fact>
         </dl>
+        <h3 className="font-corp text-lg font-extrabold text-varsity-navy">{tReferrals("referredLabel")}</h3>
+        <ReferralRewardsAdmin rows={referrals.referred} archived={organization.archived} />
       </Block>
 
       <Block

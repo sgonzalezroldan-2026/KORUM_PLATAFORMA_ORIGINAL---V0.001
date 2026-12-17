@@ -45,6 +45,7 @@ import { loadSplitsToResolve, type SplitToResolve } from '@/services/admin/payou
 import { loadSettingsView, type SettingsView, type SettingsViewOptions } from '@/services/admin/platform-settings-view';
 import type { SettingsRuntime } from '@/services/admin/settings-runtime';
 import { authorizeSuperadmin, recordAudit, recordKorumEntityAccess, TenantAccessError, type SessionActor } from './tenant-guard';
+import { loadReferralProgram, type ReferralProgram } from '@/services/admin/referral-program.service';
 import { loadReviewedNotices, type ReviewedNoticeView } from '@/services/admin/stuck-notices.service';
 
 /**
@@ -397,11 +398,13 @@ export interface ConsoleRulesView {
   riskThresholds: RiskThresholds;
   /** Umbrales de las deudas de las entidades (Sprint 5.20c, decisión 191). */
   debtRules: DebtRules;
+  /** Programa de recomendación (Sprint 5.25e, decisión 84): encendido, importe exento y recomendaciones premiadas por curso. */
+  referralProgram: ReferralProgram;
 }
 
 export async function getConsoleRules(db: KorumPrismaClient, actor: SessionActor): Promise<ConsoleRulesView> {
   await authorizeConsoleSession(db, actor, 'console.rules', 'Console');
-  const [rules, medals, categories, pricing, exemptCampaigns, goalCaps, chargebackFeeCents, slots, debtRules] = await Promise.all([
+  const [rules, medals, categories, pricing, exemptCampaigns, goalCaps, chargebackFeeCents, slots, debtRules, referralProgram] = await Promise.all([
     loadGlobalRulesView(db),
     loadMedalsView(db),
     db.globalCategory.findMany({ orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], select: { name: true, icon: true, rule: true } }),
@@ -410,10 +413,11 @@ export async function getConsoleRules(db: KorumPrismaClient, actor: SessionActor
     loadGoalCaps(db),
     loadChargebackFee(db),
     db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' }, select: { exemptCampaignsPerYear: true, refundFeeCents: true, chargebackAlertBps: true, chargebackAlertMin: true, refundAlertBps: true, refundAlertMin: true } }),
-    loadGlobalDebtRules(db)
+    loadGlobalDebtRules(db),
+    loadReferralProgram(db)
   ]);
   const { exemptCampaignsPerYear, refundFeeCents, ...riskThresholds } = slots;
-  return { rules, medals, categories, pricing, exemptCampaigns, goalCapCents: goalCaps.globalCents, chargebackFeeCents, exemptCampaignsPerYear, refundFeeCents, riskThresholds, debtRules };
+  return { rules, medals, categories, pricing, exemptCampaigns, goalCapCents: goalCaps.globalCents, chargebackFeeCents, exemptCampaignsPerYear, refundFeeCents, riskThresholds, debtRules, referralProgram };
 }
 
 /**

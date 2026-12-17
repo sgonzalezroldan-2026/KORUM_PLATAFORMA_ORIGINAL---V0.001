@@ -38,6 +38,7 @@ export interface StoredPricing {
   maintFeeCents: number;
   defaultExemptAppliedCents: number;
   medalExemptAppliedCents: number;
+  referralExemptAppliedCents: number;
   bracketRateAppliedBps: number;
   bracketFeeCents: number;
   gatewayFeeCents: number;

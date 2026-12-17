@@ -143,7 +143,7 @@ type Variant = { status?: string; figures?: typeof RESIZED; votedGoalCents?: num
 
 function resizedProps({ status = 'GOAL_REACHED', figures = RESIZED, votedGoalCents = figures.goalCents, absorbs = false }: Variant = {}): StudioWorkbenchProps {
   const draft: StudioDraft = { ...blankStudioDraft('BUDGET', 'SCHOOL', '2026-12-10'), initiativeId: 7, title: 'Aulas frescas', description: 'Ventilación', category: 'Infraestructura y Confort', stage: 'Primaria', costMatCents: figures.costMatCents, costInstCents: figures.costInstCents, contingencyBps: 1_000 };
-  const stored: StoredPricing = { status, walletEscrowId: 'WLT-ESC-ABC123', raisedCents: figures.goalCents, goalCents: figures.goalCents, maintFeeCents: figures.maintFeeCents, defaultExemptAppliedCents: 100_000, medalExemptAppliedCents: 0, bracketRateAppliedBps: 400, bracketFeeCents: figures.bracketFeeCents, gatewayFeeCents: figures.gatewayFeeCents, gatewayVatOnTop: false, absorbsGatewayCostByKorum: absorbs };
+  const stored: StoredPricing = { status, walletEscrowId: 'WLT-ESC-ABC123', raisedCents: figures.goalCents, goalCents: figures.goalCents, maintFeeCents: figures.maintFeeCents, defaultExemptAppliedCents: 100_000, medalExemptAppliedCents: 0, referralExemptAppliedCents: 0, bracketRateAppliedBps: 400, bracketFeeCents: figures.bracketFeeCents, gatewayFeeCents: figures.gatewayFeeCents, gatewayVatOnTop: false, absorbsGatewayCostByKorum: absorbs };
   return { orgSlug: 'cervantes', context: CONTEXT, initialDraft: draft, lock: 'ALL', stored, resized: { originalGoalCents: ORIGINAL.originalGoalCents, votedGoalCents }, rewardPresets: { cinema: 'Cine', games: 'Juegos', noHomework: 'Sin deberes' }, nowIso: '2026-11-14T10:00:00Z', today: '2026-11-14', maxCloseOn: '2027-01-12', justPublished: false };
 }
 

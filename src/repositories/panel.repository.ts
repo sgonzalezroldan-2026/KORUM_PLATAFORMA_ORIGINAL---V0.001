@@ -41,12 +41,13 @@ const OVERVIEW_VIEW = {
   maintAnnualCapCents: true,
   exemptCapPerCampaignCents: true,
   exemptCapPerCampaignBps: true,
+  referralExemptRemainingCents: true,
   quotaPeriod: true
 } as const;
 
 /** Una parte de la exención para la pantalla (Sprint 5.18a2): su tipo, lo que queda y su último día (en España). */
 export interface ExemptionLotDisplay {
-  kind: 'DEFAULT' | 'MEDAL';
+  kind: 'DEFAULT' | 'MEDAL' | 'REFERRAL';
   remainingCents: number;
   lastDay: string;
 }
@@ -74,7 +75,7 @@ export async function getPanelOverview(db: KorumPrismaClient, actor: SessionActo
     // Lo que caducó sin usarse en el curso: la cabecera lo dice, para que «sin beca» no parezca que nunca la hubo.
     db.exemptionLot.findMany({ where: { organizationId, period: organization.quotaPeriod, OR: [{ expiredAt: { not: null }, expiredCents: { gt: 0 } }, { expiredAt: null, remainingCents: { gt: 0 }, expiresAt: { lte: now } }] }, orderBy: { expiresAt: 'asc' }, select: { kind: true, expiresAt: true, expiredCents: true, remainingCents: true, expiredAt: true } })
   ]);
-  const dueOf = (kind: 'DEFAULT' | 'MEDAL') => due.find((row) => row.kind === kind)?._sum.remainingCents ?? 0;
+  const dueOf = (kind: ExemptionLotDisplay['kind']) => due.find((row) => row.kind === kind)?._sum.remainingCents ?? 0;
   const exemptionLots: ExemptionLotDisplay[] = lots.map((lot) => ({ kind: lot.kind, remainingCents: lot.remainingCents, lastDay: lastValidDayOf(lot.expiresAt) }));
   const expiredLots: ExemptionLotDisplay[] = gone.map((lot) => ({ kind: lot.kind, remainingCents: lot.expiredAt === null ? lot.remainingCents : lot.expiredCents, lastDay: lastValidDayOf(lot.expiresAt) }));
   // El domicilio fiscal no sale de aquí: la cabecera y el cuadro de mandos solo saben si falta (decisión 183, aviso de la entidad sin domicilio).
@@ -82,7 +83,9 @@ export async function getPanelOverview(db: KorumPrismaClient, actor: SessionActo
   // Un colegio con ánimo de lucro no publica campañas con presupuesto (decisión 242): sin cupos ni «Campañas vencidas», salvo que ya tuviera alguna que acabar (decisión 245).
   const forProfitSchool = isForProfitSchool(legalForm);
   const hideBudgetSections = forProfitSchool && (await db.initiative.count({ where: { organizationId, format: 'BUDGET', status: { notIn: ['BUDGETING', 'CANCELLED'] } } })) === 0;
-  const shown = { ...withoutAddress, forProfitSchool, hideBudgetSections, fiscalAddressMissing: !fiscalAddress?.trim(), exemptRemainingCents: Math.max(0, organization.exemptRemainingCents - dueOf('DEFAULT')), medalGrantAvailableCents: Math.max(0, organization.medalGrantAvailableCents - dueOf('MEDAL')) };
+  const shown = { ...withoutAddress, forProfitSchool, hideBudgetSections, fiscalAddressMissing: !fiscalAddress?.trim(), exemptRemainingCents: Math.max(0, organization.exemptRemainingCents - dueOf('DEFAULT')), medalGrantAvailableCents: Math.max(0, organization.medalGrantAvailableCents - dueOf('MEDAL')),
+    referralExemptRemainingCents: Math.max(0, organization.referralExemptRemainingCents - dueOf('REFERRAL'))
+  };
   // Primera firma (dirección) antes que la segunda (cofirmante): es el orden en que se firma y en que lo cuenta la pantalla.
   const byRole = (role: string) => (role === 'DIRECTOR' ? 0 : 1);
   return { organization: { ...shown, exemptionLots, expiredLots }, signers: [...signers].sort((a, b) => byRole(a.role) - byRole(b.role)), tiers, menu: await loadMenuContent(db, organizationId, now) };

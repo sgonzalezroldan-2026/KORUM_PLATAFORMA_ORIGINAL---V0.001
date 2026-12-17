@@ -173,6 +173,12 @@ export const CONSOLE_DIRECT_EMAIL_PERSON_RULE: RateLimitRule & PurgeRule = { pre
  */
 export const KYB_UPLOAD_RULE: RateLimitRule & PurgeRule = { prefix: 'kyb:upload:org:', limit: 30, windowMs: 60 * 60_000 };
 
+/**
+ * Códigos de recomendación escritos en los Ajustes, por entidad (Sprint 5.25e, N162): cada intento consulta los códigos de otras entidades, así que una cuenta
+ * firmante no puede recorrerlos. Diez a la hora dan para corregir una errata varias veces.
+ */
+export const REFERRAL_CODE_RULE: RateLimitRule & PurgeRule = { prefix: 'referral-code:org:', limit: 10, windowMs: 60 * 60_000 };
+
 /** Logotipo y portada por entidad (Sprint 4.2e, auditoría M5): cada subida escribe en el almacén. Veinte a la hora dan para probar varias imágenes. */
 export const ENTITY_IMAGE_UPLOAD_RULE: RateLimitRule & PurgeRule = { prefix: 'brand:upload:org:', limit: 20, windowMs: 60 * 60_000 };
 

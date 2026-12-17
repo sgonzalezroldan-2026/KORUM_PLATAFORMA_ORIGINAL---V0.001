@@ -13,6 +13,7 @@ import { saveChargebackFee } from '@/services/admin/chargeback-fee.service';
 import { saveRefundFee, saveRiskThresholds } from '@/services/admin/paycomet-costs.service';
 import { saveGlobalExemptSlotsCap } from '@/services/admin/exempt-slots-cap.service';
 import { saveDebtRules } from '@/services/admin/debt-rules.service';
+import { saveReferralProgram } from '@/services/admin/referral-program.service';
 
 /**
  * Acciones del motor de reglas globales (Sprint 5.3). Todas piden el Super-Admin verificado (TOTP de hace menos de 10 minutos): cambian lo que cobra la
@@ -112,5 +113,12 @@ export async function saveDebtRulesAction(payload: unknown): Promise<EntityActio
 export async function saveGlobalExemptSlotsAction(payload: unknown): Promise<EntityActionResult> {
   return run('rules.exempt_slots_update', async (actor, meta) => {
     await saveGlobalExemptSlotsCap(getPrisma(), actor, payload, new Date(), meta);
+  });
+}
+
+/** Programa de recomendación (Sprint 5.25e, decisión 84). El cuerpo lo valida el servicio (`referralProgramInputSchema`). */
+export async function saveReferralProgramAction(payload: unknown): Promise<EntityActionResult> {
+  return run('rules.referral_program_update', async (actor, meta) => {
+    await saveReferralProgram(getPrisma(), actor, payload, new Date(), meta);
   });
 }

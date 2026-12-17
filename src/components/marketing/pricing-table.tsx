@@ -33,6 +33,8 @@ export async function PricingTable({ pricing, locale, tariffsChangedAt = null }:
     [text('refundsLabel'), text(pricing.refundFeeCents > 0 ? 'refundsValue' : 'refundsValueNoFee')],
     // Sprint 5.20c3d (decisiones 224, 225 y 231): un contracargo perdido de algo ya liquidado, con la comisión de PAYCOMET, que es una tarifa (sin ella, la fila no la nombra).
     [text('chargebacksLabel'), text(pricing.chargebackFeeCents > 0 ? 'chargebacksValue' : 'chargebacksValueNoFee')],
+    // Sprint 5.25e (decisión 84): la exención por recomendación, solo con el programa encendido.
+    ...(pricing.referralProgramActive ? [[text('referralLabel'), text('referralValue')] as [string, string]] : []),
     [text('sponsorsLabel'), text('sponsorsValue')],
     [text('voluntaryLabel'), text('voluntaryValue')],
     [text('setupLabel'), text('setupValue')],

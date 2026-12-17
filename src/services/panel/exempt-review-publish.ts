@@ -11,6 +11,7 @@ import { GoalAboveCapError } from './studio-publish-input';
 import { tariffRatesKey, tariffTermsOf, termsFingerprint } from '@/core/studio/tariff-terms';
 import { acceptanceOfReview, applyTariffAcceptance } from './tariff-acceptance.service';
 import { EVIDENCE_GRACE_DAYS, exemptFingerprint, EXEMPT_FINGERPRINT_FIELDS, extendEvidenceRetention, retainPublishedEvidence } from './exempt-review.service';
+import { grantReferralExemptionSafely } from '@/services/entity/referral-exemption.service';
 import { pricingColumns } from './studio-columns';
 
 /**
@@ -140,7 +141,10 @@ export async function publishReviewedCampaign(db: Db, reviewId: number, now: Dat
         await notifySigners(tx, initiative.organizationId, 'exemptReview.approved', `${review.id}:published`, { title: initiative.title, automatic, published: true, initiativeId: initiative.id, note: review.decisionNote ?? '' });
         return true;
       });
-      if (published) return { published: true, failure: null };
+      if (published) {
+        await grantReferralExemptionSafely(db, initiative.organizationId, now);
+        return { published: true, failure: null };
+      }
       failure = 'NOT_PUBLISHABLE';
     } catch (error) {
       if (error instanceof InsufficientQuotaError || error instanceof QuotaConcurrencyError) failure = 'QUOTA';

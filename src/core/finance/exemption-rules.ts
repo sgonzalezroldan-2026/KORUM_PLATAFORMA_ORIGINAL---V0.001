@@ -7,9 +7,11 @@ import { madridIsoDate, startOfDayInMadrid } from '@/core/studio/madrid-dates';
  * - **Plazo (decisiones 135 y 137):** cada parte (el exento por defecto y la beca de medalla) vale `exemptionValidityMonths` meses de fecha a fecha desde que se
  *   consigue, hasta las 23:59 de España del último día: el exento del curso y la beca repuesta cuentan desde el **1 de septiembre** del curso, el del alta desde el
  *   alta y la diferencia de una subida de nivel desde la subida. Basta con publicar la campaña antes de la fecha.
- * - **Orden:** una campaña gasta primero lo que antes caduca; a igual fecha, el exento por defecto antes que la beca.
- * - **Tope (decisión 136):** lo exento que usa una campaña (exento por defecto + beca) no pasa del menor entre un importe y un porcentaje de lo que recibe la entidad;
- *   lo que sobra queda para la siguiente campaña, con su plazo. La categoría exenta no cuenta: sigue al 0 %.
+ * - **Orden:** una campaña gasta primero lo que antes caduca; a igual fecha, el exento por defecto, después la beca y después la exención por recomendación.
+ * - **Tope (decisión 136):** lo exento que usa una campaña (exento por defecto + beca + exención por recomendación, Sprint 5.25e) no pasa del menor entre un importe y
+ *   un porcentaje de lo que recibe la entidad; lo que sobra queda para la siguiente campaña, con su plazo. La categoría exenta no cuenta: sigue al 0 %.
+ * - **Exención por recomendación (Sprint 5.25e, decisión 84):** una parte más (`REFERRAL`), con el plazo de las demás desde el día en que se concede, que se cierra al
+ *   empezar el curso nuevo como el resto.
  */
 
 /** Meses de validez de lanzamiento y los límites que admite la consola. */
@@ -24,7 +26,13 @@ export const EXEMPTION_COURSE_CLOCK_START = { month: 9, day: 1 } as const;
 export const EXEMPT_CAP_DEFAULT = { cents: 150_000, bps: 5_000 } as const;
 export const BPS_FULL = 10_000;
 
-export type ExemptionKind = 'DEFAULT' | 'MEDAL';
+export type ExemptionKind = 'DEFAULT' | 'MEDAL' | 'REFERRAL';
+
+/** Los tipos de parte, en el orden en que se gastan a igual fecha. */
+export const EXEMPTION_KINDS: readonly ExemptionKind[] = ['DEFAULT', 'MEDAL', 'REFERRAL'];
+
+/** Un importe por tipo de parte, a 0. */
+export const zeroByKind = (): Record<ExemptionKind, number> => ({ DEFAULT: 0, MEDAL: 0, REFERRAL: 0 });
 
 export interface ExemptionLotView {
   id: number;
@@ -115,11 +123,11 @@ export function isLotReminderDue(lot: { expiresAt: Date; remainingCents: number;
   return lot.expiresAt.getTime() - now.getTime() <= EXEMPTION_REMINDER_DAYS * DAY_MS;
 }
 
-/** Orden en que se gastan las partes: primero la que antes caduca; a igual fecha, el exento por defecto; después, la más antigua. */
+/** Orden en que se gastan las partes: primero la que antes caduca; a igual fecha, el exento por defecto, la beca y la recomendación; después, la más antigua. */
 export function compareLotsForUse(a: ExemptionLotView, b: ExemptionLotView): number {
   const byDate = a.expiresAt.getTime() - b.expiresAt.getTime();
   if (byDate !== 0) return byDate;
-  if (a.kind !== b.kind) return a.kind === 'DEFAULT' ? -1 : 1;
+  if (a.kind !== b.kind) return EXEMPTION_KINDS.indexOf(a.kind) - EXEMPTION_KINDS.indexOf(b.kind);
   return a.id - b.id;
 }
 
@@ -176,7 +184,7 @@ export function medalExpiresFirst(lots: readonly ExemptionLotView[], now: Date):
 
 /** Suma de lo que queda por tipo en las partes vigentes. */
 export function remainingByKind(lots: readonly ExemptionLotView[], now: Date): Record<ExemptionKind, number> {
-  const totals: Record<ExemptionKind, number> = { DEFAULT: 0, MEDAL: 0 };
+  const totals = zeroByKind();
   for (const lot of usableLots(lots, now)) totals[lot.kind] += lot.remainingCents;
   return totals;
 }

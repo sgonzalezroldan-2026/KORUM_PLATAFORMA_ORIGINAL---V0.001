@@ -1661,7 +1661,8 @@
     "exemption": {
       "kinds": {
         "DEFAULT": "Commission-free amount for the school year",
-        "MEDAL": "Medal grant"
+        "MEDAL": "Medal grant",
+        "REFERRAL": "Referral exemption"
       },
       "partValue": "{amount}, until {date}",
       "publishInTime": "You only need to publish the campaign before each date (23:59, Spanish time). Whatever you do not use in time expires, and if a campaign is cancelled or refunded, what it reserved only comes back if it has not expired yet.",
@@ -2367,6 +2368,32 @@
           "boost": "Campaigns with 💎 profitable Auto-Boost"
         }
       }
+    },
+    "referral": {
+      "exemptionGranted": {
+        "subject": "Thank you for recommending KORUM: {amount} commission-free",
+        "preheader": "{referred} has published its first initiative.",
+        "title": "Your recommendation has paid off",
+        "body": "{referred}, the organisation you recommended, has published its first initiative on KORUM. As a thank-you, {organization} has {amount} free of platform commission for an upcoming budget campaign, until {date}."
+      },
+      "notMoney": "It is not money and cannot be withdrawn: it is commission that KORUM does not charge you. The payment gateway cost always applies.",
+      "explanation": "The reason, in KORUM’s words: {explanation}",
+      "facts": {
+        "referred": "Recommended organisation",
+        "before": "Previous amount"
+      },
+      "exemptionChanged": {
+        "subject": "Your referral exemption has changed",
+        "preheader": "It is now {amount}, until {date}.",
+        "title": "We have changed your referral exemption",
+        "body": "The exemption for recommending {referred} goes from {before} to {amount} commission-free, and it is still valid until {date}."
+      },
+      "exemptionCancelled": {
+        "subject": "We have cancelled your referral exemption",
+        "preheader": "The {before} one for recommending {referred}.",
+        "title": "Referral exemption cancelled",
+        "body": "We have cancelled the {before} commission-free exemption for recommending {referred}, which you had not used yet."
+      }
     }
   },
   "nav": {
@@ -2522,6 +2549,8 @@
       "gatewayValue": "{gatewayRate} plus {gatewayFixed} per contribution, plus VAT, included in the goal families see",
       "ticketsLabel": "Tickets",
       "ticketsValue": "“Digital handling fees”: {ticketFixed} plus {ticketRate} of the price, always itemised before paying",
+      "referralLabel": "For recommending KORUM to another organisation",
+      "referralValue": "{referralExempt} free of platform commission for a future budgeted campaign, for each organisation you recommend that publishes its first initiative (up to {referralPerYear} per school year, valid at most until the end of the school year). It is not money: it is commission KORUM does not charge",
       "sponsorsLabel": "Business sponsorship",
       "sponsorsValue": "100% of the chosen level reaches the initiative. The advertising management fee ({sponsorFee} plus VAT) is added on top and paid by the business",
       "voluntaryLabel": "Voluntary contribution to KORUM",
@@ -3496,7 +3525,8 @@
         "publishInTime": "You only need to publish the campaign before each date (23:59, Spanish time). Whatever is not used in time expires.",
         "cap": "Each campaign can use at most {pct} of what the organisation receives, and never more than {amount}, free of commission. Whatever is left over stays for the next one.",
         "capAmountOnly": "Each campaign can use at most {amount} free of commission. Whatever is left over stays for the next one.",
-        "partExpired": "{amount} expired unused on {date}"
+        "partExpired": "{amount} expired unused on {date}",
+        "referral": "Referral exemption: <strong>{amount}</strong> free of platform commission."
       },
       "kybLink": "See the documents",
       "kybLinkFix": "Fix the documents"
@@ -5223,13 +5253,15 @@
         "badgeVouchers": "Vouchers",
         "goalLabelVouchers": "Goal (vouchers sold)",
         "exemptCap": "Per-campaign cap: this campaign uses at most {cap} free of commission ({pct} of what the organisation receives, and never more than {amount}). You have {left} left for your next campaign, until each part’s date.",
-        "exemptPart": "{part, select, MEDAL {Medal grant} other {Exempt amount}}: {amount} available until {date}",
+        "exemptPart": "{part, select, MEDAL {Medal grant} REFERRAL {Referral exemption} other {Exempt amount}}: {amount} available until {date}",
         "exemptCapAmountOnly": "Per-campaign cap: this campaign uses at most {cap} free of commission. You have {left} left for your next campaign, until each part’s date.",
         "exemptNone": "You have no commission-free amount left right now: this school year’s has already been used or has expired. You can see it with its dates at the top of the dashboard.",
         "ticketGatewayNotCovered": "Payment gateway cost (not covered by the handling fee)",
         "gatewayNotCoveredZero": "For each ticket, the digital handling fees, net of VAT, only just pay the PAYCOMET charge, with no margin at all.",
         "goalCap": "Your organisation’s maximum goal: {cap}",
-        "exemptGatewayNote": "0% platform commission: KORUM charges no commission on this campaign. The payment gateway cost (PAYCOMET), with its VAT, always applies, because it belongs to a third party, not to KORUM."
+        "exemptGatewayNote": "0% platform commission: KORUM charges no commission on this campaign. The payment gateway cost (PAYCOMET), with its VAT, always applies, because it belongs to a third party, not to KORUM.",
+        "lineReferral": "Referral exemption",
+        "atZeroReferral": "{amount} at 0% (saving {saved})"
       },
       "blockers": {
         "title": "Before publishing you still need:",
@@ -6746,7 +6778,35 @@
           "ALREADY_SET": "Who recommended KORUM to you is already recorded.",
           "ALREADY_PUBLISHED": "You have already published something: the code could only be recorded before that.",
           "FORBIDDEN": "This account cannot record it. You need to be a signer and have confirmed the second factor.",
-          "FAILED": "Could not save it. Please try again."
+          "FAILED": "Could not save it. Please try again.",
+          "RATE_LIMITED": "Too many attempts in a row. Wait an hour and try the code again."
+        }
+      },
+      "reward": {
+        "offer": "When an organisation you recommend publishes its first initiative, you get {amount} free of platform commission for an upcoming budget campaign (up to {count, plural, one {# recommendation} other {# recommendations}} per school year); what you receive is valid at most until the end of the school year.",
+        "thisCourse": "This school year: {done} of {count}.",
+        "listTitle": "Organisations you have brought",
+        "notMoney": "The referral exemption is not money: it is commission that KORUM does not charge you. It is valid until the end of the school year at most.",
+        "state": {
+          "PENDING": "Has not published anything yet",
+          "GRANTED": "{amount} commission-free, until {date}",
+          "GRANTED_PARTIAL": "{amount} commission-free; {left} left, until {date}",
+          "GRANTED_USED": "{amount} commission-free, already used in a campaign",
+          "GRANTED_EXPIRED": "{amount} commission-free: what was not used has now expired",
+          "GRANTED_PLAIN": "Granted",
+          "CANCELLED": "Exemption cancelled by KORUM"
+        },
+        "reason": {
+          "PROGRAM_OFF": "No exemption: the programme was paused",
+          "YEAR_CAP": "No exemption: you already had all of this school year’s",
+          "REFERRER_SUSPENDED": "No exemption: your organisation was suspended",
+          "REFERRER_LEAVING": "No exemption: your organisation was leaving KORUM",
+          "REFERRER_CLOSED": "No exemption",
+          "FOR_PROFIT_SCHOOL": "No exemption: you do not publish budget campaigns",
+          "SAME_PEOPLE": "No exemption: someone signs for both organisations",
+          "SAME_NIF": "No exemption: both organisations have the same tax ID",
+          "RECIPROCAL": "No exemption: that organisation had recommended you before",
+          "OTHER": "No exemption"
         }
       }
     },
@@ -8530,7 +8590,8 @@
         "devoluciones": "Refunds",
         "avisos-de-riesgo": "Risk alerts",
         "deudas": "Debts",
-        "campanas-al-0": "Limit of campaigns at 0%"
+        "campanas-al-0": "Limit of campaigns at 0%",
+        "recomendacion": "Referrals"
       },
       "unit": {
         "eur": "€",
@@ -8745,6 +8806,10 @@
       "exemptSlots": {
         "title": "Campaigns at 0% per school year",
         "hint": "How many campaigns in a 0% category each organisation can send in a school year. The next one is published with its bracket’s commission. An organisation with its own limit (in its 360º profile) uses its own. Campaigns already sent keep their place."
+      },
+      "referralProgram": {
+        "title": "Referral programme",
+        "hint": "What an organisation gets when another one it recommended publishes its first initiative: a commission-free amount for a budget campaign. It is never money. It applies to what is decided from the moment it is saved; what has been granted does not change."
       }
     },
     "support": {
@@ -10276,23 +10341,82 @@
       "title": "Referrals between organisations ({count})",
       "none": "No organisation has arrived by referral yet.",
       "region": "Referrals table",
-      "caption": "Who referred whom, where it was recorded and when.",
+      "caption": "Who recommended whom, where it was recorded, when, and its referral exemption.",
       "col": {
         "referrer": "Referred by",
         "referred": "Arrived",
         "source": "Recorded at",
-        "date": "Date"
+        "date": "Date",
+        "reward": "Exemption",
+        "granted": "Granted",
+        "used": "Used",
+        "available": "Available"
       },
       "source": {
         "SIGNUP": "Sign-up",
         "SETTINGS": "Settings"
       },
       "blockTitle": "Referrals",
-      "blockHint": "For information only: the referral exemption does not exist yet.",
+      "blockHint": "Its code, who recommended it and the organisations it has brought, with each one’s referral exemption. An unused one can be changed or cancelled.",
       "code": "Their code",
       "referredByLabel": "Referred by",
       "referredLabel": "Has brought",
-      "nobody": "Nobody"
+      "nobody": "Nobody",
+      "reward": {
+        "state": {
+          "PENDING": "Not published yet",
+          "GRANTED": "Granted",
+          "NOT_GRANTED": "No exemption",
+          "CANCELLED": "Cancelled"
+        },
+        "reason": {
+          "PROGRAM_OFF": "Programme off",
+          "YEAR_CAP": "School-year cap reached",
+          "REFERRER_SUSPENDED": "The referrer was suspended",
+          "REFERRER_LEAVING": "The referrer was leaving",
+          "REFERRER_CLOSED": "The referrer was closed",
+          "FOR_PROFIT_SCHOOL": "For-profit school",
+          "SAME_PEOPLE": "Someone signs for both",
+          "SAME_NIF": "Same tax ID",
+          "RECIPROCAL": "Reciprocal referral"
+        },
+        "amounts": "Granted {granted} · used {used} · available {available} · expired {expired}",
+        "until": "valid until {date}"
+      },
+      "decide": {
+        "open": "Change or cancel the exemption for {name}",
+        "what": "What do you want to do",
+        "action": {
+          "CHANGE": "Change the amount",
+          "CANCEL": "Cancel it"
+        },
+        "amount": "New amount (€)",
+        "amountHint": "Between {min} and {max}. It is currently {current}.",
+        "amountWrong": "Enter an amount between {min} and {max}, different from the current one ({current}).",
+        "cancelWarning": "The {amount} exemption is cancelled: the organisation no longer has it and its place in the school-year cap is freed.",
+        "explanation": "Explanation for the organisation",
+        "explanationHint": "The signers receive it by email. No personal data or links.",
+        "explanationLength": "Write between {min} and {max} characters.",
+        "explanationUnsafe": "Remove the personal data or links from the explanation.",
+        "sending": "Saving…",
+        "submit": {
+          "CHANGE": "Change the amount",
+          "CANCEL": "Cancel the exemption"
+        },
+        "changed": "Exemption for {name} changed",
+        "cancelled": "Exemption for {name} cancelled",
+        "reauthLink": "Complete the second factor",
+        "result": {
+          "FAILED": "It could not be saved. Please try again.",
+          "REAUTH_REQUIRED": "To change or cancel an exemption you need to complete the second factor again.",
+          "INVALID_INPUT": "What was sent could not be read. Reload the page.",
+          "INVALID": "Check the amount or the explanation (no personal data or links).",
+          "NOT_FOUND": "That referral no longer exists.",
+          "ARCHIVED": "The organisation is closed: its exemption can no longer be changed.",
+          "NOT_EDITABLE": "That exemption has already been used, has expired or is already cancelled. Reload the page.",
+          "SAME_AMOUNT": "That is already its amount."
+        }
+      }
     },
     "documentQueue": {
       "title": "Documents to review ({count, plural, =0 {nothing pending} other {#}})",
@@ -10303,6 +10427,20 @@
       "review": "Review",
       "more": "{count, plural, one {There is 1 more organisation.} other {There are # more organisations.}}",
       "all": "See all organisations"
+    },
+    "referralProgram": {
+      "statusOn": "On: {amount} commission-free per referral, up to {count, plural, one {# referral} other {# referrals}} per organisation and school year.",
+      "statusOff": "Off: referrals decided now get no exemption.",
+      "active": "Programme on",
+      "amount": "Commission-free amount per referral (€)",
+      "amountHint": "Between {min} and {max}. What has already been granted keeps its amount.",
+      "amountError": "Enter an amount between {min} and {max}.",
+      "perYear": "Rewarded referrals per school year",
+      "perYearHint": "For each recommending organisation. Cancelled ones do not count.",
+      "perYearError": "Enter a number between {minCount} and {maxCount}.",
+      "save": "Save the programme",
+      "saving": "Saving…",
+      "saved": "Referral programme saved"
     }
   },
   "forbidden": {
@@ -12927,7 +13065,8 @@
         "refund_fee_updated": "Cost per refund changed",
         "risk_alerts_updated": "Risk alerts changed",
         "exempt_slots_updated": "Global limit of 0% campaigns changed",
-        "debt_rules_updated": "Organisation debt thresholds changed"
+        "debt_rules_updated": "Organisation debt thresholds changed",
+        "referral_program_updated": "Referral programme changed"
       },
       "tariff": {
         "negative_return_fixed": "Fee fixed after a negative return"
@@ -13031,6 +13170,12 @@
       },
       "verifactu": {
         "submission": "Invoices sent to the AEAT (Veri*factu)"
+      },
+      "referral": {
+        "exemption_granted": "Referral exemption granted",
+        "reward_not_granted": "Referral without exemption",
+        "exemption_changed": "Referral exemption changed by KORUM",
+        "exemption_cancelled": "Referral exemption cancelled by KORUM"
       }
     },
     "dossier": {
@@ -13604,6 +13749,11 @@
         },
         "admin": {
           "dailySummary": "Daily summary to the Super-Admin"
+        },
+        "referral": {
+          "exemptionGranted": "Referral exemption notice",
+          "exemptionChanged": "Referral exemption change notice",
+          "exemptionCancelled": "Referral exemption cancellation notice"
         }
       },
       "payoutGapMismatch": "WARNING: less left the piggy bank than the amount for the project, the fee and the refund charge together. The ledger must be reviewed.",

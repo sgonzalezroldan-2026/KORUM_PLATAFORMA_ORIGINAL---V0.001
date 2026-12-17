@@ -32,6 +32,7 @@ const INITIATIVE_VIEW = {
   showPublicBreakdown: true,
   defaultExemptAppliedCents: true,
   medalExemptAppliedCents: true,
+  referralExemptAppliedCents: true,
   medalRankApplied: true,
   bracketRateAppliedBps: true,
   bracketFeeCents: true,

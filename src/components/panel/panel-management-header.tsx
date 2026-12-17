@@ -25,6 +25,8 @@ export interface PanelHeaderOrganization {
   exemptRemainingCents: number;
   medalGrantAvailableCents: number;
   medalGrantUsedInTitle: string | null;
+  /** Exención por recomendación que queda (Sprint 5.25e, decisión 84). Sin dato, 0. */
+  referralExemptRemainingCents?: number;
   maintActive: boolean;
   maintPaidCents: number;
   maintAnnualCapCents: number;
@@ -32,13 +34,15 @@ export interface PanelHeaderOrganization {
   /** Colegio con ánimo de lucro sin ninguna campaña con presupuesto: ni cupos del curso ni «Campañas vencidas» (Sprint 5.24a, N133). */
   hideBudgetSections?: boolean;
   /** Partes vigentes de la exención con su último día (Sprint 5.18a2, decisión 135). */
-  exemptionLots?: ReadonlyArray<{ kind: 'DEFAULT' | 'MEDAL'; remainingCents: number; lastDay: string }>;
+  exemptionLots?: ReadonlyArray<{ kind: ExemptionPartKind; remainingCents: number; lastDay: string }>;
   /** Lo que caducó sin usarse en el curso, con su último día. */
-  expiredLots?: ReadonlyArray<{ kind: 'DEFAULT' | 'MEDAL'; remainingCents: number; lastDay: string }>;
+  expiredLots?: ReadonlyArray<{ kind: ExemptionPartKind; remainingCents: number; lastDay: string }>;
   /** Tope de descuento por campaña (decisión 136). */
   exemptCapPerCampaignCents?: number;
   exemptCapPerCampaignBps?: number;
 }
+
+type ExemptionPartKind = 'DEFAULT' | 'MEDAL' | 'REFERRAL';
 
 export interface PanelHeaderSigner {
   userId: string;
@@ -81,7 +85,7 @@ export async function PanelManagementHeader({
   const money = (cents: number) => formatCents(cents, locale);
   const day = (lastDay: string) => formatLastDay(lastDay, locale);
   const lots = organization.exemptionLots ?? [];
-  const partsOf = (kind: 'DEFAULT' | 'MEDAL') =>
+  const partsOf = (kind: ExemptionPartKind) =>
     lots
       .filter((lot) => lot.kind === kind)
       .map((lot) => (
@@ -89,7 +93,7 @@ export async function PanelManagementHeader({
           {t('header.quotas.partUntil', { amount: money(lot.remainingCents), date: day(lot.lastDay) })}
         </span>
       ));
-  const expiredOf = (kind: 'DEFAULT' | 'MEDAL') =>
+  const expiredOf = (kind: ExemptionPartKind) =>
     (organization.expiredLots ?? [])
       .filter((lot) => lot.kind === kind)
       .map((lot) => (
@@ -145,6 +149,14 @@ export async function PanelManagementHeader({
                   {partsOf('MEDAL')}
                   {expiredOf('MEDAL')}
                 </li>
+                {/* Exención por recomendación (Sprint 5.25e): solo si la entidad tiene o tuvo alguna este curso. */}
+                {[...lots, ...(organization.expiredLots ?? [])].some((lot) => lot.kind === 'REFERRAL') ? (
+                  <li data-testid="quotas-referral">
+                    {t.rich('header.quotas.referral', { amount: money(organization.referralExemptRemainingCents ?? 0), strong })}
+                    {partsOf('REFERRAL')}
+                    {expiredOf('REFERRAL')}
+                  </li>
+                ) : null}
                 <li>
                   {organization.maintActive
                     ? t('header.quotas.maintenance', { paid: money(organization.maintPaidCents), cap: money(organization.maintAnnualCapCents) })

@@ -45,7 +45,7 @@ export async function loadExemptCampaigns(db: Db): Promise<ExemptCampaignRow[]> 
   const ids = [...lastSaved.keys()];
   const [initiatives, locks] = await Promise.all([
     db.initiative.findMany({
-      where: { id: { in: ids }, format: 'BUDGET', status: { notIn: [...HIDDEN_STATUSES] }, goalCents: { gt: 0 }, bracketFeeCents: 0, defaultExemptAppliedCents: 0, medalExemptAppliedCents: 0 },
+      where: { id: { in: ids }, format: 'BUDGET', status: { notIn: [...HIDDEN_STATUSES] }, goalCents: { gt: 0 }, bracketFeeCents: 0, defaultExemptAppliedCents: 0, medalExemptAppliedCents: 0, referralExemptAppliedCents: 0 },
       select: { id: true, title: true, description: true, rewardText: true, category: true, status: true, goalCents: true, organizationId: true, organization: { select: { name: true } } }
     }),
     db.auditLog.findMany({ where: { action: { in: ['studio.semantic_lock_triggered', 'studio.semantic_lock_after_publish'] }, targetType: 'Initiative', targetId: { in: ids.map(String) } }, select: { targetId: true }, distinct: ['targetId'] })

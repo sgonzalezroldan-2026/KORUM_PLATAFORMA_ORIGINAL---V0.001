@@ -34,11 +34,13 @@ export interface StudioContext {
   lastCampaign?: { title: string; contributions: number } | null;
   exemptRemainingCents: number;
   medalGrantAvailableCents: number;
+  /** Exención por recomendación vigente (Sprint 5.25e, decisión 84). Sin ella (pizarras de prueba), 0. */
+  referralExemptAvailableCents?: number;
   /**
    * Partes vigentes de la exención con su último día (Sprint 5.18a2, decisión 135), en su orden de uso: la pizarra dice hasta cuándo vale cada una y, si la beca caduca
    * antes que el exento, se gasta primero. Sin ellas (pizarras de prueba), primero el exento.
    */
-  exemptionLots?: ReadonlyArray<{ kind: 'DEFAULT' | 'MEDAL'; remainingCents: number; lastDay: string }>;
+  exemptionLots?: ReadonlyArray<{ kind: 'DEFAULT' | 'MEDAL' | 'REFERRAL'; remainingCents: number; lastDay: string }>;
   /** Tope de descuento por campaña de la entidad (decisión 136). Sin él, no hay tope. */
   exemptCap?: { maxCents: number; maxBps: number };
   medalRank: number;
@@ -88,6 +90,14 @@ export interface BudgetBoard {
   defaultExemptCents: number;
   medalExemptCents: number;
   medalSavedCents: number;
+  /** Exención por recomendación que usa la campaña y lo que ahorra en comisión (Sprint 5.25e): su propia línea en la pizarra. */
+  referralExemptCents: number;
+  referralSavedCents: number;
+  /**
+   * Pizarra de una campaña ya publicada (`storedBudgetBoard`): sus cifras son las guardadas y no lleva el ahorro de cada exención, así que la pizarra no lo enseña ni
+   * pinta la línea de una exención que la campaña no usó.
+   */
+  stored?: boolean;
   taxableCents: number;
   rateBps: number;
   bracketFeeCents: number;
@@ -159,6 +169,7 @@ export function computeBudgetBoard(context: StudioContext, draft: StudioDraft): 
     isCategoryExempt: categoryExempt,
     baseExemptRemainingCents: context.exemptRemainingCents,
     medalGrantAvailableCents: context.medalGrantAvailableCents,
+    referralExemptAvailableCents: context.referralExemptAvailableCents ?? 0,
     ...(context.exemptCap ? { exemptCap: context.exemptCap } : {}),
     // La parte que antes caduca se gasta primero: las partes llegan ya en su orden de uso.
     ...(context.exemptionLots ? { exemptionOrder: context.exemptionLots } : {}),
@@ -176,6 +187,8 @@ export function computeBudgetBoard(context: StudioContext, draft: StudioDraft): 
     defaultExemptCents: tco.defaultExemptUsedCents,
     medalExemptCents: tco.medalExemptUsedCents,
     medalSavedCents: tco.medalSavedCents,
+    referralExemptCents: tco.referralExemptUsedCents,
+    referralSavedCents: tco.referralSavedCents,
     taxableCents: tco.taxableCents,
     rateBps: tco.bracketRateBps,
     bracketFeeCents: tco.bracketFeeCents,
@@ -187,7 +200,10 @@ export function computeBudgetBoard(context: StudioContext, draft: StudioDraft): 
     categoryExempt,
     lock,
     exemptCapCents: tco.exemptCapAppliedCents,
-    exemptLeftoverCents: tco.exemptCapAppliedCents === null ? 0 : context.exemptRemainingCents + context.medalGrantAvailableCents - tco.defaultExemptUsedCents - tco.medalExemptUsedCents
+    exemptLeftoverCents:
+      tco.exemptCapAppliedCents === null
+        ? 0
+        : context.exemptRemainingCents + context.medalGrantAvailableCents + (context.referralExemptAvailableCents ?? 0) - tco.defaultExemptUsedCents - tco.medalExemptUsedCents - tco.referralExemptUsedCents
   };
 }
 

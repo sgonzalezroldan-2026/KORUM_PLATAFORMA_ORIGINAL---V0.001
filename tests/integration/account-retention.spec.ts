@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { grantExemptionLot } from '@/core/finance/exemption-lots';
 import { emptyOldIdeaDescriptions, purgeClosedPrivacyRequests, purgeFinishedJobs, purgeResolvedOpsAlerts, purgeUnverifiedSignups } from '@/core/privacy/retention-cleanup';
 import { purgeOldIdeaChats } from '@/core/privacy/retention-purge';
 import { buildPersonalDataExport } from '@/core/privacy/personal-data-export';
@@ -240,6 +241,8 @@ describe('QA-LEG04 · plazos: lo que ya no hace falta se borra', () => {
       // Con recomendación (5.25c), en los dos sentidos: otra alta pudo usar su código. Ninguna de las dos impide borrarla.
       await tx.entityReferral.create({ data: { referrerOrganizationId: referrer.id, referredOrganizationId: stale.organization.id, source: 'SIGNUP' } });
       await tx.entityReferral.create({ data: { referrerOrganizationId: stale.organization.id, referredOrganizationId: fresh.organization.id, source: 'SIGNUP' } });
+      // Su exento del alta es una parte con plazo (Sprint 5.18a2): antes del 5.25e (N162) su fila impedía borrar la entidad.
+      await grantExemptionLot(tx, { organizationId: stale.organization.id, kind: 'DEFAULT', source: 'ENTITY_SIGNUP', period: null, cents: 100_000, startsAt: new Date(now.getTime() - 8 * DAY), months: 3 });
 
       expect(await purgeUnverifiedSignups(tx, now, 1000)).toBeGreaterThanOrEqual(1);
       expect(await tx.user.findUnique({ where: { id: stale.director.id } })).toBeNull();
@@ -247,6 +250,7 @@ describe('QA-LEG04 · plazos: lo que ya no hace falta se borra', () => {
       expect(await tx.organization.findUnique({ where: { id: stale.organization.id } })).toBeNull();
       expect(await tx.entityReferral.count({ where: { OR: [{ referrerOrganizationId: stale.organization.id }, { referredOrganizationId: stale.organization.id }] } })).toBe(0);
       expect(await tx.legalAcceptance.count({ where: { organizationId: stale.organization.id } })).toBe(0);
+      expect(await tx.exemptionLot.count({ where: { organizationId: stale.organization.id } })).toBe(0);
       expect(await tx.verification.count({ where: { identifier: { endsWith: `:${stale.organization.id}` } } })).toBe(0);
       expect(await tx.auditLog.count({ where: { action: 'privacy.unverified_signup_deleted' } })).toBeGreaterThanOrEqual(1);
       for (const kept of [fresh, used]) {

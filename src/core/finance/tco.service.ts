@@ -40,16 +40,18 @@ export interface BudgetTcoInputCents {
   isCategoryExempt: boolean;
   baseExemptRemainingCents: number;
   medalGrantAvailableCents: number;
+  /** Exención por recomendación disponible (Sprint 5.25e, decisión 84). Sin ella, 0. */
+  referralExemptAvailableCents?: number;
   /**
-   * Tope de descuento por campaña (Sprint 5.18a2, decisión 136): lo exento (por defecto + beca) no pasa del menor entre su importe y su porcentaje del neto.
+   * Tope de descuento por campaña (Sprint 5.18a2, decisión 136): lo exento (por defecto + beca + recomendación) no pasa del menor entre su importe y su porcentaje del neto.
    * Sin él, no hay tope (pizarras de prueba y la salud de precios sin topes).
    */
   exemptCap?: ExemptCap;
   /**
    * Partes vigentes de la exención en su orden de uso, primero lo que antes caduca (Sprint 5.18a2): lo exento se toma parte a parte en ese orden, sin pasar de lo
-   * disponible de cada tipo. Sin ellas, primero el exento por defecto y después la beca.
+   * disponible de cada tipo. Sin ellas, primero el exento por defecto, después la beca y después la recomendación.
    */
-  exemptionOrder?: ReadonlyArray<{ kind: 'DEFAULT' | 'MEDAL'; remainingCents: number }>;
+  exemptionOrder?: ReadonlyArray<{ kind: 'DEFAULT' | 'MEDAL' | 'REFERRAL'; remainingCents: number }>;
   bracketConfig: BracketConfig;
   maintConfig: MaintenanceConfig;
   gatewayConfig: GatewayRates & { defaultDonationTicketCents: number };
@@ -182,6 +184,7 @@ export function calculateStudioBudgetTCO(input: BudgetTcoInputCents) {
   assertAmount(input.contingencyBps, 'porcentaje de contingencia');
   assertAmount(input.baseExemptRemainingCents, 'exento disponible');
   assertAmount(input.medalGrantAvailableCents, 'beca de medalla');
+  const referralAvailableCents = assertAmount(input.referralExemptAvailableCents ?? 0, 'exención por recomendación');
   assertGatewayRates(input.gatewayConfig);
 
   const baseExecutionCents = assertSafeCents(input.costMatCents + input.costInstCents, 'coste de ejecución');
@@ -191,7 +194,9 @@ export function calculateStudioBudgetTCO(input: BudgetTcoInputCents) {
   let bracketRateBps = 0;
   let defaultExemptUsedCents = 0;
   let medalExemptUsedCents = 0;
+  let referralExemptUsedCents = 0;
   let medalSavedCents = 0;
+  let referralSavedCents = 0;
   let bracketFeeCents = 0;
   let exemptCapAppliedCents: number | null = null;
 
@@ -201,30 +206,36 @@ export function calculateStudioBudgetTCO(input: BudgetTcoInputCents) {
     // Parte a parte, primero lo que antes caduca (Sprint 5.18a2); sin partes, primero el exento por defecto.
     if (input.exemptionOrder && input.exemptionOrder.length > 0) {
       let left = usableCents;
-      const room = { DEFAULT: input.baseExemptRemainingCents, MEDAL: input.medalGrantAvailableCents };
+      const room = { DEFAULT: input.baseExemptRemainingCents, MEDAL: input.medalGrantAvailableCents, REFERRAL: referralAvailableCents };
       for (const part of input.exemptionOrder) {
         if (left === 0) break;
         const take = Math.min(left, assertAmount(part.remainingCents, 'parte de la exención'), room[part.kind]);
         room[part.kind] -= take;
         left -= take;
         if (part.kind === 'DEFAULT') defaultExemptUsedCents += take;
-        else medalExemptUsedCents += take;
+        else if (part.kind === 'MEDAL') medalExemptUsedCents += take;
+        else referralExemptUsedCents += take;
       }
     } else {
       defaultExemptUsedCents = Math.min(usableCents, input.baseExemptRemainingCents);
       medalExemptUsedCents = Math.min(usableCents - defaultExemptUsedCents, input.medalGrantAvailableCents);
+      referralExemptUsedCents = Math.min(usableCents - defaultExemptUsedCents - medalExemptUsedCents, referralAvailableCents);
     }
     // El tope «se aplica» cuando deja sin usar algo que, sin él, la campaña habría usado.
-    const withoutCapCents = Math.min(netGuaranteedForSchoolCents, input.baseExemptRemainingCents + input.medalGrantAvailableCents);
+    const withoutCapCents = Math.min(netGuaranteedForSchoolCents, input.baseExemptRemainingCents + input.medalGrantAvailableCents + referralAvailableCents);
     if (capCents !== null && capCents < withoutCapCents) exemptCapAppliedCents = capCents;
-    const withMedal = calculateBracketFeeCents(netGuaranteedForSchoolCents, defaultExemptUsedCents + medalExemptUsedCents, input.bracketConfig);
-    const withoutMedal = calculateBracketFeeCents(netGuaranteedForSchoolCents, defaultExemptUsedCents, input.bracketConfig);
-    bracketRateBps = withMedal.rateBps;
-    bracketFeeCents = withMedal.feeCents;
-    medalSavedCents = withoutMedal.feeCents - withMedal.feeCents;
+    const allExemptCents = defaultExemptUsedCents + medalExemptUsedCents + referralExemptUsedCents;
+    const withAll = calculateBracketFeeCents(netGuaranteedForSchoolCents, allExemptCents, input.bracketConfig);
+    // El ahorro de la beca y el de la recomendación, cada uno frente a pagar sin él (con las demás partes puestas).
+    const withoutMedal = calculateBracketFeeCents(netGuaranteedForSchoolCents, allExemptCents - medalExemptUsedCents, input.bracketConfig);
+    const withoutReferral = calculateBracketFeeCents(netGuaranteedForSchoolCents, allExemptCents - referralExemptUsedCents, input.bracketConfig);
+    bracketRateBps = withAll.rateBps;
+    bracketFeeCents = withAll.feeCents;
+    medalSavedCents = withoutMedal.feeCents - withAll.feeCents;
+    referralSavedCents = withoutReferral.feeCents - withAll.feeCents;
   }
 
-  const taxableCents = input.isCategoryExempt ? 0 : netGuaranteedForSchoolCents - defaultExemptUsedCents - medalExemptUsedCents;
+  const taxableCents = input.isCategoryExempt ? 0 : netGuaranteedForSchoolCents - defaultExemptUsedCents - medalExemptUsedCents - referralExemptUsedCents;
   const maintFeeCents = netGuaranteedForSchoolCents > 0 ? evaluateMaintenanceCapShutoff(input.maintConfig).maintFeeCents : 0;
 
   const subtotalBeforeGatewayCents = assertSafeCents(netGuaranteedForSchoolCents + bracketFeeCents + maintFeeCents, 'subtotal');
@@ -249,6 +260,8 @@ export function calculateStudioBudgetTCO(input: BudgetTcoInputCents) {
     defaultExemptUsedCents,
     medalExemptUsedCents,
     medalSavedCents,
+    referralExemptUsedCents,
+    referralSavedCents,
     /** Tope de la campaña cuando deja exento sin usar (para la pizarra); `null` si no limita. */
     exemptCapAppliedCents,
     taxableCents,

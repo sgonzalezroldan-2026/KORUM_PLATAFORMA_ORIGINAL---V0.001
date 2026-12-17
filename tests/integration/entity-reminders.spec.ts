@@ -199,7 +199,7 @@ describe('curso nuevo (decisión del promotor, 2026-12-16)', () => {
     const t = await tenant({ quotaPeriod: '2025-2026', exemptLimitCents: 100_000, exemptRemainingCents: 0, createdAt: new Date('2025-01-10T10:00:00Z') });
     await setEntityReminders(db, t.signerIds[1]!, false);
     const renewal = new Date('2026-09-01T04:30:00Z');
-    await renewOrganizationQuotas(db, t.orgId, '2026-2027', renewal, { courseStart: true });
+    await renewOrganizationQuotas(db, t.orgId, '2026-2027', renewal);
     const sent = await messagesOf(t.orgId, 'exemption.granted');
     const flagOf = (userId: string) => (sent.find((m) => m.userId === userId)!.payloadJson as { courseStart?: boolean }).courseStart ?? false;
     expect(flagOf(t.signerIds[0]!)).toBe(true);
@@ -210,7 +210,7 @@ describe('curso nuevo (decisión del promotor, 2026-12-16)', () => {
   it('a un correo sin confirmar le llega el aviso de los cupos, sin la invitación', async () => {
     const t = await tenant({ quotaPeriod: '2025-2026', exemptLimitCents: 100_000, exemptRemainingCents: 0, createdAt: new Date('2025-01-10T10:00:00Z') });
     await db.user.update({ where: { id: t.signerIds[1]! }, data: { emailVerified: false } });
-    await renewOrganizationQuotas(db, t.orgId, '2026-2027', new Date('2026-09-01T04:30:00Z'), { courseStart: true });
+    await renewOrganizationQuotas(db, t.orgId, '2026-2027', new Date('2026-09-01T04:30:00Z'));
     const sent = await messagesOf(t.orgId, 'exemption.granted');
     expect(sent).toHaveLength(2);
     expect((sent.find((m) => m.userId === t.signerIds[1])!.payloadJson as { courseStart?: boolean }).courseStart ?? false).toBe(false);
@@ -223,7 +223,7 @@ describe('curso nuevo (decisión del promotor, 2026-12-16)', () => {
     await db.entityReminder.create({ data: { organizationId: recent.orgId, kind: 'CAMPAIGN_CLOSING', dedupeKey: uniqueId('clave'), sentAt: new Date('2026-08-28T05:00:00Z') } });
     const school = await tenant({ ...stale, legalForm: 'SCHOOL_OWNER' });
     for (const t of [recent, school]) {
-      await renewOrganizationQuotas(db, t.orgId, '2026-2027', renewal, { courseStart: true });
+      await renewOrganizationQuotas(db, t.orgId, '2026-2027', renewal);
       const sent = await messagesOf(t.orgId, 'exemption.granted');
       expect(sent).toHaveLength(2);
       expect(sent.some((m) => (m.payloadJson as { courseStart?: boolean }).courseStart)).toBe(false);
