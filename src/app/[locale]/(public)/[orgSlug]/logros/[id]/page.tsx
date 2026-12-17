@@ -115,7 +115,7 @@ export default async function AchievementStoryPage({ params }: PageProps) {
         </h2>
         <p className="max-w-2xl text-ink-soft">{t('story.cta.body')}</p>
         <Link
-          href={referralCode ? referralSignupPath(referralCode) : '/registro-comunidad'}
+          href={referralSignupPath(referralCode)}
           className="inline-flex min-h-11 w-fit items-center justify-center rounded-xl bg-varsity-navy px-5 font-extrabold text-white hover:bg-varsity-navy-deep"
         >
           {t('story.cta.action')}

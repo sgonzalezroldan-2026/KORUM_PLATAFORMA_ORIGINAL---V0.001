@@ -50,7 +50,9 @@ export default async function EntitySettingsPage({ params }: { params: Promise<{
   const { locale, orgSlug } = await params;
   setRequestLocale(locale);
   const { actor, organization } = await requirePanelAccess(locale, orgSlug);
-  const [data, team, sponsorSettings, session, t, tRegistration, standing, format, referral, tRecommend] = await Promise.all([
+  // El Super-Admin entra al panel para ayudar, pero no cambia los datos ni los documentos de la entidad.
+  const canEdit = !actor.isSuperadmin && actor.memberships.some((membership) => membership.organizationId === organization.id && (membership.role === 'DIRECTOR' || membership.role === 'COSIGNER'));
+  const [data, team, sponsorSettings, session, t, tRegistration, standing, format, referral, tRecommend, remindersEnabled] = await Promise.all([
     loadEntitySettings(getPrisma(), actor, organization.id),
     loadSignerTeam(getPrisma(), actor, organization.id),
     loadSponsorSettings(getPrisma(), actor, organization.id),
@@ -60,7 +62,8 @@ export default async function EntitySettingsPage({ params }: { params: Promise<{
     loadEntityStandingForPanel(getPrisma(), actor, organization.id, { withBalance: true }),
     getFormatter({ locale }),
     loadReferralInvite(getPrisma(), actor, organization.id, locale),
-    getTranslations({ locale, namespace: 'panel.recommend' })
+    getTranslations({ locale, namespace: 'panel.recommend' }),
+    canEdit ? loadEntityRemindersEnabled(getPrisma(), actor.userId) : null
   ]);
   const exit = standing.exit;
   // Lo que la entidad tiene pendiente con KORUM (decisiones 197 y 216): se enseña antes de pedir la baja y mientras dura; a 0, el certificado de saldo cero (217).
@@ -89,11 +92,8 @@ export default async function EntitySettingsPage({ params }: { params: Promise<{
         certificateHref
       }
     : { status: 'NONE', origin: null, cancellable: false, suspended: standing.entitySuspension !== null, downloadEndsLabel: null, ...(exitBalance ? { balance: exitBalance } : {}), certificateHref: null };
-  // El Super-Admin entra al panel para ayudar, pero no cambia los datos ni los documentos de la entidad.
   const logoSrc = data.brand.logoFileId ? publicFileSrc(data.brand.logoFileId) : null;
   const bannerSrc = data.brand.bannerFileId ? publicFileSrc(data.brand.bannerFileId) : null;
-  const canEdit = !actor.isSuperadmin && actor.memberships.some((membership) => membership.organizationId === organization.id && (membership.role === 'DIRECTOR' || membership.role === 'COSIGNER'));
-  const remindersEnabled = canEdit ? await loadEntityRemindersEnabled(getPrisma(), actor.userId) : null;
   // Suspendida la entidad entera, los ajustes que solo cambian cosas quedan en solo lectura (el servidor los rechaza igualmente); los documentos, el equipo, la baja y los recordatorios
   // siguen abiertos, que son excepciones de las condiciones §15.2 (revisión de experiencia del 5.10d).
   const settingsEditable = canEdit && standing.entitySuspension === null;

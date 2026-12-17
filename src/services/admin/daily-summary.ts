@@ -1,4 +1,4 @@
-import { DOCUMENTS_LATE_HOURS } from '@/core/entity/reminder-rules';
+import { documentsLateBefore } from '@/core/entity/reminder-rules';
 import { madridIsoDate } from '@/core/studio/madrid-dates';
 import { notifySuperadmins } from '@/core/jobs/notify';
 import { inTransaction } from '@/lib/db';
@@ -34,7 +34,7 @@ export async function loadDailySummary(db: KorumPrismaClient, now: Date): Promis
   const [criticalAlerts, splits, documentsLate, supportWaiting, exemptReviews, business, pricing] = await Promise.all([
     db.opsAlert.count({ where: { status: 'OPEN', severity: 'CRITICAL' } }),
     loadSplitsToResolve(db),
-    db.organization.count({ where: { archivedAt: null, kybStatus: 'SUBMITTED', kybSubmittedAt: { lt: new Date(now.getTime() - DOCUMENTS_LATE_HOURS * 3_600_000) } } }),
+    db.organization.count({ where: { archivedAt: null, kybStatus: 'SUBMITTED', kybSubmittedAt: { lt: documentsLateBefore(now) } } }),
     countSupportWaiting(db),
     countPendingExemptReviews(db, now),
     loadBiSnapshot(db, {}),

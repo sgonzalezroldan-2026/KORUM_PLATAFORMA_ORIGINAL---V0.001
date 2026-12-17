@@ -1,5 +1,5 @@
 import { paymentsCloseAtFor } from '@/core/checkout/payment-cutoff';
-import { finalHoursHorizon, finalHoursNoticeDue, inFinalHoursRange } from '@/core/public/final-hours';
+import { finalHoursHorizon, finalHoursNoticeDue } from '@/core/public/final-hours';
 import type { Db } from '@/lib/db';
 
 /**
@@ -49,7 +49,7 @@ async function queuePage(db: Db, now: Date, limit: number, cursor: number): Prom
     select: { id: true, status: true, format: true, ticketSubtype: true, goalCents: true, raisedCents: true, closesAt: true }
   });
   // El 50 % no se puede comparar entre dos columnas en la consulta: se filtra aquí, en céntimos. Las que aún no llegan vuelven a mirarse al día siguiente.
-  const due = candidates.filter((campaign) => inFinalHoursRange(campaign.raisedCents, campaign.goalCents) && finalHoursNoticeDue(campaign, now));
+  const due = candidates.filter((campaign) => finalHoursNoticeDue(campaign, now));
   const lastId = candidates.length === limit ? (candidates[candidates.length - 1]?.id ?? null) : null;
   if (due.length === 0) return { created: 0, lastId };
   const { count } = await db.supporterBroadcast.createMany({ data: due.map(({ id }) => ({ initiativeId: id, templateKey: FINAL_HOURS_TEMPLATE, createdAt: now })), skipDuplicates: true });

@@ -31,8 +31,6 @@ export interface ShareModalProps {
   prepared?: ShareTarget;
 }
 
-export { buildShareUrl };
-
 /**
  * Compartir (`id="share-modal"`): WhatsApp, email, el menú de compartir del móvil y copiar el enlace. Diálogo nativo (`<dialog>`): atrapa el foco,
  * se cierra con Escape y devuelve el foco a quien lo abrió. El grupo opcional hace que la tarjeta del enlace celebre a ese curso o equipo, en

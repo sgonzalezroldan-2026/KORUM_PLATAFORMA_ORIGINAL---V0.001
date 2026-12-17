@@ -1,6 +1,7 @@
 import { paymentsOpen } from '@/core/checkout/payment-cutoff';
 import { daysLeft, percentOf } from '@/core/public/catalog';
 import { whatsappShareUrl } from '@/core/public/whatsapp';
+import { helpPath, initiativePath } from '@/lib/seo/portal-routes';
 import type { TemplateContext } from './email-content';
 
 /**
@@ -30,7 +31,7 @@ export function openCampaignProgress(initiative: Initiative, now: Date): Campaig
   return { pct: percentOf(initiative.raisedCents, initiative.goalCents), missingCents: initiative.goalCents - initiative.raisedCents, days: daysLeft(initiative.closesAt, now) };
 }
 
-export const initiativeUrl = (context: TemplateContext, organization: Organization, initiative: Initiative): string => context.url(`/${organization.slug}/iniciativas/${initiative.id}`);
+export const initiativeUrl = (context: TemplateContext, organization: Organization, initiative: Initiative): string => context.url(initiativePath(organization.slug, initiative.id));
 
 /** Botón «Compartir por WhatsApp» con el mensaje ya escrito y el enlace de la ficha. */
 export function shareButton(context: TemplateContext, organization: Organization, initiative: Initiative): { label: string; url: string } {
@@ -41,7 +42,7 @@ export function shareButton(context: TemplateContext, organization: Organization
 /** «¿Algún problema con este pago?»: la ayuda de la entidad con el tema «pago» y la referencia ya escritos. */
 export function paymentHelpLink(context: TemplateContext, organization: Organization, reference: string): { label: string; url: string } {
   const query = new URLSearchParams({ tema: 'pago', referencia: reference });
-  return { label: context.t('supporterShare.problem'), url: context.url(`/${organization.slug}/ayuda?${query.toString()}#support-title`) };
+  return { label: context.t('supporterShare.problem'), url: context.url(`${helpPath(organization.slug)}?${query.toString()}#support-title`) };
 }
 
 /** Enlace a *Mi cuenta*, donde se entra con el mismo email. */

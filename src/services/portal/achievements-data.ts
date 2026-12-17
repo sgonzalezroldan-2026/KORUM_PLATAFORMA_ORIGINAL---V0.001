@@ -28,10 +28,9 @@ export async function loadAchievements(slug: string, locale: MoneyLocale): Promi
 
 /** Un logro para su página «Así lo consiguió»; uno que no existe o no es público es un `404`. */
 export const loadAchievement = cache(async (slug: string, initiativeId: number, locale: MoneyLocale) => {
-  const [organization, row] = await Promise.all([loadPortalOrganization(slug), getPublicAchievement(getPrisma(), slug, initiativeId)]);
+  // Con la bonificación del Auto-Impulso, la página lo dice siempre, como la ficha (decisión 236). Se lee a la vez; sin logro público no se usa.
+  const [organization, row, selfBoostShown] = await Promise.all([loadPortalOrganization(slug), getPublicAchievement(getPrisma(), slug, initiativeId), isSelfBoostShown(getPrisma(), initiativeId)]);
   if (!row) notFound();
-  // Con la bonificación del Auto-Impulso, la página lo dice siempre, como la ficha (decisión 236).
-  const selfBoostShown = await isSelfBoostShown(getPrisma(), initiativeId);
   return { card: toCard(slug, locale, organization.contentLocale, row), contributions: row.totalContributions, updatedAt: row.updatedAt, selfBoostShown };
 });
 

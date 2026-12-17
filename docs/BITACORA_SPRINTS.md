@@ -20,6 +20,41 @@
 
 ## Entradas
 
+### Pasada de pulido tras el 5.25d (Regla 04 §5.7) · 2026-12-17 · terminada
+
+- **Inicio:** 2026-12-17 08:05 (hora de España). Estimada en 2–3 h (unas 4.300 líneas añadidas en 134 archivos de `src/` desde la pasada anterior, `299fa9e`, hasta `8e59b37`): freno al doble (6 h), a las 14:05 (Regla 04 §4, Puerta 5.5).
+- **Modelo y esfuerzo:** Claude Opus 5.5 · alto (el recomendado).
+- **Decisión del promotor al abrirla (2026-12-17):** la revisión de `/simplify` se hace en la sesión principal, sin flujo de varios agentes.
+- **Deuda con destino a esta pasada:** ninguna (el registro no tiene ningún punto abierto para ella).
+- **Cambios aplicados (uno detrás de otro, sin cambiar lo que hace la aplicación; 19 archivos de `src/` y 1 de `tests/`, +82 / −56):**
+  - **S1 · Aviso de las últimas 72 horas:** `queuePage` ya no comprueba dos veces el 50–99 % (`finalHoursNoticeDue` lo incluye).
+  - **S2 · Alta de una entidad:** la provincia se busca una sola vez por su código postal.
+  - **S3 · Aprobaciones:** `splitByTurn` reparte «Te toca a ti» y «En marcha» en una sola vuelta.
+  - **S4 · Enlace de baja de los recordatorios:** un único `reminderUnsubscribe` (`template-guards.ts`) en `entity.campaignPace`, `entity.noCampaign` y `exemption.granted` al empezar el curso; antes, el helper se llamaba dos veces por email y la medalla lo repetía a mano.
+  - **S5 · Rutas del portal en los emails:** `supporter-links.ts` y los recordatorios usan `initiativePath` y `helpPath` en lugar de escribir la ruta a mano.
+  - **S6 · Documentos «tarde» en la consola:** `documentsLateBefore` (`reminder-rules.ts`) sustituye el cálculo repetido en la portada y en el resumen diario.
+  - **S7 · Logro «Así lo consiguió»:** el sello del Auto-Impulso se lee a la vez que el logro, no después.
+  - **S8 · Ajustes del panel:** la preferencia de recordatorios se lee en el mismo `Promise.all` que el resto.
+  - **S9 · Recomendar KORUM:** `referralSignupPath` acepta «sin código», y la portada del portal y la página del logro dejan de repetir el ternario.
+  - **S10 · Recordatorios a las entidades:** `alreadySent` (la consulta de los ya enviados, repetida) y `reminderMessage` (lo que se apunta y el email, en una función pura). El bloqueo, el tope semanal, el filtro de correos confirmados y la salida sin firmantes siguen igual y en el mismo orden.
+  - **S11 · Compartir:** se quita la reexportación de `buildShareUrl` en `share-modal.tsx` (su prueba importa de `@/core/public/whatsapp`).
+  - **S12 · Ficha de la iniciativa:** el enlace del pago se calcula una vez para el botón y para el botón fijo del móvil.
+- **Descartados, con su motivo:** `DAY_MS` local (es la convención en unos 50 archivos); el origen de `madridIsoDate` (`studio-draft` es el que usa la mayoría); la etiqueta de quien firma repetida en la memoria (va al PDF, que no se toca); el filtro de suspensión repetido (patrón anterior al tramo y repartido por muchos archivos); la doble lectura del enlace en `optOutFromReminderLink` (punto único de seguridad); el orden del menú del panel y los textos (no son repetición).
+- **Comprobaciones tras aplicar:** Puerta 1 completa en verde y unitarias 3.120 pasadas (1 omitida); sin CRLF ni barras invertidas perdidas frente a `HEAD`.
+- **Pasada final N.º 1 (la única):** `antifraud-legal-guardian` (recordatorios, baja, recomendación y ajustes) y `ux-school-director-reviewer` (pantallas y emails, solo el código, porque nada cambia lo que se ve), los dos **APROBADO sin ningún hallazgo** (ni GRAVE ni LEVE). Sin `fintech-escrow-auditor`: ningún cambio toca el libro mayor, los pagos ni las cifras. El auditor de seguridad confirma que el bloqueo, el tope semanal y el filtro de correos confirmados de los recordatorios siguen en su sitio, que el enlace de baja sale en los mismos casos y que lo que ahora se lee en paralelo no expone nada; la diferencia que declaré en `writeReminder` (con una lista de campañas vacía lanzaría en vez de no hacer nada) no se puede dar. Observación anterior a la pasada, sin efecto hoy: `isSelfBoostShown` busca por id sin la entidad, y solo se usa después de comprobar la ficha o el logro por su entidad. No es un fallo y no va al registro.
+- **Puerta 4, recorrido con el MCP de Playwright (sesión principal, sobre la compilación de producción):** con una persona firmante y un Super-Admin de prueba (spec temporal `zz-walk` y servidor `zz-serve`, borrados), a 1440 y 430 px: la ficha (botón al pago y, en el móvil, el botón fijo al bajar, los dos a `/aportar`), Compartir (WhatsApp con el enlace de la ficha), la portada del portal y la página del logro («recomendar» con el código de la entidad), la portada de una entidad recién dada de alta, Ajustes `#recordatorios`, Aprobaciones y la portada del panel, y la portada de la consola: todas responden 200 y hacen lo de antes. Lo que no salió a la primera se explicó sin tocar nada: la primera visita a 1440 sirvió la copia de la portada y del logro guardada en la compilación, con el código y las fotos de la semilla anterior (el alta de prueba vuelve a sembrar la base), y en la siguiente ya salía el código vigente; la preferencia de recordatorios y «Hoy toca» llegan en la segunda parte de la página y aparecen al esperarlas. Capturas de la ficha a 430 px, del logro a 1440 px y de Ajustes a 430 px, revisadas a ojo.
+- **Duración:** estimada en 2–3 h; real, de 08:05 a 09:30, **1 h 25 min**.
+- **Consumo** (estimación a precio de la API, `medir-consumo-sesion.mjs --desde 2026-12-17T08:05`): **15,43 $** (sesión principal 10,59; asesor 3,52; `antifraud-legal-guardian` 0,88; `ux-school-director-reviewer` 0,43). Hubo 1 resumen automático de la conversación.
+- **Puertas** (1 pasada final, sin hallazgos):
+  - P1 ✅: invariantes (0 violaciones; los 1.210 archivos de `src/` en 500 líneas o menos), `typecheck`, `lint`.
+  - P2 ✅: `test:unit` 151 archivos, 3.120 pruebas (1 saltada); `test:integration` completa, 104 archivos y 1.740 pruebas.
+  - P3 ✅: `antifraud-legal-guardian` y `ux-school-director-reviewer`, los dos APROBADO sin hallazgos. Sin `/code-review` (la pasada lleva `/simplify`, Regla 04 §5.7).
+  - P4 ✅: E2E completa sobre la compilación de producción (`CI=1`), escritorio y móvil con axe: **693 pasan, 0 fallos, 49 saltadas**; y el recorrido con el MCP.
+  - P5 ✅: nada que corregir.
+- **CI de GitHub (Regla 04 §5.4):** la del 5.25d (`8e59b37`), en verde; el fallo de `a40bf41` ya lo arregló ese mismo commit. Nada que arreglar.
+- **Deuda anotada:** ninguna.
+- **Siguiente:** el **Sprint 5.25e · Exención por recomendación (decisión 84)** · Claude Opus 5.5 · esfuerzo alto · 4–6 h, en sesión nueva. La próxima pasada de pulido toca tras el 5.28. El plan sigue con **117 entradas: 103 hechas y 14 por hacer** (esta pasada no es una entrada del plan).
+
 ### Sprint 5.25d — Avisos automáticos a la entidad, consola con lo urgente arriba y resumen diario (P12; R-26, R-30, R-31; N158) · 2026-12-16 a 2026-12-17 · terminado
 
 - **Inicio:** 2026-12-16 21:00 (hora de España, aproximada). Estimada en la ficha: 4–6 h; freno al doble (12 h), a las 09:00 del 2026-12-17 (Regla 04 §4, Puerta 5.5).

@@ -13,7 +13,7 @@ import {
   type VerifactuAlertDetail,
   type AuditChainAlertDetail
 } from '@/core/admin/console-alert-details';
-import { DOCUMENTS_LATE_HOURS } from '@/core/entity/reminder-rules';
+import { documentsLateBefore } from '@/core/entity/reminder-rules';
 import type { Prisma } from '@/generated/prisma/client';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { loadBiSnapshot, type BiSnapshot } from '@/services/admin/bi-snapshot';
@@ -211,7 +211,7 @@ async function loadDocumentQueue(db: KorumPrismaClient, now: Date) {
     db.organization.findMany({ where, orderBy: [{ kybSubmittedAt: { sort: 'asc', nulls: 'last' } }, { name: 'asc' }], take: DOCUMENT_QUEUE_LIMIT, select: { id: true, name: true, kybSubmittedAt: true } }),
     db.organization.count({ where })
   ]);
-  const lateBefore = now.getTime() - DOCUMENTS_LATE_HOURS * 3_600_000;
+  const lateBefore = documentsLateBefore(now).getTime();
   return { items: rows.map((row) => ({ id: row.id, name: row.name, submittedAt: row.kybSubmittedAt?.toISOString() ?? null, late: row.kybSubmittedAt !== null && row.kybSubmittedAt.getTime() < lateBefore })), total };
 }
 

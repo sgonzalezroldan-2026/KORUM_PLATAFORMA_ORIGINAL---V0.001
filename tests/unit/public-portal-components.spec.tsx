@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { CourseChallenge, PublicBreakdown, TicketDetails } from '@/components/portal/detail-sections';
 import { InitiativeCard } from '@/components/portal/initiative-card';
 import { InitiativeCatalog } from '@/components/portal/initiative-catalog';
-import { buildShareUrl } from '@/components/portal/share-modal';
+import { buildShareUrl } from '@/core/public/whatsapp';
 import { ToastProvider } from '@/components/ui/toast-provider';
 import { buildCourseChallenge, orderedGroupNames } from '@/core/public/course-challenge';
 import type { InitiativeCardData } from '@/core/public/view-model';

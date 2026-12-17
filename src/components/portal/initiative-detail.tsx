@@ -52,6 +52,7 @@ export function InitiativeDetail({ orgSlug, entityName, vertical, detail, shareU
   const deadline = `${format.dateTime(new Date(detail.closesAtIso), CLOSING_FORMAT)} (${t('detail.vault.spanishTime')})`;
   const paymentsClose = format.dateTime(new Date(detail.paymentsCloseAtIso), CLOSING_TIME_FORMAT);
 
+  const checkoutHref = checkoutPath(orgSlug, card.id);
   const ctaIcon = voucher ? (voucher.noProduct ? '💛' : '🧾') : ticketing ? '🎟️' : '💛';
   const ctaLabel = (
     <>
@@ -182,10 +183,10 @@ export function InitiativeDetail({ orgSlug, entityName, vertical, detail, shareU
               </p>
             ) : (
               <>
-                <Link id="detail-main-cta" href={checkoutPath(orgSlug, card.id)} prefetch={false} className="tactile-btn w-full rounded-2xl! py-4! font-joy text-base" data-testid="detail-cta">
+                <Link id="detail-main-cta" href={checkoutHref} prefetch={false} className="tactile-btn w-full rounded-2xl! py-4! font-joy text-base" data-testid="detail-cta">
                   {ctaLabel}
                 </Link>
-                <StickyCta watchId="detail-main-cta" href={checkoutPath(orgSlug, card.id)}>
+                <StickyCta watchId="detail-main-cta" href={checkoutHref}>
                   {ctaLabel}
                 </StickyCta>
               </>

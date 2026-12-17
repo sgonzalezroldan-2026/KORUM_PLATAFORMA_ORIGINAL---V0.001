@@ -175,6 +175,7 @@ export async function registerCommunity(db: Db, raw: unknown, context: Registrat
     await tx.globalConfig.updateMany({ where: { id: 'GLOBAL' }, data: { updatedAt: now } });
     const rules = await tx.globalConfig.upsert({ where: { id: 'GLOBAL' }, create: { id: 'GLOBAL' }, update: {} });
     const organizationId = randomUUID();
+    const province = provinceByPostalCode(input.postalCode)!;
     await tx.organization.create({
       data: {
         id: organizationId,
@@ -184,8 +185,8 @@ export async function registerCommunity(db: Db, raw: unknown, context: Registrat
         legalForm: input.legalForm,
         centerOwnership: ownershipFor(input),
         vertical: input.vertical,
-        province: provinceByPostalCode(input.postalCode)!.name,
-        provinceCode: provinceByPostalCode(input.postalCode)!.code,
+        province: province.name,
+        provinceCode: province.code,
         city: input.city,
         postalCode: input.postalCode,
         fiscalAddress: input.fiscalAddress === '' ? null : input.fiscalAddress,

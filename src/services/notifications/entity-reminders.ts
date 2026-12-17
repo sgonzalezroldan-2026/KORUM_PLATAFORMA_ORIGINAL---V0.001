@@ -49,6 +49,12 @@ export interface ReminderCampaign {
 
 type Due = { organizationId: string } & ({ campaigns: ReminderCampaign[] } | { noCampaign: NoCampaignReminderKind; forProfitSchool: boolean; documentsPending: boolean });
 
+/** Los recordatorios de la lista que ya salieron (cada uno sale una sola vez). */
+async function alreadySent(db: Db, dedupeKeys: string[]): Promise<Set<string>> {
+  const rows = await db.entityReminder.findMany({ where: { dedupeKey: { in: dedupeKeys } }, select: { dedupeKey: true } });
+  return new Set(rows.map((row) => row.dedupeKey));
+}
+
 async function campaignsDue(db: Db, now: Date): Promise<Due[]> {
   const rows = await db.initiative.findMany({
     where: {
@@ -68,7 +74,7 @@ async function campaignsDue(db: Db, now: Date): Promise<Due[]> {
     return kind ? [{ organizationId: row.organizationId, initiativeId: row.id, title: row.title, raisedCents: row.raisedCents, goalCents: row.goalCents, closesAt: row.closesAt, kind }] : [];
   });
   if (candidates.length === 0) return [];
-  const sent = new Set((await db.entityReminder.findMany({ where: { dedupeKey: { in: candidates.map((c) => campaignDedupeKey(c.initiativeId, c.kind)) } }, select: { dedupeKey: true } })).map((row) => row.dedupeKey));
+  const sent = await alreadySent(db, candidates.map((c) => campaignDedupeKey(c.initiativeId, c.kind)));
   const byOrganization = new Map<string, ReminderCampaign[]>();
   for (const { organizationId, ...campaign } of candidates) {
     if (sent.has(campaignDedupeKey(campaign.initiativeId, campaign.kind))) continue;
@@ -95,8 +101,27 @@ async function noCampaignDue(db: Db, now: Date): Promise<Due[]> {
     return kind ? [{ organizationId: row.id, noCampaign: kind, forProfitSchool: isForProfitSchool(row.legalForm), documentsPending: row.kybStatus !== 'VERIFIED' }] : [];
   });
   if (due.length === 0) return [];
-  const sent = new Set((await db.entityReminder.findMany({ where: { dedupeKey: { in: due.map((d) => organizationDedupeKey(d.organizationId, d.noCampaign)) } }, select: { dedupeKey: true } })).map((row) => row.dedupeKey));
+  const sent = await alreadySent(db, due.map((d) => organizationDedupeKey(d.organizationId, d.noCampaign)));
   return due.filter((d) => !sent.has(organizationDedupeKey(d.organizationId, d.noCampaign)));
+}
+
+/** Lo que se apunta (un recordatorio por campaña, o uno de la entidad) y el email que sale, con su plantilla. */
+function reminderMessage(due: Due, now: Date) {
+  if ('campaigns' in due) {
+    return {
+      entries: due.campaigns.map((c) => ({ organizationId: due.organizationId, kind: c.kind, initiativeId: c.initiativeId, dedupeKey: campaignDedupeKey(c.initiativeId, c.kind), sentAt: now })),
+      templateKey: 'entity.campaignPace',
+      payloadJson: {
+        initiativeId: due.campaigns[0]!.initiativeId,
+        campaigns: due.campaigns.map((c) => ({ initiativeId: c.initiativeId, title: c.title, raisedCents: c.raisedCents, goalCents: c.goalCents, closesAt: c.closesAt.toISOString(), stage: c.kind }))
+      } satisfies Prisma.InputJsonObject
+    };
+  }
+  return {
+    entries: [{ organizationId: due.organizationId, kind: due.noCampaign, initiativeId: null, dedupeKey: organizationDedupeKey(due.organizationId, due.noCampaign), sentAt: now }],
+    templateKey: 'entity.noCampaign',
+    payloadJson: { stage: due.noCampaign, forProfitSchool: due.forProfitSchool, documentsPending: due.documentsPending } satisfies Prisma.InputJsonObject
+  };
 }
 
 async function writeReminder(db: Db, due: Due, now: Date): Promise<number[]> {
@@ -113,22 +138,10 @@ async function writeReminder(db: Db, due: Due, now: Date): Promise<number[]> {
     // Sin nadie a quien escribir no se apunta nada: si alguien vuelve a activarlos, aún puede llegarle.
     if (signers.length === 0) return [];
 
-    const entries =
-      'campaigns' in due
-        ? due.campaigns.map((c) => ({ organizationId: due.organizationId, kind: c.kind, initiativeId: c.initiativeId, dedupeKey: campaignDedupeKey(c.initiativeId, c.kind), sentAt: now }))
-        : [{ organizationId: due.organizationId, kind: due.noCampaign, initiativeId: null, dedupeKey: organizationDedupeKey(due.organizationId, due.noCampaign), sentAt: now }];
+    const { entries, templateKey, payloadJson } = reminderMessage(due, now);
     const { count } = await tx.entityReminder.createMany({ data: entries, skipDuplicates: true });
     if (count === 0) return [];
 
-    const primary = 'campaigns' in due ? due.campaigns[0] : undefined;
-    const templateKey = primary ? 'entity.campaignPace' : 'entity.noCampaign';
-    const payloadJson: Prisma.InputJsonObject =
-      'campaigns' in due
-        ? {
-            initiativeId: due.campaigns[0]!.initiativeId,
-            campaigns: due.campaigns.map((c) => ({ initiativeId: c.initiativeId, title: c.title, raisedCents: c.raisedCents, goalCents: c.goalCents, closesAt: c.closesAt.toISOString(), stage: c.kind }))
-          }
-        : { stage: due.noCampaign, forProfitSchool: due.forProfitSchool, documentsPending: due.documentsPending };
     const data = signers.map((signer) => ({
       idempotencyKey: `${templateKey}:${due.organizationId}:${madridIsoDate(now)}:${signer.userId}`,
       templateKey,

@@ -3,8 +3,9 @@ import { paymentsCloseAt } from '@/core/checkout/payment-cutoff';
 import { calendarDaysBetween } from '@/core/finance/entity-debt-rules';
 import { percentOf } from '@/core/public/catalog';
 import { whatsappShareUrl } from '@/core/public/whatsapp';
-import type { EmailContent, TemplateContext, TemplateDefinition } from './email-content';
-import { initiativeOf, organizationOf } from './template-guards';
+import { initiativePath } from '@/lib/seo/portal-routes';
+import type { EmailContent, TemplateDefinition } from './email-content';
+import { initiativeOf, organizationOf, reminderUnsubscribe } from './template-guards';
 import { openCampaignProgress } from './supporter-links';
 
 /**
@@ -14,9 +15,6 @@ import { openCampaignProgress } from './supporter-links';
  * que no dice «no publicidad» (decisión del promotor, 2026-12-16). Lo que leerán las familias (el mensaje para compartir) dice «iniciativa», sin importes por
  * curso ni presión. `admin.dailySummary` solo lleva recuentos: ningún nombre ni texto de nadie.
  */
-
-const unsubscribeOf = (context: TemplateContext): EmailContent['unsubscribe'] =>
-  context.reminderOptOutPath ? { label: context.t('reminders.optOut'), url: context.url(context.reminderOptOutPath) } : undefined;
 
 const campaign = z.object({
   initiativeId: z.number().int().positive(),
@@ -51,7 +49,7 @@ export const entityCampaignPace: TemplateDefinition<z.infer<typeof pacePayload>>
       missing: context.formatMoney(Math.max(0, initiative.goalCents - initiative.raisedCents)),
       date: context.formatDateTime(initiative.closesAt)
     };
-    const fichaUrl = (id: number) => context.url(`/${organization.slug}/iniciativas/${id}`);
+    const fichaUrl = (id: number) => context.url(initiativePath(organization.slug, id));
     // Lo que leen las familias: la hora a la que se cierran los pagos (20 minutos antes) y, sin nada recaudado aún, sin decir «vamos por el 0 %».
     const shareUrl = (title: string, id: number, pct: number, closesAt: Date | string) => {
       const share = { initiative: title, organization: organization.name, date: context.formatDateTime(paymentsCloseAt(new Date(closesAt))) };
@@ -72,7 +70,7 @@ export const entityCampaignPace: TemplateDefinition<z.infer<typeof pacePayload>>
         ...others.map((c) => ({ label: t('reminders.share.other', { initiative: c.title }), url: shareUrl(c.title, c.initiativeId, percentOf(c.raisedCents, c.goalCents), c.closesAt) }))
       ],
       footnote: t('reminders.footnote'),
-      ...(unsubscribeOf(context) ? { unsubscribe: unsubscribeOf(context)! } : {}),
+      ...reminderUnsubscribe(context),
       footer: 'reminder'
     };
   }
@@ -105,7 +103,7 @@ export const entityNoCampaign: TemplateDefinition<z.infer<typeof noCampaignPaylo
       facts: [],
       button: { label: t(`reminders.noCampaign.${kind}.cta`), url: context.url(`/panel/${organization.slug}/estudio`) },
       footnote: t('reminders.footnote'),
-      ...(unsubscribeOf(context) ? { unsubscribe: unsubscribeOf(context)! } : {}),
+      ...reminderUnsubscribe(context),
       footer: 'reminder'
     };
   }

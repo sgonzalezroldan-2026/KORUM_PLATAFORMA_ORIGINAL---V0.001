@@ -37,5 +37,7 @@ export function sponsorNeedsMe(sponsor: TurnSponsor, manualPlacement: boolean): 
 }
 
 export function splitByTurn<T>(items: readonly T[], needsMe: (item: T) => boolean): { mine: T[]; running: T[] } {
-  return { mine: items.filter(needsMe), running: items.filter((item) => !needsMe(item)) };
+  const split: { mine: T[]; running: T[] } = { mine: [], running: [] };
+  for (const item of items) (needsMe(item) ? split.mine : split.running).push(item);
+  return split;
 }

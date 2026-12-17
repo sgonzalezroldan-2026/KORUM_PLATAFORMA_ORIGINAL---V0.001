@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { EmailContent, TemplateContext, TemplateDefinition } from './email-content';
-import { dayOf, isoDay, organizationOf } from './template-guards';
+import { dayOf, isoDay, organizationOf, reminderUnsubscribe } from './template-guards';
 
 /**
  * `medal.levelUp` (Sprint 5.18a, decisiones 132 y 134): a quienes firman, cuando la entidad sube de medalla al terminar de liquidar una campaña. Celebra el nivel
@@ -75,7 +75,6 @@ export const exemptionGranted: TemplateDefinition<z.infer<typeof partsPayload>> 
     const courseStart = input.courseStart === true;
     const paragraphs = [t('exemption.granted.body', { organization: organization.name }), t('exemption.publishInTime'), t('exemption.capNote')];
     if (courseStart) paragraphs.unshift(t('exemption.granted.courseStart'));
-    const unsubscribe = courseStart && context.reminderOptOutPath ? { label: t('reminders.optOut'), url: context.url(context.reminderOptOutPath) } : undefined;
     return {
       subject: t(courseStart ? 'exemption.granted.courseSubject' : 'exemption.granted.subject'),
       preheader: t('exemption.granted.preheader'),
@@ -83,7 +82,7 @@ export const exemptionGranted: TemplateDefinition<z.infer<typeof partsPayload>> 
       paragraphs,
       facts: partFacts(input, context),
       button: { label: t('exemption.cta'), url: context.url(`/panel/${organization.slug}/estudio`) },
-      ...(unsubscribe ? { unsubscribe } : {}),
+      ...(courseStart ? reminderUnsubscribe(context) : {}),
       footer: courseStart ? 'reminder' : 'organization'
     };
   }

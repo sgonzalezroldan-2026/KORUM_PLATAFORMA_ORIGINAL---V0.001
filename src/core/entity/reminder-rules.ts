@@ -66,3 +66,5 @@ export const courseStartDedupeKey = (organizationId: string, period: string): st
 
 /** A partir de cuántas horas esperando son «tarde» los documentos por revisar, en la consola y en el resumen diario (R-31). */
 export const DOCUMENTS_LATE_HOURS = 48;
+/** Los documentos enviados antes de este momento llevan esperando más de `DOCUMENTS_LATE_HOURS`. */
+export const documentsLateBefore = (now: Date): Date => new Date(now.getTime() - DOCUMENTS_LATE_HOURS * 3_600_000);

@@ -79,7 +79,7 @@ export default async function PortalPage({ params }: PageProps) {
       <InitiativeCatalog orgSlug={orgSlug} entityName={organization.name} cards={home.cards} urls={urls} groups={home.groups} contentLang={home.contentLang} />
       {/* Invitación discreta a otra comunidad (Sprint 5.25c, R-25): con el código de esta entidad, si se puede enseñar. */}
       <p className="border-t border-patio-rule pt-4 text-center text-sm text-ink-soft">
-        <Link href={referralCode ? referralSignupPath(referralCode) : '/registro-comunidad'} className="inline-flex min-h-11 items-center underline underline-offset-4" data-testid="recommend-line">
+        <Link href={referralSignupPath(referralCode)} className="inline-flex min-h-11 items-center underline underline-offset-4" data-testid="recommend-line">
           {t('recommendLine')}
         </Link>
       </p>

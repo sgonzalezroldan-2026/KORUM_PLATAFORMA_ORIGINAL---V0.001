@@ -22,9 +22,9 @@ export function normalizeReferralCode(raw: string): string | null {
   return CODE.test(code) ? code : null;
 }
 
-/** Ruta del alta con el código puesto. */
-export function referralSignupPath(code: string): string {
-  return `/registro-comunidad?${REFERRAL_PARAM}=${encodeURIComponent(code)}`;
+/** Ruta del alta con el código puesto; sin código, el alta sin más. */
+export function referralSignupPath(code: string | null): string {
+  return code ? `/registro-comunidad?${REFERRAL_PARAM}=${encodeURIComponent(code)}` : '/registro-comunidad';
 }
 
 /**

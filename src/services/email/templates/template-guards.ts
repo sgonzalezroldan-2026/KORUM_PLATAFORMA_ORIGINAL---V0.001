@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { TemplateContext } from './email-content';
+import type { EmailContent, TemplateContext } from './email-content';
 
 /**
  * Lo que comparten las plantillas: la entidad y la iniciativa que necesitan (sin ellas, la plantilla no se puede pintar y el envío falla con su nombre) y los días
@@ -14,6 +14,11 @@ export function organizationOf(context: TemplateContext, template: string): NonN
 export function initiativeOf(context: TemplateContext, template: string): NonNullable<TemplateContext['initiative']> {
   if (!context.initiative) throw new Error(`La plantilla ${template} necesita una iniciativa.`);
   return context.initiative;
+}
+
+/** El enlace de baja de los recordatorios a las entidades (Sprint 5.25d), listo para extender el contenido: vacío si el envío no lo lleva. */
+export function reminderUnsubscribe(context: TemplateContext): Pick<EmailContent, 'unsubscribe'> {
+  return context.reminderOptOutPath ? { unsubscribe: { label: context.t('reminders.optOut'), url: context.url(context.reminderOptOutPath) } } : {};
 }
 
 /** Un día del calendario (AAAA-MM-DD). */
