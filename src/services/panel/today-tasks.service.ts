@@ -1,8 +1,10 @@
 import { paymentsOpen } from '@/core/checkout/payment-cutoff';
+import { citesCase, evidenceDueDate } from '@/core/finance/chargeback-case-review-rules';
 import { calendarDaysBetween } from '@/core/finance/entity-debt-rules';
 import { ideaNeedsMe, sponsorNeedsMe } from '@/core/panel/approvals-turn';
 import { sortTodayTasks, TODAY_SOON_DAYS, type TodayTask } from '@/core/panel/today-tasks';
 import { SIGNER_ROLES } from '@/core/security/double-check-evaluation';
+import { madridIsoDate } from '@/core/studio/studio-draft';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { findFundRequestBlockingSuspension, hasUnsettledOverdueDebt } from '@/repositories/entity-standing';
 import { listSigners } from '@/repositories/organization.repository';
@@ -56,6 +58,47 @@ async function expiredTasks(db: KorumPrismaClient, organizationId: string, holds
     if (left !== null && left <= 0) return [];
     return [{ kind: 'EXPIRED_DECIDE', initiativeId: row.id, title: row.title, daysLeft: left }];
   });
+}
+
+/** Contracargos en los que KORUM pidió información y el plazo sigue abierto; se quita al escribir por el buzón prioritario citando la referencia. */
+async function chargebackTasks(db: KorumPrismaClient, organizationId: string, now: Date): Promise<TodayTask[]> {
+  const cases = await db.chargebackCase.findMany({
+    where: { organizationId, status: 'OPEN', claimableCents: { gt: 0 }, entityAskedAt: { not: null } },
+    select: { id: true, openedAt: true, initiative: { select: { title: true } } }
+  });
+  if (cases.length === 0) return [];
+  const today = madridIsoDate(now);
+  const open = cases.flatMap((row) => {
+    const daysLeft = Math.round((Date.parse(evidenceDueDate(row.openedAt)) - Date.parse(today)) / DAY_MS);
+    return daysLeft < 0 ? [] : [{ ...row, daysLeft }];
+  });
+  if (open.length === 0) return [];
+  const tickets = await db.supportTicket.findMany({
+    where: {
+      organizationId,
+      fromOrganization: true,
+      target: 'SUPERADMIN',
+      createdAt: { gte: new Date(Math.min(...open.map((row) => row.openedAt.getTime()))) },
+      OR: [{ subject: { contains: 'CB-', mode: 'insensitive' } }, { message: { contains: 'CB-', mode: 'insensitive' } }]
+    },
+    select: { subject: true, message: true, createdAt: true }
+  });
+  return open
+    .filter((row) => !tickets.some((ticket) => ticket.createdAt >= row.openedAt && citesCase(`${ticket.subject}\n${ticket.message}`, row.id)))
+    .map((row): TodayTask => ({ kind: 'CHARGEBACK_INFO', targetId: row.id, title: row.initiative.title, daysLeft: row.daysLeft }));
+}
+
+/** Campañas al 0 % que la revisión rechazó y siguen en el Estudio sin volver a enviarse. */
+async function rejectedReviewTasks(db: KorumPrismaClient, organizationId: string, holds: Holds): Promise<TodayTask[]> {
+  if (holds.entity) return [];
+  const rows = await db.initiative.findMany({
+    // Si el borrador ya pasó a una categoría con comisión, no queda nada que corregir.
+    where: { organizationId, status: 'BUDGETING', bracketRateAppliedBps: 0, exemptReviews: { some: { status: 'REJECTED' } } },
+    select: { id: true, title: true, exemptReviews: { orderBy: { id: 'desc' }, take: 1, select: { status: true } } }
+  });
+  return rows
+    .filter((row) => !holds.initiatives.has(row.id) && row.exemptReviews[0]?.status === 'REJECTED')
+    .map((row): TodayTask => ({ kind: 'EXEMPT_REJECTED', initiativeId: row.id, title: row.title }));
 }
 
 async function ideaTasks(db: KorumPrismaClient, secret: string, actor: SessionActor, organizationId: string, holds: Holds, now: Date): Promise<TodayTask[]> {
@@ -198,6 +241,8 @@ export async function loadTodayTasks(db: KorumPrismaClient, secret: string, acto
   ]);
   const lists = await Promise.all([
     expiredTasks(db, organizationId, holds, now),
+    chargebackTasks(db, organizationId, now),
+    rejectedReviewTasks(db, organizationId, holds),
     ideaTasks(db, secret, actor, organizationId, holds, now),
     payoutTasks(db, secret, actor, organizationId, now),
     fundTasks(db, secret, actor, organizationId, now),

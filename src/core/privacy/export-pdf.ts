@@ -53,7 +53,8 @@ function layout(data: PersonalDataFile, t: ExportTranslator, locale: ExportLocal
   const { account } = data;
   section('account', [
     [['name', account.name], ['email', account.email], ['locale', account.locale], ['taxId', account.taxId ?? ''], ['province', account.provinceCode ?? ''], ['postalCode', account.postalCode ?? '']],
-    [['createdAt', date(account.createdAt)], ['lastActiveAt', date(account.lastActiveAt)], ['twoFactor', yesNo(account.twoFactorEnabled)]]
+    [['createdAt', date(account.createdAt)], ['lastActiveAt', date(account.lastActiveAt)], ['twoFactor', yesNo(account.twoFactorEnabled)]],
+    ...(account.entityRemindersOffAt ? [[['remindersOff', date(account.entityRemindersOffAt)] satisfies [string, string]]] : [])
   ]);
   section('contributions', data.contributions.map((row) => [
     ['date', date(row.createdAt)], ['organization', row.organization], ['initiative', row.initiative], ['type', translated('types', row.type)], ['status', translated('statuses', row.status)],

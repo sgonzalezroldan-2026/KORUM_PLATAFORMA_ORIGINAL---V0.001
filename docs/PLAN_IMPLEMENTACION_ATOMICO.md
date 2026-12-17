@@ -1297,12 +1297,18 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
     - el email de la meta conseguida lleva solo el enlace a la página del logro, sin invitar a recomendar (decisión 252, que cambia esa parte del alcance);
     - dos pasadas finales: la N.º 1 con 1 `GRAVE` legal (la invitación de ese email) y 5 `LEVE` de experiencia; la N.º 2, de seguridad y prueba en navegador, sin hallazgos. N162 al 5.25e, N163 al 6.1e y N164 a la SESIÓN C1.
 
-- [ ] **SPRINT 5.25d — Avisos automáticos a la entidad, consola con lo urgente arriba y resumen diario (P12):**
+- [x] **SPRINT 5.25d — Avisos automáticos a la entidad, consola con lo urgente arriba y resumen diario (P12):**
   - 🤖 **IA recomendada:** **Claude Sonnet 5.5 · esfuerzo alto** · auditoría `antifraud-legal-guardian` + `ux-school-director-reviewer` + `qa-e2e-verifier`.
   - ⏱️ **Duración estimada:** 4–6 h.
   - **Alcance:** avisos a quienes firman, como mucho uno por semana y entidad (`R-26`): campaña por debajo del ritmo a mitad de plazo y a 7 días del cierre, con el mensaje para compartir ya escrito; inicio de curso, cuando se renuevan los cupos (hoy `QUOTA_RENEWAL` no avisa); y alta sin primera campaña a los 7 y a los 21 días, con las plantillas. Consola con «Requiere tu atención» arriba (alertas, repartos por resolver, salud de precios y la cola de documentos por revisar) y el negocio debajo (`R-30`). **Resumen diario por email al Super-Admin** (`R-31`): «Todo en orden» o la lista de lo que pide acción (alertas críticas, documentos esperando más de 48 h, consultas sin responder y avisos 💎 y 🚨), sin datos personales. Plantillas nuevas en EXPERIENCIA §4.
   - **Skills:** `korum-nextjs-multitenant-ui`, `korum-escrow-payments` (tareas programadas).
   - **Gate QA:** `QA-PRD04`.
+  - **Hecho (2026-12-17):**
+    - recordatorios a quienes firman, con el correo confirmado, como mucho uno por semana y entidad: campaña por debajo del 40 % a mitad de plazo o sin meta a 7 días del cierre (con el mensaje para compartir), alta sin primera campaña a los 7 y 21 días y el aviso de curso nuevo en el email de los cupos; se apagan con el enlace de baja, en Ajustes o con la casilla del alta y de la invitación (decisiones 253, 255 y 257);
+    - consola con «Requiere tu atención» arriba, con la cola de documentos por revisar, y resumen diario al Super-Admin solo con recuentos;
+    - dos tareas más en «Hoy toca»: contracargo que pide información y campaña al 0 % rechazada (`N158`);
+    - política de privacidad versión 2026-12-16.1 (la publica el promotor en la consola, como cambio importante); vite 8.3.5 → 8.3.8 por un aviso crítico que ponía en rojo el CI;
+    - cuatro pasadas finales (la 4.ª, autorizada por el promotor): 1 `GRAVE` de seguridad en la N.º 1 y otro en la N.º 2, 1 `GRAVE` de funcionamiento en la N.º 3 (el botón de baja daba error si se pulsaba antes de cargar; corregido también en las dos páginas de comercios, `N170`) y ninguno en la N.º 4; todos los `LEVE` corregidos. N165 al 6.1b, N167 a la SESIÓN C1, N168 al 5.25e, N166, N169 y lo que queda de N170 a la SESIÓN A1, N171 a la SESIÓN I1 y N172 al 6.1e.
 
 - [ ] **SPRINT 5.25e — Exención por recomendación (decisión 84):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** · auditoría `fintech-escrow-auditor` + `antifraud-legal-guardian` + `ux-school-director-reviewer` + `qa-e2e-verifier`.

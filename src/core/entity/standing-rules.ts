@@ -198,7 +198,9 @@ export const SUSPENSION_EXCEPTION_ACTIONS = [
   'entity_debt.full_deduction',
   // Pagar un servicio que KORUM le pidió también es cumplir lo pedido (Sprint 5.20c4). La aportación voluntaria, con la entidad suspendida, la rechaza su propia
   // regla (`SUPPORT_SUSPENDED`), con un motivo que el panel explica.
-  'korum_payment.pay'
+  'korum_payment.pay',
+  // Recibir o no los recordatorios de KORUM es una preferencia de la propia persona, no de la entidad (Sprint 5.25d, decisión 253): también suspendida.
+  'panel.reminders'
 ] as const;
 
 /**

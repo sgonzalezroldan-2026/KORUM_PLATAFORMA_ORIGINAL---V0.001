@@ -8,9 +8,9 @@ import type { Db } from '@/lib/db';
  * el motivo y a la persona, así que repetir la tarea no duplica el aviso. Las plantillas (`templateKey`) las define el catálogo de
  * EXPERIENCIA_DE_PRODUCTO §4; aquí solo se fijan sus nombres.
  */
-export async function notifySigners(db: Db, organizationId: string, templateKey: string, subjectKey: string, payload: Prisma.InputJsonObject): Promise<number> {
+export async function notifySigners(db: Db, organizationId: string, templateKey: string, subjectKey: string, payload: Prisma.InputJsonObject, onlyUsers: Prisma.UserWhereInput = {}): Promise<number> {
   const signers = await db.organizationMember.findMany({
-    where: { organizationId, role: { in: [...SIGNER_ROLES] }, user: { gdprAnonymizedAt: null, isSuperadmin: false } },
+    where: { organizationId, role: { in: [...SIGNER_ROLES] }, user: { AND: [{ gdprAnonymizedAt: null, isSuperadmin: false }, onlyUsers] } },
     select: { userId: true, user: { select: { email: true, locale: true } } }
   });
   const data = signers.map((signer) => ({

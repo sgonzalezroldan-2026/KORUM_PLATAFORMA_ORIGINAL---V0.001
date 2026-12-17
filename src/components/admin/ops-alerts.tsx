@@ -26,7 +26,7 @@ export async function OpsAlerts({ alerts, openTotal, locale }: { alerts: Console
   const t = await getTranslations({ locale, namespace: 'admin' });
   const format = await getFormatter({ locale });
 
-  if (alerts.length === 0) return <EmptyState headingLevel={3} title={t('noAlertsTitle')} description={t('noAlertsText')} />;
+  if (alerts.length === 0) return <EmptyState headingLevel={4} title={t('noAlertsTitle')} description={t('noAlertsText')} />;
 
   return (
     <>

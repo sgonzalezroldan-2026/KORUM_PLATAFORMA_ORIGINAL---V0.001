@@ -14,6 +14,7 @@ import { createInvitation, INVITATION_HOURS, invitationUrl, listPendingCosignerI
 import { provinceByPostalCode } from './provinces';
 import { normalizeReferralCode } from '@/core/entity/referral-rules';
 import { findReferrer, recordReferral } from '@/services/entity/referral.service';
+import { declineEntityReminders } from '@/services/account/entity-reminder-preference.service';
 import { ownershipFor, participationTemplate, registrationIssues, registrationSchema, type RegistrationInput, type RegistrationIssue } from './registration-rules';
 import { grantExemptionLot } from '@/core/finance/exemption-lots';
 import { courseExemptionStart } from '@/core/finance/exemption-rules';
@@ -225,6 +226,7 @@ export async function registerCommunity(db: Db, raw: unknown, context: Registrat
       await tx.account.create({ data: { id: randomUUID(), userId: directorUserId, accountId: directorUserId, providerId: 'credential', password: await hashPassword(input.director.password) } });
     }
     await tx.organizationMember.create({ data: { organizationId, userId: directorUserId, role: 'DIRECTOR', roleLabel: input.director.roleLabel } });
+    if (input.noReminders) await declineEntityReminders(tx, directorUserId, now);
     if (referrerId) await recordReferral(tx, { referrerOrganizationId: referrerId, referredOrganizationId: organizationId, source: 'SIGNUP', actorUserId: directorUserId, now });
     // El exento del alta es una parte con su plazo (Sprint 5.18a2, decisiones 135 y 137): cuenta desde el alta (o desde el 1 de septiembre, si el curso aún no ha
     // empezado) y se avisa de su fecha a quien firma.

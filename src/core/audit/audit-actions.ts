@@ -336,6 +336,8 @@ export const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'account.passkey_deleted',
     'account.email_change_requested',
     'account.email_changed',
+    'account.reminders_off',
+    'account.reminders_on',
     'privacy.account_name_rectified',
     'privacy.erasure_blocked',
     'privacy.erasure_completed',

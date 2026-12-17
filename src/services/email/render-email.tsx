@@ -13,7 +13,7 @@ import { buildQrAttachment } from './templates/ticket-assets';
  * (`outbox-context.ts`), así que se puede probar sin base de datos y previsualizar en desarrollo.
  */
 
-const FOOTER_KEYS = { transactional: 'common.footerTransactional', organization: 'common.footerOrganization', account: 'common.footerAccount' } as const;
+const FOOTER_KEYS = { transactional: 'common.footerTransactional', organization: 'common.footerOrganization', account: 'common.footerAccount', reminder: 'common.footerReminder', superadmin: 'common.footerSuperadmin' } as const;
 
 export class UnknownTemplateError extends Error {
   constructor(templateKey: string) {
@@ -33,6 +33,8 @@ export interface RenderEmailInput {
   organization?: TemplateContext['organization'];
   initiative?: TemplateContext['initiative'];
   qrSecret?: string;
+  /** Ruta de la baja de los recordatorios de quien lo recibe, si la plantilla la lleva (Sprint 5.25d). */
+  reminderOptOutPath?: string;
   /** Factura simplificada de la compra, si la plantilla la lleva (Sprint 5.20b): la lee quien envía (`outbox-context.ts`). */
   invoice?: EmailInvoice;
 }
@@ -85,7 +87,8 @@ export async function renderEmail(input: RenderEmailInput): Promise<RenderedEmai
     sentAt: input.sentAt ?? input.createdAt,
     ...(input.organization ? { organization: input.organization } : {}),
     ...(input.initiative ? { initiative: input.initiative } : {}),
-    ...(input.qrSecret ? { qrSecret: input.qrSecret } : {})
+    ...(input.qrSecret ? { qrSecret: input.qrSecret } : {}),
+    ...(input.reminderOptOutPath ? { reminderOptOutPath: input.reminderOptOutPath } : {})
   };
   const built = await template.build(input.payload, context);
   const content: EmailContent = template.invoice && input.invoice ? { ...built, invoice: invoiceBlock(input.invoice, context) } : built;

@@ -6,6 +6,7 @@ import { BiInitiativesTables } from '@/components/admin/bi-initiatives-tables';
 import { BiOrganizationsTable } from '@/components/admin/bi-organizations-table';
 import { BiSummary } from '@/components/admin/bi-summary';
 import { ConsoleSummary } from '@/components/admin/console-summary';
+import { DocumentQueue } from '@/components/admin/document-queue';
 import { JobRuns, OpsAlerts } from '@/components/admin/ops-alerts';
 import { PricingHealthPanel } from '@/components/admin/pricing-health-panel';
 import { SplitsToResolve } from '@/components/admin/splits-to-resolve';
@@ -35,7 +36,8 @@ const H3 = 'font-corp text-xl font-extrabold text-varsity-navy';
 
 /**
  * Portada de la consola (Sprint 5.1): el negocio con lo real (libro mayor) y lo proyectado (campañas abiertas al 100 %) por separado, las
- * tablas ordenables con el diagnóstico 💎 / 🚨, y debajo lo que pide atención: alertas, salud de precios, tareas programadas y Fondos de actividades.
+ * tablas ordenables con el diagnóstico 💎 / 🚨. Desde el Sprint 5.25d (R-30) arriba va lo que pide acción (documentos por revisar, alertas, repartos y
+ * salud de precios) y el negocio debajo, con las tareas programadas y los Fondos de actividades.
  */
 export default async function AdminHomePage({ params, searchParams }: { params: Promise<{ locale: Locale }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { locale } = await params;
@@ -97,13 +99,13 @@ export default async function AdminHomePage({ params, searchParams }: { params: 
           }}
         />
         <nav aria-label={t('nav.label')} className="flex flex-wrap gap-2">
-          {(['negocio', 'avisos', 'repartos', 'salud-de-precios', 'procesos', 'fondos'] as const).map((anchor) => (
+          {(['atencion', 'documentos', 'avisos', 'repartos', 'salud-de-precios', 'negocio', 'procesos', 'fondos'] as const).map((anchor) => (
             <a key={anchor} href={`#${anchor}`} className="inline-flex min-h-11 items-center rounded-full border-2 border-varsity-navy/30 px-4 font-semibold text-varsity-navy hover:bg-varsity-navy/5">
               {t(`nav.${anchor}`)}
             </a>
           ))}
           <Link href="/admin/entidades" className="inline-flex min-h-11 items-center rounded-full border-2 border-varsity-navy bg-varsity-navy px-4 font-semibold text-white hover:bg-varsity-navy-deep" data-testid="nav-entities">
-            {t('nav.entities', { count: overview.pendingKyb })}
+            {t('nav.entities', { count: overview.documentQueue.total })}
           </Link>
           <Link href="/admin/revisiones" className="inline-flex min-h-11 items-center rounded-full border-2 border-varsity-navy bg-varsity-navy px-4 font-semibold text-white hover:bg-varsity-navy-deep" data-testid="nav-exempt-reviews">
             {t('nav.exemptReviews', { count: overview.exemptReviews.pending })}
@@ -127,17 +129,55 @@ export default async function AdminHomePage({ params, searchParams }: { params: 
             {t('nav.settings')}
           </Link>
         </nav>
-        <dl className="mobile-stack grid gap-4 md:grid-cols-2">
-          <div className="korum-trust-vault p-5">
-            <dt className="font-semibold text-ink-soft">{t('organizations')}</dt>
-            <dd className="font-corp text-3xl font-extrabold tabular-nums text-varsity-navy">{overview.organizations}</dd>
-          </div>
-          <div className="korum-trust-vault p-5">
-            <dt className="font-semibold text-ink-soft">{t('pendingKyb')}</dt>
-            <dd className="font-corp text-3xl font-extrabold tabular-nums text-varsity-navy">{overview.pendingKyb}</dd>
-          </div>
-        </dl>
       </div>
+
+      {/* Lo que pide acción va arriba (Sprint 5.25d, R-30); el negocio, debajo. */}
+      <section id="atencion" aria-labelledby="attention-title" className="flex scroll-mt-4 flex-col gap-8" data-testid="admin-attention">
+        <h2 id="attention-title" className={H2}>
+          {t('sections.attention')}
+        </h2>
+
+        <section id="documentos" aria-labelledby="documents-title" className={SECTION} data-testid="admin-documents">
+          <h3 id="documents-title" className={H3}>
+            {t('documentQueue.title', { count: overview.documentQueue.total })}
+          </h3>
+          <DocumentQueue items={overview.documentQueue.items} total={overview.documentQueue.total} />
+        </section>
+
+        <section id="avisos" aria-labelledby="admin-alerts" className={SECTION}>
+          <h3 id="admin-alerts" tabIndex={-1} className={H3}>
+            {t('alertsTitle', { count: overview.openAlerts })}
+          </h3>
+          <OpsAlerts alerts={overview.alerts} openTotal={overview.openAlerts} locale={locale} />
+        </section>
+
+        <section id="repartos" aria-labelledby="splits-title" className={SECTION} data-testid="admin-splits">
+          <h3 id="splits-title" tabIndex={-1} className={H3}>
+            {t('splits.sectionTitle', { count: overview.splitsToResolve.length })}
+          </h3>
+          <p className="text-ink-soft">{t('splits.sectionIntro')}</p>
+          <SplitsToResolve splits={overview.splitsToResolve} />
+        </section>
+
+        <section id="salud-de-precios" aria-labelledby="pricing-title" className={SECTION}>
+          <h3 id="pricing-title" tabIndex={-1} className={H3}>
+            {t('pricingHealth.title')}
+          </h3>
+          <p className="text-ink-soft">{t('pricingHealth.intro')}</p>
+          <PricingHealthPanel alerts={pricing.alerts} />
+        </section>
+      </section>
+
+      <dl className="mobile-stack grid gap-4 md:grid-cols-2">
+        <div className="korum-trust-vault p-5">
+          <dt className="font-semibold text-ink-soft">{t('organizations')}</dt>
+          <dd className="font-corp text-3xl font-extrabold tabular-nums text-varsity-navy">{overview.organizations}</dd>
+        </div>
+        <div className="korum-trust-vault p-5">
+          <dt className="font-semibold text-ink-soft">{t('pendingKyb')}</dt>
+          <dd className="font-corp text-3xl font-extrabold tabular-nums text-varsity-navy">{overview.pendingKyb}</dd>
+        </div>
+      </dl>
 
       <section id="negocio" aria-labelledby="negocio-title" className={SECTION} data-testid="admin-business">
         <h2 id="negocio-title" className={H2}>
@@ -175,13 +215,6 @@ export default async function AdminHomePage({ params, searchParams }: { params: 
         </div>
       </section>
 
-      <section id="avisos" aria-labelledby="admin-alerts" className={SECTION}>
-        <h2 id="admin-alerts" tabIndex={-1} className={H2}>
-          {t('alertsTitle', { count: overview.openAlerts })}
-        </h2>
-        <OpsAlerts alerts={overview.alerts} openTotal={overview.openAlerts} locale={locale} />
-      </section>
-
       {reviewedNotices.length > 0 ? (
         <section id="avisos-revisados" aria-labelledby="reviewed-notices-title" className={SECTION} data-testid="admin-reviewed-notices">
           <h2 id="reviewed-notices-title" tabIndex={-1} className={H2}>
@@ -191,22 +224,6 @@ export default async function AdminHomePage({ params, searchParams }: { params: 
           <ReviewedNotices notices={reviewedNotices} />
         </section>
       ) : null}
-
-      <section id="repartos" aria-labelledby="splits-title" className={SECTION} data-testid="admin-splits">
-        <h2 id="splits-title" tabIndex={-1} className={H2}>
-          {t('splits.sectionTitle', { count: overview.splitsToResolve.length })}
-        </h2>
-        <p className="text-ink-soft">{t('splits.sectionIntro')}</p>
-        <SplitsToResolve splits={overview.splitsToResolve} />
-      </section>
-
-      <section id="salud-de-precios" aria-labelledby="pricing-title" className={SECTION}>
-        <h2 id="pricing-title" tabIndex={-1} className={H2}>
-          {t('pricingHealth.title')}
-        </h2>
-        <p className="text-ink-soft">{t('pricingHealth.intro')}</p>
-        <PricingHealthPanel alerts={pricing.alerts} />
-      </section>
 
       <section id="procesos" aria-labelledby="jobs-title" className={SECTION}>
         <h2 id="jobs-title" className={H2}>

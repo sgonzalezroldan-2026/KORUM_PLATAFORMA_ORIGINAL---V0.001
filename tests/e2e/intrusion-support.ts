@@ -448,6 +448,8 @@ export function entityArguments(slug: string): Record<string, unknown[]> {
     updateRoleLabelAction: [slug, { roleLabel: 'Cargo escrito por la entidad A' }],
     // Sprint 5.25c: anotar en nombre de otra entidad quién la recomendó.
     setReferrerAction: [slug, 'REC-ABC234'],
+    // Sprint 5.25d: la casilla de los recordatorios, que solo usa quien firma en esa entidad.
+    setEntityRemindersAction: [slug, false],
     saveSponsorRenewalRuleAction: [slug, { rule: 'SOONEST' }],
     // Sprint 5.16b: el modo de los comercios y el agradecimiento de otra entidad.
     changeSponsorModeAction: [slug, { mode: 'ADVERTISING', declaresVatInvoicing: true }],

@@ -10,6 +10,8 @@ export type TodayTask =
   /** Campaña vencida sin decidir: se devuelve sola cuando acaba el plazo (`daysLeft`; `null` si aún no está fijado). */
   | { kind: 'EXPIRED_DECIDE'; initiativeId: number; title: string; daysLeft: number | null }
   | { kind: 'DEBT_OVERDUE' }
+  /** Un contracargo en el que KORUM os pide lo que acredite el pago, con plazo (Sprint 5.25d, N158). `targetId` es el caso (`CB-n`). */
+  | { kind: 'CHARGEBACK_INFO'; targetId: number; title: string; daysLeft: number }
   /** Una firma que falta y es la de esta persona. */
   | { kind: 'SIGN'; what: 'IDEA' | 'PAYOUT' | 'FUND'; targetId: number; title: string }
   /** Una liquidación que ya no se puede firmar tal como está: hay que pedirla otra vez. */
@@ -17,6 +19,8 @@ export type TodayTask =
   /** Dinero ya listo para cobrar que nadie ha pedido (sin él, «Todo al día» sería falso). */
   | { kind: 'CASH_PAYOUT'; initiativeId: number; title: string; amountCents: number }
   | { kind: 'CASH_FUND'; amountCents: number }
+  /** Campaña al 0 % rechazada en la revisión de KORUM y aún sin corregir (Sprint 5.25d, N158). */
+  | { kind: 'EXEMPT_REJECTED'; initiativeId: number; title: string }
   /** Campaña que se cierra pronto y no llega a su meta. */
   | { kind: 'CLOSING_SOON'; initiativeId: number; title: string; daysLeft: number; missingCents: number }
   /** Comercios en publicidad esperando decisión; `daysLeft` es el del que antes se entiende admitido. */
@@ -40,20 +44,22 @@ export type TodayTaskKind = TodayTask['kind'];
 export const TODAY_PRIORITY: Record<TodayTaskKind, number> = {
   EXPIRED_DECIDE: 0,
   DEBT_OVERDUE: 1,
-  SIGN: 2,
-  PAYOUT_REDO: 3,
-  CASH_PAYOUT: 4,
-  CASH_FUND: 5,
-  CLOSING_SOON: 6,
-  SPONSORS: 7,
-  SPONSOR_PLACEMENT: 8,
-  IDEAS_REVIEW: 9,
-  IDEAS_ATTENTION: 10,
-  SPONSOR_INVOICES: 11,
-  GATE_PIN: 12,
-  DOCUMENTS: 13,
-  SECOND_SIGNER: 14,
-  PHOTOS: 15
+  CHARGEBACK_INFO: 2,
+  SIGN: 3,
+  PAYOUT_REDO: 4,
+  CASH_PAYOUT: 5,
+  CASH_FUND: 6,
+  EXEMPT_REJECTED: 7,
+  CLOSING_SOON: 8,
+  SPONSORS: 9,
+  SPONSOR_PLACEMENT: 10,
+  IDEAS_REVIEW: 11,
+  IDEAS_ATTENTION: 12,
+  SPONSOR_INVOICES: 13,
+  GATE_PIN: 14,
+  DOCUMENTS: 15,
+  SECOND_SIGNER: 16,
+  PHOTOS: 17
 };
 
 const urgency = (task: TodayTask): number => ('daysLeft' in task && task.daysLeft !== null ? task.daysLeft : Number.MAX_SAFE_INTEGER);
@@ -71,6 +77,10 @@ export function todayTaskHref(task: TodayTask, orgSlug: string): string {
       return `${panel}/vencidas`;
     case 'DEBT_OVERDUE':
       return `${panel}/liquidaciones#deudas`;
+    case 'CHARGEBACK_INFO':
+      return `${panel}/soporte#support-korum`;
+    case 'EXEMPT_REJECTED':
+      return `${panel}/estudio?iniciativa=${task.initiativeId}`;
     case 'PAYOUT_REDO':
     case 'CASH_PAYOUT':
       return `${panel}/liquidaciones`;

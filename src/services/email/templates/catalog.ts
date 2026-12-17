@@ -26,6 +26,7 @@ import { kybHolderNotice, orgKybStatus, signerHandover } from './definitions-tea
 import { platformMessage } from './definitions-platform';
 import { imageRemovedByKorum, supportFollowUp, supportImageClosedByKorum, supportImageRemoval, supportImageRemovalKorum, supportImageRequestClosed, supportReplyHidden, supportReplyRestored, supportReportDecided } from './definitions-support';
 import { exemptionExpiringSoon, exemptionGranted, medalLevelUp } from './definitions-medals';
+import { adminDailySummary, entityCampaignPace, entityNoCampaign } from './definitions-reminders';
 import { exemptReviewApproved, exemptReviewRejected, exemptReviewSubmitted } from './definitions-exempt-review';
 import { tariffAccepted, tariffChanged } from './definitions-tariffs';
 import { chargebackCaseOpened, chargebackCaseResolved, chargebackCaseReviewed, chargebackReviewReturnSent } from './definitions-chargeback';
@@ -56,6 +57,7 @@ export interface RegisteredTemplate {
   needs: TemplateDefinition<unknown>['needs'];
   sender: NonNullable<TemplateDefinition<unknown>['sender']>;
   invoice: boolean;
+  reminderOptOut: boolean;
   /** Si al enviarlo ya no tiene sentido, se cancela (Sprint 5.25a). Sin ella, siempre sale. */
   stillRelevant: (context: Pick<TemplateContext, 'organization' | 'initiative'>, now: Date) => boolean;
   build: (rawPayload: unknown, context: TemplateContext) => Promise<EmailContent>;
@@ -69,6 +71,7 @@ function register<Payload>(templateKey: string, definition: TemplateDefinition<P
       needs: definition.needs,
       sender: definition.sender ?? 'organization',
       invoice: definition.invoice ?? false,
+      reminderOptOut: definition.reminderOptOut ?? false,
       stillRelevant: definition.stillRelevant ?? (() => true),
       build: async (rawPayload, context) => {
         const parsed = definition.schema.safeParse(rawPayload);
@@ -207,7 +210,11 @@ const ENTRIES = [
   register('event.changed', eventChanged),
   register('event.cancelledBuyer', eventCancelledBuyer),
   register('event.rescheduledBuyer', eventRescheduledBuyer),
-  register('gate.refundedPassUsed', gateRefundedPassUsed)
+  register('gate.refundedPassUsed', gateRefundedPassUsed),
+  // Sprint 5.25d: recordatorios a las entidades y resumen diario al Super-Admin.
+  register('entity.campaignPace', entityCampaignPace),
+  register('entity.noCampaign', entityNoCampaign),
+  register('admin.dailySummary', adminDailySummary)
 ];
 
 export const TEMPLATE_CATALOG: ReadonlyMap<string, RegisteredTemplate> = new Map(ENTRIES);

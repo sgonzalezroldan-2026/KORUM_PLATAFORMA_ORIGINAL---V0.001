@@ -160,6 +160,18 @@ export async function initiativeIsPublic(db: Db, initiativeId: number): Promise<
   return found > 0;
 }
 
+/**
+ * Entidades a las que se puede escribir un recordatorio (Sprint 5.25d, decisión del promotor): ni cerradas, ni suspendidas enteras, ni con una baja o un cierre
+ * abiertos, ni con una deuda vencida (no pueden publicar, así que invitarlas a hacerlo sería un error).
+ */
+export const remindableOrganizationWhere = (now: Date) =>
+  ({
+    archivedAt: null,
+    suspensions: { none: { liftedAt: null, initiativeId: null } },
+    exits: { none: { status: { in: [...OPEN_EXIT_STATUSES] } } },
+    entityDebts: { none: { settledAt: null, dueAt: { lt: now } } }
+  }) satisfies Prisma.OrganizationWhereInput;
+
 /** Baja abierta (una por entidad): mientras exista no se publica nada nuevo. */
 export async function findOpenExit(db: Db, organizationId: string) {
   return db.organizationExit.findFirst({

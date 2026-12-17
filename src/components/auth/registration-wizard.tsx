@@ -59,6 +59,7 @@ export function RegistrationWizard({ initialReferralCode, exemptLimitCents, exem
     cosigner: { name: '', email: '', roleLabel: roleDefaults('SCHOOL').cosigner },
     singleSignatureConfirmed: false,
     representationDeclared: false,
+    noReminders: false,
     referralCode: initialReferralCode
   }));
   // Versiones de los textos que la persona tiene delante: si al enviar ya hay otras, el servidor las devuelve y se aceptan al volver a pulsar.

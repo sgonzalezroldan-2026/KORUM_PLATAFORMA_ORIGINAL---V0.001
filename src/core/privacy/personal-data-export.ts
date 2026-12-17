@@ -26,7 +26,7 @@ const iso = (date: Date | null | undefined) => (date ? date.toISOString() : null
 export interface PersonalDataExport {
   formatVersion: number;
   generatedAt: string;
-  account: { id: string; name: string; email: string; locale: string; emailVerified: boolean; twoFactorEnabled: boolean; taxId: string | null; provinceCode: string | null; postalCode: string | null; createdAt: string; lastActiveAt: string };
+  account: { id: string; name: string; email: string; locale: string; emailVerified: boolean; twoFactorEnabled: boolean; taxId: string | null; provinceCode: string | null; postalCode: string | null; createdAt: string; lastActiveAt: string; entityRemindersOffAt: string | null };
   contributions: Array<{
     id: number;
     createdAt: string;
@@ -153,7 +153,8 @@ export async function buildPersonalDataExport(db: Db, keyring: Keyring, requeste
       provinceCode: user.provinceCode,
       postalCode: user.postalCode,
       createdAt: user.createdAt.toISOString(),
-      lastActiveAt: user.lastActiveAt.toISOString()
+      lastActiveAt: user.lastActiveAt.toISOString(),
+      entityRemindersOffAt: user.entityRemindersOffAt?.toISOString() ?? null
     },
     contributions: contributions.map((row) => ({
       id: row.id,

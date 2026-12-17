@@ -9,7 +9,7 @@ export interface EmptyStateProps {
   /** Siguiente acción (botón o enlace). */
   action?: ReactNode;
   /** `1` para páginas completas (404, error): cada página necesita un único `h1`. */
-  headingLevel?: 1 | 2 | 3;
+  headingLevel?: 1 | 2 | 3 | 4;
   /** Titular con la voz de patio (`Fredoka`). Solo para contextos de comunidad; por defecto, tipografía institucional. */
   playful?: boolean;
   /** `alert` para errores: los lectores de pantalla lo anuncian al aparecer. */
@@ -21,7 +21,7 @@ export interface EmptyStateProps {
 
 /** Estado vacío: explica qué falta y ofrece la siguiente acción (EXPERIENCIA_DE_PRODUCTO §5). */
 export function EmptyState({ icon, title, description, action, headingLevel = 2, playful = false, role, headingRef, className }: EmptyStateProps) {
-  const Heading = headingLevel === 1 ? 'h1' : headingLevel === 2 ? 'h2' : 'h3';
+  const Heading = `h${headingLevel}` as const;
 
   return (
     <div role={role} className={clsx('rounded-2xl border-2 border-dashed border-patio-rule-strong bg-white/80 p-8 text-center', className)}>

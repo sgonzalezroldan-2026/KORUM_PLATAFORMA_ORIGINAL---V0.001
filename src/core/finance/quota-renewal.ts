@@ -1,4 +1,7 @@
+import { courseStartDedupeKey, weeklyGapPassed } from '@/core/entity/reminder-rules';
 import { notifySigners } from '@/core/jobs/notify';
+import { isForProfitSchool } from '@/core/onboarding/for-profit-school';
+import { remindableOrganizationWhere } from '@/repositories/entity-standing';
 import { inTransaction, type Db } from '@/lib/db';
 import { isLaterAcademicYear } from './academic-year';
 import { grantExemptionLot, liveExemptionLots, syncExemptionLots, validityMonths } from './exemption-lots';
@@ -19,7 +22,7 @@ import { courseExemptionStart, lastValidDayOf } from './exemption-rules';
  * campaña se cancela el cupo siga abonándose. Si no, la entidad recibiría el exento dos veces en un mismo curso.
  * Cada cambio queda en `AuditLog` dentro de la misma transacción.
  */
-export async function renewOrganizationQuotas(db: Db, organizationId: string, newPeriod: string, now: Date = new Date()): Promise<{ renewed: boolean }> {
+export async function renewOrganizationQuotas(db: Db, organizationId: string, newPeriod: string, now: Date = new Date(), options: { courseStart?: boolean } = {}): Promise<{ renewed: boolean }> {
   return inTransaction(db, async (tx) => {
     // Se bloquea la fila de la entidad antes de leer el límite global, pero solo cuando de verdad toca renovar (el Estudio llama aquí en cada vista y no debe esperar
     // ni cambiar `updatedAt`, que da la fecha de modificación del sitemap): un guardado del motor de reglas a la vez (que bloquea la global y las entidades antes de
@@ -75,18 +78,35 @@ export async function renewOrganizationQuotas(db: Db, organizationId: string, ne
     await audit('quota.renewed', { closedCents: closing.reduce((sum, lot) => sum + lot.remainingCents, 0) });
     // Una renovación tardía puede traer partes ya vencidas: se cierran aquí mismo.
     await syncExemptionLots(tx, organizationId, now);
-    await notifyGrantedLots(tx, organizationId, newPeriod, now);
+    await notifyGrantedLots(tx, organizationId, newPeriod, now, options);
     return { renewed: true };
   });
 }
 
 /**
- * Aviso a quienes firman con lo que tienen sin comisión y hasta cuándo (`exemption.granted`): al empezar el curso y al darse de alta. Una vez por entidad y curso.
+ * **Inicio de curso (Sprint 5.25d, R-26):** con `courseStart` (solo lo pide la tarea diaria, no quien está publicando o en el Estudio), quien tenga el correo confirmado y no
+ * se haya dado de baja de los recordatorios (LSSI art. 21) recibe además la invitación a preparar la primera campaña, con su enlace de baja, y ese envío cuenta para el tope de un recordatorio
+ * por semana. El aviso sale sin invitación si ya se envió un recordatorio esta semana, a un colegio con ánimo de lucro (no publica campañas) y a las entidades
+ * suspendidas, que se van o con deuda vencida.
  */
-export async function notifyGrantedLots(tx: Db, organizationId: string, period: string | null, now: Date): Promise<number> {
+async function canInviteToCampaign(tx: Db, organizationId: string, now: Date): Promise<boolean> {
+  const organization = await tx.organization.findFirst({ where: { id: organizationId, ...remindableOrganizationWhere(now) }, select: { legalForm: true } });
+  if (!organization || isForProfitSchool(organization.legalForm)) return false;
+  const last = await tx.entityReminder.findFirst({ where: { organizationId }, orderBy: { sentAt: 'desc' }, select: { sentAt: true } });
+  return weeklyGapPassed(last?.sentAt ?? null, now);
+}
+
+/** Aviso a quienes firman con lo que tienen sin comisión y hasta cuándo (`exemption.granted`): al empezar el curso y al darse de alta. Una vez por entidad y curso. */
+export async function notifyGrantedLots(tx: Db, organizationId: string, period: string | null, now: Date, options: { courseStart?: boolean } = {}): Promise<number> {
   const lots = await liveExemptionLots(tx, organizationId, period, now);
   if (lots.length === 0) return 0;
-  return notifySigners(tx, organizationId, 'exemption.granted', `${organizationId}:${period ?? 'signup'}`, {
-    parts: lots.map((lot) => ({ kind: lot.kind, cents: lot.remainingCents, lastDay: lastValidDayOf(lot.expiresAt) }))
-  });
+  const subject = `${organizationId}:${period ?? 'signup'}`;
+  const parts = lots.map((lot) => ({ kind: lot.kind, cents: lot.remainingCents, lastDay: lastValidDayOf(lot.expiresAt) }));
+  const invite = options.courseStart === true && period !== null && (await canInviteToCampaign(tx, organizationId, now));
+  if (!invite) return notifySigners(tx, organizationId, 'exemption.granted', subject, { parts });
+  const invited = await notifySigners(tx, organizationId, 'exemption.granted', subject, { parts, courseStart: true }, { entityRemindersOffAt: null, emailVerified: true });
+  if (invited > 0) {
+    await tx.entityReminder.createMany({ data: [{ organizationId, kind: 'COURSE_START', dedupeKey: courseStartDedupeKey(organizationId, period), sentAt: now }], skipDuplicates: true });
+  }
+  return invited + (await notifySigners(tx, organizationId, 'exemption.granted', subject, { parts }, { OR: [{ entityRemindersOffAt: { not: null } }, { emailVerified: false }] }));
 }

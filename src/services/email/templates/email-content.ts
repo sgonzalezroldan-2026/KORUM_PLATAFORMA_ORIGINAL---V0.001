@@ -36,8 +36,8 @@ export interface EmailContent {
     /** QR tributario de una factura enviada a la AEAT (Sprint 5.23): «QR tributario:», la leyenda, el aviso del adjunto y el enlace para comprobarla. */
     verifactu?: { title: string; legend: string; attached: string; link: { label: string; url: string } };
   };
-  /** Pie legal: operación de la persona con una entidad (`transactional`), aviso a quien gestiona una entidad (`organization`) o acción sobre la cuenta (`account`). */
-  footer: 'transactional' | 'organization' | 'account';
+  /** Pie legal: operación de la persona con una entidad (`transactional`), aviso a quien gestiona una entidad (`organization`), acción sobre la cuenta (`account`), recordatorio con baja a quien gestiona (`reminder`) o resumen a KORUM (`superadmin`). */
+  footer: 'transactional' | 'organization' | 'account' | 'reminder' | 'superadmin';
   attachments?: EmailAttachment[];
 }
 
@@ -81,6 +81,8 @@ export interface TemplateContext {
   };
   /** `QR_HMAC_SECRET`: solo lo usa la entrada, para componer su QR al enviar (el mensaje no lo lleva). */
   qrSecret?: string;
+  /** Ruta de la baja de los recordatorios de esta persona (Sprint 5.25d); la pone quien envía, con su secreto. */
+  reminderOptOutPath?: string;
 }
 
 /**
@@ -115,6 +117,8 @@ export interface TemplateDefinition<Payload> {
   needs?: 'initiative' | 'organization';
   /** Quién aparece como remitente: por defecto, la entidad («Entidad vía KORUM»); `platform` lo deja como KORUM (un texto que escribe el equipo de KORUM no debe parecer del centro). */
   sender?: 'organization' | 'platform';
+  /** Lleva el enlace de baja de los recordatorios a las entidades (Sprint 5.25d, LSSI art. 21.2). */
+  reminderOptOut?: boolean;
   /** El email de una compra lleva el bloque de su factura simplificada (`contributionId` en el payload; Sprint 5.20b). */
   invoice?: boolean;
   /**

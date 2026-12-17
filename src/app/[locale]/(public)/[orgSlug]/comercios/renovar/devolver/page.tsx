@@ -23,7 +23,8 @@ export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale: isLocale(locale) ? locale : 'es', namespace: 'portal.sponsorDuplicate' });
-  return { title: t('metaTitle'), robots: { index: false, follow: false }, referrer: 'no-referrer' };
+  // `strict-origin` y no `no-referrer`: con este, el formulario enviado sin JavaScript (o antes de que cargue) sale con `Origin: null` y Next lo rechaza. Así se manda solo el origen, sin la ruta ni la firma.
+  return { title: t('metaTitle'), robots: { index: false, follow: false }, referrer: 'strict-origin' };
 }
 
 /**

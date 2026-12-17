@@ -14,7 +14,7 @@ afterEach(cleanup);
 const DRAFT: RegistrationDraft = {
   vertical: 'SCHOOL', name: '', slug: '', city: '', postalCode: '', fiscalAddress: '', legalName: '', legalForm: 'PARENTS_ASSOCIATION', centerOwnership: 'PUBLIC', ley49: false,
   contentLocale: 'es', publicIndexing: true, director: { name: '', email: '', phone: '', roleLabel: '', password: '', passwordRepeat: '' }, signatureMode: 'DOUBLE',
-  cosigner: { name: '', email: '', roleLabel: '' }, singleSignatureConfirmed: false, representationDeclared: false, referralCode: ''
+  cosigner: { name: '', email: '', roleLabel: '' }, singleSignatureConfirmed: false, representationDeclared: false, referralCode: '', noReminders: false
 };
 
 const step = (postalCode: string) =>

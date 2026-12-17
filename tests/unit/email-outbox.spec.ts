@@ -219,7 +219,11 @@ const SAMPLES: Record<string, unknown> = {
   'event.changed': { initiativeId: 7, change: 'RESCHEDULED', newDate: IN_3_DAYS, refundUntil: IN_3_DAYS },
   'event.cancelledBuyer': { initiativeId: 7, walletEscrowId: 'WLT-ESC-007' },
   'event.rescheduledBuyer': { initiativeId: 7, walletEscrowId: 'WLT-ESC-007', rescheduleId: 2, previousDate: IN_3_DAYS, newDate: IN_3_DAYS, refundUntil: IN_3_DAYS, expiresAt: IN_3_DAYS, refundToken: '2.41.' + 'a'.repeat(64) },
-  'gate.refundedPassUsed': { initiativeId: 7, serialCode: 'PASE-2026-000041', scannedAt: IN_3_DAYS }
+  'gate.refundedPassUsed': { initiativeId: 7, serialCode: 'PASE-2026-000041', scannedAt: IN_3_DAYS },
+  // Recordatorios a la entidad y resumen diario al Super-Admin (Sprint 5.25d, R-26 y R-31).
+  'entity.campaignPace': { initiativeId: 7, campaigns: [{ initiativeId: 7, title: 'Toldos del patio', raisedCents: 20_000, goalCents: 100_000, closesAt: IN_3_DAYS, stage: 'CAMPAIGN_CLOSING' }] },
+  'entity.noCampaign': { stage: 'NO_CAMPAIGN_FIRST', forProfitSchool: false },
+  'admin.dailySummary': { day: '2026-10-05', criticalAlerts: 1, pricingCritical: 0, splitsToResolve: 0, documentsLate: 2, supportWaiting: 0, exemptReviews: 3, exemptReviewsDueSoon: 1, boost: 0, negative: 0 }
 };
 
 const render = (templateKey: string, locale: (typeof LOCALES)[number], overrides: Partial<RenderEmailInput> = {}) =>

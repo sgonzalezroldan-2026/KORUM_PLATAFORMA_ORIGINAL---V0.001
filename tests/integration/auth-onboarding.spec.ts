@@ -171,6 +171,14 @@ function registration(overrides: Record<string, unknown> = {}) {
 const context = (sessionUserId: string | null = null) => ({ sessionUserId, locale: 'es' as const, appUrl: APP, hmacSecret: TEST_HMAC_SECRET, dispatch: () => undefined });
 
 describe('alta autónoma de una entidad (QA-M02)', () => {
+  it('la casilla «No quiero recibir recordatorios» del alta da de baja a quien dirige; sin marcarla, los recibe (Sprint 5.25d)', async () => {
+    const declined = await registerCommunity(db, { ...registration(), noReminders: true }, context());
+    const kept = await registerCommunity(db, registration(), context());
+    const flagOf = async (userId: string) => (await db.user.findUniqueOrThrow({ where: { id: userId }, select: { entityRemindersOffAt: true } })).entityRemindersOffAt;
+    expect(await flagOf(declined.directorUserId)).not.toBeNull();
+    expect(await flagOf(kept.directorUserId)).toBeNull();
+  });
+
   it('crea la entidad con los cupos del motor de reglas, su curso, su hucha y su plantilla; la segunda firma queda invitada, sin cargo aún', async () => {
     await db.globalConfig.update({ where: { id: 'GLOBAL' }, data: { exemptLimitCents: 100_000 } });
     const input = registration();

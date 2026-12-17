@@ -8,6 +8,7 @@ import { model182ReminderHandler } from './handlers/model182-reminder';
 import { outboxDispatchHandler } from './handlers/outbox-dispatch';
 import { pspReconciliationHandler } from './handlers/psp-reconciliation';
 import { quotaRenewalHandler } from './handlers/quota-renewal';
+import { adminDailySummaryHandler, entityRemindersHandler } from './handlers/reminders';
 import { creditPoolExpiryHandler, monthlyTopupHandler, sponsorRenewalChargeHandler, sponsorRenewalNoticeHandler } from './handlers/recurring-billing';
 import { splitWindowGuardHandler } from './handlers/split-window-guard';
 import { supporterBroadcastHandler } from './handlers/supporter-broadcast';
@@ -35,5 +36,7 @@ export const JOB_HANDLERS: Partial<Record<JobType, JobHandler>> = {
   OPS_HOUSEKEEPING: housekeepingHandler,
   DATA_RETENTION_PURGE: dataRetentionPurgeHandler,
   SUPPORTER_BROADCAST: supporterBroadcastHandler,
-  ENTITY_LIFECYCLE: entityLifecycleHandler
+  ENTITY_LIFECYCLE: entityLifecycleHandler,
+  ENTITY_REMINDERS: entityRemindersHandler,
+  ADMIN_DAILY_SUMMARY: adminDailySummaryHandler
 };

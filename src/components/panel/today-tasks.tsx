@@ -19,6 +19,10 @@ export async function TodayTasks({ locale, orgSlug, tasks, suspended }: { locale
         return task.daysLeft === null ? t('expiredNoDate', { title: task.title }) : t('expired', { title: task.title, days: task.daysLeft });
       case 'DEBT_OVERDUE':
         return t('debtOverdue');
+      case 'CHARGEBACK_INFO':
+        return t('chargebackInfo', { title: task.title, reference: `CB-${task.targetId}`, days: task.daysLeft });
+      case 'EXEMPT_REJECTED':
+        return t('exemptRejected', { title: task.title });
       case 'SIGN':
         return t(`sign${task.what}`, { title: task.title });
       case 'PAYOUT_REDO':

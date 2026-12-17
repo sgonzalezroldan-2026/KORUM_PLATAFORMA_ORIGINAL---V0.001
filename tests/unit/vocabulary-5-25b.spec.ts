@@ -14,7 +14,9 @@ const FOR_ENTITY_OR_CONSOLE = [
   'email.goalReached', 'email.expired', 'email.doubleCheck', 'email.split', 'email.activityFund', 'email.payout', 'email.org', 'email.medal',
   'email.exemption', 'email.exemptReview', 'email.tariff', 'email.chargeback', 'email.debt', 'email.gatewayCover', 'email.image', 'email.signer',
   'email.expiredReminder', 'email.korum', 'email.model182', 'email.gate', 'email.legal.changeNotice', 'email.sponsor.awaitingDecision',
-  'email.sponsor.donationReceived', 'email.resize.decided', 'email.idea.quorumReached'
+  'email.sponsor.donationReceived', 'email.resize.decided', 'email.idea.quorumReached',
+  // Sprint 5.25d: recordatorios a la entidad y su baja; `email.reminders.share` (lo que leen las familias) sí se comprueba.
+  'email.reminders.pace', 'email.reminders.noCampaign', 'email.reminders.summary', 'email.reminders.footnote', 'portal.reminderOptOut'
 ];
 
 /**

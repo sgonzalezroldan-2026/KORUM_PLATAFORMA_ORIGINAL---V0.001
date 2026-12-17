@@ -601,6 +601,8 @@ enum JobType {
   INVOICE_SUBMIT // Envía al proveedor Veri*factu las facturas pendientes
   OPS_HOUSEKEEPING // Purga de límites de intentos, notificaciones rechazadas y desafíos de firma caducados
   SUPPORTER_BROADCAST // Avisos a quienes aportaron a una iniciativa (meta lograda, fotos Antes/Después), por lotes (Sprint 4.4a)
+  ENTITY_REMINDERS // Recordatorios a las entidades: campaña por debajo del ritmo y alta sin primera campaña, como mucho uno por semana (Sprint 5.25d)
+  ADMIN_DAILY_SUMMARY // Resumen diario por email al Super-Admin con lo que pide acción (Sprint 5.25d)
   ENTITY_LIFECYCLE // Baja y suspensión de entidades (Sprint 5.10d): avanza cada baja, cierra y limpia tras los 30 días y vigila el dinero de lo suspendido
 }
 
@@ -910,6 +912,8 @@ model User {
   lastActiveAt                     DateTime  @default(now())
   /// Aviso de inactividad enviado. Si la persona vuelve antes de 30 días, el aviso deja de contar.
   inactivityNoticeAt               DateTime?
+  /// Se dio de baja de los recordatorios de KORUM a las entidades (Sprint 5.25d); los avisos del servicio siguen. Vacío = los recibe.
+  entityRemindersOffAt             DateTime?
   /// Compromiso de confidencialidad de quien entra en la consola del Super-Admin (decisión 94, `L-059`): versión del texto aceptado y cuándo.
   consoleConfidentialityVersion    String?
   consoleConfidentialityAcceptedAt DateTime?
@@ -1225,6 +1229,7 @@ model Organization {
   textVersions          InitiativeTextVersion[]
   referralsGiven        EntityReferral[]          @relation("ReferralsGiven")
   referredBy            EntityReferral?           @relation("ReferredBy")
+  reminders             EntityReminder[]
 }
 
 /// Dónde escribió el código quien recomienda: en el alta o, mientras la entidad no había publicado nada, en sus Ajustes (Sprint 5.25c).
@@ -3649,4 +3654,26 @@ model EntityDebtPayment {
   @@index([status, excessRefundedAt], map: "EntityDebtPayment_status_excess_idx")
   @@index([serviceRequestId])
   @@index([purpose, status])
+}
+
+/// Recordatorios automáticos a quienes firman (Sprint 5.25d, R-26): uno por semana y entidad como mucho; `dedupeKey` impide repetir el mismo.
+enum EntityReminderKind {
+  CAMPAIGN_CLOSING
+  CAMPAIGN_MIDPOINT
+  NO_CAMPAIGN_FIRST
+  NO_CAMPAIGN_SECOND
+  COURSE_START
+}
+
+model EntityReminder {
+  id             Int                @id @default(autoincrement())
+  organizationId String
+  kind           EntityReminderKind
+  /// La campaña a la que se refiere (sin relación: el registro solo sirve para no repetir y para el tope semanal).
+  initiativeId   Int?
+  dedupeKey      String             @unique
+  sentAt         DateTime
+  organization   Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, sentAt])
 }

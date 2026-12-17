@@ -237,7 +237,8 @@
         "failures": "Failed attempts",
         "choice": "Choice",
         "reportedAt": "Reported by you on",
-        "reportReason": "Your reason for reporting it"
+        "reportReason": "Your reason for reporting it",
+        "remindersOff": "Organisation reminders turned off on"
       },
       "types": {
         "DONATION": "Donation",
@@ -356,7 +357,9 @@
       "calendarName": "Event",
       "quantity": "{count, plural, one {# item} other {# items}}",
       "days": "{count, plural, one {# day} other {# days}}",
-      "footerOrganization": "You are receiving this because you manage {organization} on KORUM. This is a service message, not marketing."
+      "footerOrganization": "You are receiving this because you manage {organization} on KORUM. This is a service message, not marketing.",
+      "footerReminder": "You get this because you manage {organization} on KORUM. If you unsubscribe from reminders, notices about your money and your signatures will still arrive.",
+      "footerSuperadmin": "You get this because you administer KORUM. This is a service message, not advertising."
     },
     "auth": {
       "magicLink": {
@@ -1668,7 +1671,9 @@
         "subject": "Your commission-free amount for this school year",
         "preheader": "What you have free of platform commission, and until when.",
         "title": "Your commission-free amount is ready",
-        "body": "{organization} now has its amount free of platform commission for campaigns with a budget. Each part is valid until its date, in the list below."
+        "body": "{organization} now has its amount free of platform commission for campaigns with a budget. Each part is valid until its date, in the list below.",
+        "courseSubject": "New school year: your commission-free amount is ready",
+        "courseStart": "A new school year begins! Your commission-free amount is available again, and the Studio has templates to prepare the first campaign of the year."
       },
       "expiringSoon": {
         "subject": "Your commission-free amount expires on {date}",
@@ -2281,6 +2286,87 @@
       "accountLine": "With this same email you can sign in to “My account” whenever you like to see your receipts, tickets, vouchers and certificates.",
       "account": "Go to My account",
       "problem": "Any problem with this payment?"
+    },
+    "reminders": {
+      "optOut": "Stop receiving these reminders",
+      "footnote": "We send you at most one reminder a week.",
+      "share": {
+        "cta": "Share on WhatsApp",
+        "other": "Share “{initiative}” on WhatsApp",
+        "message": "{organization} wants to make “{initiative}” happen: we are already at {pct}%. You can contribute until {date} (Spain time). Will you help?",
+        "messageStart": "{organization} wants to make “{initiative}” happen. You can contribute until {date} (Spain time). Will you help?"
+      },
+      "pace": {
+        "title": "A push for your campaign",
+        "preheader": "It is at {pct}%. The message to share is already written.",
+        "shareHint": "Below is a ready-written message to share on WhatsApp in one tap.",
+        "others": "{count, plural, one {1 more campaign needs sharing too, below.} other {# more campaigns need sharing too, below.}}",
+        "fact": "{pct}% · closes on {date} (Spain time)",
+        "view": "See the campaign page",
+        "CAMPAIGN_CLOSING": {
+          "subject": "“{initiative}” {days, plural, =0 {closes later today} =1 {closes tomorrow} other {closes in # days}}",
+          "body": "“{initiative}” is at {pct}% and needs {missing} more to reach {goal}. It closes on {date} (Spain time). If it does not reach the goal, the money is returned, unless, when it is possible, you put a smaller project to a vote."
+        },
+        "CAMPAIGN_MIDPOINT": {
+          "subject": "“{initiative}” is at {pct}% and past half of its time",
+          "body": "“{initiative}” has raised {raised} of {goal} ({pct}%) and is past half of its time: it closes on {date} (Spain time). It is a good moment to tell people about it again."
+        }
+      },
+      "noCampaign": {
+        "help": "If something is holding you back, write to us from the panel support.",
+        "campaign": {
+          "preheader": "With the Studio templates it takes a short while.",
+          "how": "The Studio has templates to get started: pick one, add your budget and see to the cent what reaches your organisation before publishing.",
+          "cta": "Prepare the first campaign",
+          "first": {
+            "subject": "Your first campaign on KORUM",
+            "title": "Shall we prepare the first campaign?",
+            "body": "You have been on KORUM for a week and {organization} has not published any campaign yet."
+          },
+          "second": {
+            "subject": "Your first campaign is still pending",
+            "title": "The first campaign, whenever you like",
+            "body": "You have been on KORUM for three weeks and {organization} has not published any campaign yet."
+          }
+        },
+        "sales": {
+          "preheader": "It takes a few steps from the Studio.",
+          "how": "In the Studio you can prepare a ticketed event or a voucher sale in a few steps.",
+          "cta": "Prepare the first one",
+          "first": {
+            "subject": "Your first event or voucher sale on KORUM",
+            "title": "Shall we prepare the first one?",
+            "body": "You have been on KORUM for a week and {organization} has not published any event or voucher sale yet."
+          },
+          "second": {
+            "subject": "Your first event or voucher sale is still pending",
+            "title": "The first one, whenever you like",
+            "body": "You have been on KORUM for three weeks and {organization} has not published any event or voucher sale yet."
+          }
+        },
+        "documents": "Before you can publish, KORUM needs to approve the organisation’s documents."
+      },
+      "summary": {
+        "clearSubject": "All in order on KORUM",
+        "subject": "KORUM today: {count, plural, one {1 topic needs} other {# topics need}} your attention",
+        "preheader": "What needs action in the console.",
+        "clearTitle": "All in order",
+        "title": "Needs your attention",
+        "clearBody": "On {date} there are no critical alerts, payouts to resolve, documents waiting over 48 hours, support queries, 0% campaigns to review, critical pricing warnings or 🚨 or 💎 notices you can still act on. Everything else is in the console.",
+        "body": "On {date}, this needs your attention:",
+        "dueSoon": "{count} (due soon: {soon})",
+        "cta": "Open the console",
+        "items": {
+          "criticalAlerts": "Open critical alerts",
+          "pricingCritical": "Critical pricing warnings not accepted",
+          "splitsToResolve": "Payouts to resolve",
+          "documentsLate": "Organisations with documents waiting over 48 hours",
+          "supportWaiting": "Open support queries",
+          "exemptReviews": "0% campaigns to review",
+          "negative": "Open campaigns with 🚨 negative return",
+          "boost": "Campaigns with 💎 profitable Auto-Boost"
+        }
+      }
     }
   },
   "nav": {
@@ -3030,7 +3116,9 @@
       "weak": "The password must be between 12 and 128 characters long.",
       "unknown": "That didn’t work. Try again in a few seconds.",
       "otherAccount": "You are signed in with another account. This invitation is for {email}: sign in with it and open the email link again.",
-      "acceptRole": "Accept the role"
+      "acceptRole": "Accept the role",
+      "noReminders": "I don’t want to receive KORUM reminders",
+      "noRemindersHint": "One a week at most for each organisation, to help you get the most out of KORUM. Notices about signatures, money and deadlines always arrive."
     },
     "emailRevert": {
       "metaTitle": "Recover your account email",
@@ -3096,7 +3184,9 @@
       "passwordRepeat": "Repeat the password",
       "representationDeclared": "I declare that I represent {legalName} and that the details are true.",
       "singleSignatureConfirmed": "I confirm that the organisation takes on the responsibility of one person alone approving and releasing the money, with nobody else checking it, and that this mode complies with the organisation’s statutes and with what its governing body has agreed.",
-      "referralCode": "Did another organisation recommend us? (optional)"
+      "referralCode": "Did another organisation recommend us? (optional)",
+      "noReminders": "I don’t want to receive KORUM reminders",
+      "noRemindersHint": "One a week at most for each organisation, to help you get the most out of KORUM. Notices about signatures, money and deadlines always arrive."
     },
     "hints": {
       "name": "As families know you, e.g. “CEIP Cervantes”.",
@@ -4672,7 +4762,7 @@
           "generated": "Generated on {date}."
         }
       },
-      "suspendedReadOnly": "The entity is suspended: these settings cannot be changed while it lasts. The organisation’s documents, the signing team and leaving are still open. See the notice above.",
+      "suspendedReadOnly": "The entity is suspended: these settings cannot be changed while it lasts. The organisation’s documents, the signing team, leaving and your KORUM reminders are still open. See the notice above.",
       "sponsors": {
         "title": "Businesses",
         "intro": "How local businesses support your campaigns and how you thank them. Each change is made by one signatory and stays in the activity log.",
@@ -4725,6 +4815,15 @@
           "needsEvent": "You can now take advertising sponsorships. The “Sponsor the school” button will appear on your local partners page once you publish your first ticketed event or your first voucher sale.",
           "ready": "Local businesses sponsor you with the “Sponsor the school” button on your local partners page. You have 14 days to accept each one (if you do not decide, it is accepted) and, once accepted, its sponsorship and your VAT go to your Activity Fund."
         }
+      },
+      "reminders": {
+        "title": "KORUM reminders",
+        "intro": "At most one a week for each organisation: when a campaign is running slow, you have not published anything yet or the school year starts.",
+        "label": "Get the reminders in my email",
+        "help": "This applies to all your organisations and only changes what reaches your email. Notices about your money, your signatures and deadlines always arrive.",
+        "savedOn": "Saved: we will send you the reminders.",
+        "savedOff": "Saved: we will not send you more reminders.",
+        "failed": "It could not be saved. Try again."
       }
     },
     "fund": {
@@ -6607,11 +6706,15 @@
         "PHOTOS": "Upload photos",
         "IDEAS_ATTENTION": "Review",
         "SPONSOR_PLACEMENT": "Choose campaign",
-        "SPONSOR_INVOICES": "Upload invoice"
+        "SPONSOR_INVOICES": "Upload invoice",
+        "CHARGEBACK_INFO": "Reply",
+        "EXEMPT_REJECTED": "See why"
       },
       "ideasAttention": "{count, plural, one {1 family proposal is waiting for your reply or check.} other {# family proposals are waiting for your reply or check.}}",
       "sponsorPlacement": "{count, plural, one {You still need to choose a campaign for the money of 1 business.} other {You still need to choose a campaign for the money of # businesses.}}",
-      "sponsorInvoices": "{count, plural, one {You still need to upload the organisation’s invoice for 1 business.} other {You still need to upload the organisation’s invoices for # businesses.}}"
+      "sponsorInvoices": "{count, plural, one {You still need to upload the organisation’s invoice for 1 business.} other {You still need to upload the organisation’s invoices for # businesses.}}",
+      "chargebackInfo": "A payment for “{title}” has been disputed ({reference}) and KORUM is asking you for proof of it. {days, plural, =0 {The deadline is today.} one {1 day left.} other {# days left.}} Write to KORUM quoting {reference}.",
+      "exemptRejected": "KORUM did not approve “{title}” in the 0% review. See why and fix it in the Studio."
     },
     "recommend": {
       "title": "Recommend KORUM to another organisation",
@@ -6968,10 +7071,13 @@
       "audit": "Audit log",
       "exemptReviews": "0% campaigns ({count, plural, =0 {nothing to review} one {# to review} other {# to review}})",
       "chargebacks": "Chargebacks ({count, plural, =0 {none under review} one {# under review} other {# under review}})",
-      "debts": "Debts ({count, plural, =0 {none open} one {# open} other {# open}})"
+      "debts": "Debts ({count, plural, =0 {none open} one {# open} other {# open}})",
+      "atencion": "Needs your attention",
+      "documentos": "Documents to review"
     },
     "sections": {
-      "business": "Business: actual and projected revenue"
+      "business": "Business: actual and projected revenue",
+      "attention": "Needs your attention"
     },
     "filters": {
       "title": "Global business filters",
@@ -7474,7 +7580,9 @@
         "INVOICE_SUBMIT": "Invoices sent to the AEAT (Veri*factu)",
         "OPS_HOUSEKEEPING": "Internal housekeeping",
         "SUPPORTER_BROADCAST": "Notices to contributors",
-        "ENTITY_LIFECYCLE": "Entities leaving and suspended"
+        "ENTITY_LIFECYCLE": "Entities leaving and suspended",
+        "ENTITY_REMINDERS": "Reminders to organisations",
+        "ADMIN_DAILY_SUMMARY": "Daily summary to the Super-Admin"
       }
     },
     "pricingHealth": {
@@ -10185,6 +10293,16 @@
       "referredByLabel": "Referred by",
       "referredLabel": "Has brought",
       "nobody": "Nobody"
+    },
+    "documentQueue": {
+      "title": "Documents to review ({count, plural, =0 {nothing pending} other {#}})",
+      "none": "There are no documents waiting for review.",
+      "since": "Sent on {date}.",
+      "sinceUnknown": "No submission date.",
+      "late": "Waiting for more than 48 hours.",
+      "review": "Review",
+      "more": "{count, plural, one {There is 1 more organisation.} other {There are # more organisations.}}",
+      "all": "See all organisations"
     }
   },
   "forbidden": {
@@ -11739,7 +11857,25 @@
       "link": "Ask for this image to be removed",
       "about": " ({name})"
     },
-    "recommendLine": "Want this at your school or club?"
+    "recommendLine": "Want this at your school or club?",
+    "reminderOptOut": {
+      "metaTitle": "Stop receiving reminders",
+      "home": "Go to KORUM",
+      "title": "Stop receiving reminders",
+      "intro": "You are about to stop receiving KORUM reminders for organisations in your email.",
+      "stops": "You will stop getting notices about campaigns that are running slow, about your first campaign, and the start-of-year nudge.",
+      "keeps": "You will still get notices about signatures, money and deadlines, and the rest of the service messages. You can turn reminders back on in the panel settings.",
+      "submit": "Stop receiving them",
+      "sending": "One moment…",
+      "invalid": {
+        "title": "This link is not valid",
+        "description": "Use the link in the latest reminder, or change it in the panel settings."
+      },
+      "done": {
+        "title": "Done: we will not send you more reminders",
+        "text": "Service notices will still arrive. You can turn reminders back on in the panel settings."
+      }
+    }
   },
   "account": {
     "metaTitle": "My account",
@@ -12460,7 +12596,9 @@
         "email_change_requested": "Email change requested (code sent to the new email)",
         "email_changed": "Account email changed",
         "email_change_locked": "Email change code exhausted (too many attempts)",
-        "email_change_reverted": "Email change undone from the \"It wasn’t me\" link"
+        "email_change_reverted": "Email change undone from the \"It wasn’t me\" link",
+        "reminders_off": "Unsubscribed from KORUM reminders",
+        "reminders_on": "Resubscribed to KORUM reminders"
       },
       "api": {
         "panel_cover_denied": "Campaign cover upload denied",
@@ -13459,6 +13597,13 @@
         },
         "image": {
           "removedByKorum": "Notice of an image removed by KORUM"
+        },
+        "entity": {
+          "campaignPace": "Reminder of a campaign running slow",
+          "noCampaign": "Reminder of the first campaign"
+        },
+        "admin": {
+          "dailySummary": "Daily summary to the Super-Admin"
         }
       },
       "payoutGapMismatch": "WARNING: less left the piggy bank than the amount for the project, the fee and the refund charge together. The ledger must be reviewed.",

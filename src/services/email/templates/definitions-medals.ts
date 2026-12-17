@@ -51,7 +51,9 @@ const partsPayload = z.object({
   parts: z
     .array(z.object({ kind: z.enum(['DEFAULT', 'MEDAL']), cents: z.number().int().positive(), lastDay: isoDay }))
     .min(1)
-    .max(10)
+    .max(10),
+  /** Inicio de curso con la invitación a preparar la campaña (Sprint 5.25d): con su enlace de baja. */
+  courseStart: z.boolean().optional()
 });
 
 function partFacts(input: z.infer<typeof partsPayload>, context: TemplateContext): EmailContent['facts'] {
@@ -64,17 +66,25 @@ function partFacts(input: z.infer<typeof partsPayload>, context: TemplateContext
 export const exemptionGranted: TemplateDefinition<z.infer<typeof partsPayload>> = {
   schema: partsPayload,
   needs: 'organization',
+  reminderOptOut: true,
+  // Lo escribe KORUM (su comisión y, al empezar el curso, su invitación): no sale con el nombre de la entidad.
+  sender: 'platform',
   build(input, context): EmailContent {
     const { t } = context;
     const organization = organizationOf(context, 'exemption.granted');
+    const courseStart = input.courseStart === true;
+    const paragraphs = [t('exemption.granted.body', { organization: organization.name }), t('exemption.publishInTime'), t('exemption.capNote')];
+    if (courseStart) paragraphs.unshift(t('exemption.granted.courseStart'));
+    const unsubscribe = courseStart && context.reminderOptOutPath ? { label: t('reminders.optOut'), url: context.url(context.reminderOptOutPath) } : undefined;
     return {
-      subject: t('exemption.granted.subject'),
+      subject: t(courseStart ? 'exemption.granted.courseSubject' : 'exemption.granted.subject'),
       preheader: t('exemption.granted.preheader'),
       title: t('exemption.granted.title'),
-      paragraphs: [t('exemption.granted.body', { organization: organization.name }), t('exemption.publishInTime'), t('exemption.capNote')],
+      paragraphs,
       facts: partFacts(input, context),
       button: { label: t('exemption.cta'), url: context.url(`/panel/${organization.slug}/estudio`) },
-      footer: 'organization'
+      ...(unsubscribe ? { unsubscribe } : {}),
+      footer: courseStart ? 'reminder' : 'organization'
     };
   }
 };

@@ -129,6 +129,13 @@ En los textos, `{entidad}` es el nombre de la entidad y `{titular}` su titular l
 
 > Al crear la entidad aceptáis las [condiciones para entidades](condiciones-entidades.md) y el [contrato de encargo del tratamiento](contrato-de-encargo.md). KORUM usa vuestros datos para el alta y las firmas. [Vuestros derechos](politica-de-privacidad.md)
 
+### Casilla de los recordatorios, sin marcar (Sprint 5.25d, decisión 257)
+
+En el alta y al aceptar una invitación de firmante, antes de la línea visible:
+
+> ☐ No quiero recibir recordatorios de KORUM
+> Como mucho uno por semana por cada entidad, para sacar partido a KORUM. Los avisos de firmas, dinero y plazos llegan siempre.
+
 ### Desplegable «Vuestros datos»
 
 > **Quién los trata:** KORUM ([[RAZÓN SOCIAL]]).

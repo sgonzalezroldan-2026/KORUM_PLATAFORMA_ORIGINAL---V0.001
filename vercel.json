@@ -68,6 +68,14 @@
     {
       "path": "/api/cron/entity-lifecycle",
       "schedule": "15 5 * * *"
+    },
+    {
+      "path": "/api/cron/entity-reminders",
+      "schedule": "30 7 * * *"
+    },
+    {
+      "path": "/api/cron/admin-daily-summary",
+      "schedule": "45 7 * * *"
     }
   ]
 }

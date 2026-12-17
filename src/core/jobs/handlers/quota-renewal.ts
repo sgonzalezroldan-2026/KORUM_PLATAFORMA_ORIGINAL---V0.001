@@ -37,7 +37,7 @@ export const quotaRenewalHandler: JobHandler = async ({ db, now, batchSize }) =>
     let progressed = 0;
     for (const { id } of stale) {
       processed += 1;
-      const result = await renewOrganizationQuotas(db, id, period, now);
+      const result = await renewOrganizationQuotas(db, id, period, now, { courseStart: true });
       if (!result.renewed) continue;
       progressed += 1;
       renewed += 1;

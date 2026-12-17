@@ -237,7 +237,8 @@
         "failures": "Intents fallits",
         "choice": "Elecció",
         "reportedAt": "Denunciada per tu el",
-        "reportReason": "Motiu de la teva denúncia"
+        "reportReason": "Motiu de la teva denúncia",
+        "remindersOff": "Recordatoris a entitats donats de baixa el"
       },
       "types": {
         "DONATION": "Donació",
@@ -356,7 +357,9 @@
       "calendarName": "Esdeveniment",
       "quantity": "{count, plural, one {# unitat} other {# unitats}}",
       "days": "{count, plural, one {# dia} other {# dies}}",
-      "footerOrganization": "T’escrivim perquè gestiones {organization} a KORUM. És un missatge del servei, no publicitat."
+      "footerOrganization": "T’escrivim perquè gestiones {organization} a KORUM. És un missatge del servei, no publicitat.",
+      "footerReminder": "T’escrivim perquè gestiones {organization} a KORUM. Si et dones de baixa dels recordatoris, els avisos sobre els vostres diners i les vostres signatures continuaran arribant.",
+      "footerSuperadmin": "T’escrivim perquè administres KORUM. És un missatge del servei, no publicitat."
     },
     "auth": {
       "magicLink": {
@@ -1668,7 +1671,9 @@
         "subject": "El vostre import sense comissió d’aquest curs",
         "preheader": "El que teniu sense comissió de plataforma i fins quan.",
         "title": "Ja teniu el vostre import sense comissió",
-        "body": "{organization} ja té disponible el seu import sense comissió de plataforma per a les campanyes amb pressupost. Cada part val fins a la seva data, a la llista de sota."
+        "body": "{organization} ja té disponible el seu import sense comissió de plataforma per a les campanyes amb pressupost. Cada part val fins a la seva data, a la llista de sota.",
+        "courseSubject": "Curs nou: ja teniu el vostre import sense comissió",
+        "courseStart": "Comença un curs nou! Torna a estar disponible el vostre import sense comissió, i a l’Estudi teniu plantilles per preparar la primera campanya del curs."
       },
       "expiringSoon": {
         "subject": "El vostre import sense comissió caduca el {date}",
@@ -2281,6 +2286,87 @@
       "accountLine": "Amb aquest mateix correu entres quan vulguis a «El meu compte» per veure els teus rebuts, entrades, vals i certificats.",
       "account": "Entrar a El meu compte",
       "problem": "Algun problema amb aquest pagament?"
+    },
+    "reminders": {
+      "optOut": "Deixar de rebre aquests recordatoris",
+      "footnote": "Com a molt us enviem un recordatori per setmana.",
+      "share": {
+        "cta": "Compartir per WhatsApp",
+        "other": "Compartir «{initiative}» per WhatsApp",
+        "message": "{organization} vol aconseguir «{initiative}»: ja anem pel {pct} %. Es pot aportar fins al {date} (hora d’Espanya). Ens ajudes?",
+        "messageStart": "{organization} vol aconseguir «{initiative}». Es pot aportar fins al {date} (hora d’Espanya). Ens ajudes?"
+      },
+      "pace": {
+        "title": "Una empenta per a la vostra campanya",
+        "preheader": "Va pel {pct} %. Us deixem el missatge per compartir ja escrit.",
+        "shareHint": "A sota teniu un missatge ja escrit per compartir-lo per WhatsApp amb un toc.",
+        "others": "{count, plural, one {També necessita difusió 1 campanya més, aquí sota.} other {També necessiten difusió # campanyes més, aquí sota.}}",
+        "fact": "{pct} % · es tanca el {date} (hora d’Espanya)",
+        "view": "Veure la fitxa de la campanya",
+        "CAMPAIGN_CLOSING": {
+          "subject": "«{initiative}» es tanca {days, plural, =0 {avui mateix} =1 {demà mateix} other {d’aquí a # dies}}",
+          "body": "«{initiative}» va pel {pct} % i li falten {missing} per arribar a {goal}. Es tanca el {date} (hora d’Espanya). Si no arriba a la meta, els diners es retornen, llevat que, quan sigui possible, proposeu a votació un projecte més petit."
+        },
+        "CAMPAIGN_MIDPOINT": {
+          "subject": "«{initiative}» va pel {pct} % i ja ha passat la meitat del termini",
+          "body": "«{initiative}» porta recaptats {raised} de {goal} ({pct} %) i ja ha passat la meitat del termini: es tanca el {date} (hora d’Espanya). És un bon moment per tornar-la a explicar."
+        }
+      },
+      "noCampaign": {
+        "help": "Si alguna cosa us frena, escriviu-nos des del suport del tauler.",
+        "campaign": {
+          "preheader": "Amb les plantilles de l’Estudi es prepara en un moment.",
+          "how": "A l’Estudi teniu plantilles per començar: en trieu una, hi poseu el vostre pressupost i veieu al cèntim el que arriba a l’entitat abans de publicar.",
+          "cta": "Preparar la primera campanya",
+          "first": {
+            "subject": "La vostra primera campanya a KORUM",
+            "title": "Preparem la primera campanya?",
+            "body": "Porteu una setmana a KORUM i {organization} encara no ha publicat cap campanya."
+          },
+          "second": {
+            "subject": "La vostra primera campanya continua pendent",
+            "title": "La primera campanya, quan vulgueu",
+            "body": "Porteu tres setmanes a KORUM i {organization} encara no ha publicat cap campanya."
+          }
+        },
+        "sales": {
+          "preheader": "Es prepara en pocs passos des de l’Estudi.",
+          "how": "A l’Estudi podeu preparar un esdeveniment amb entrades o una venda de vals en pocs passos.",
+          "cta": "Preparar el primer",
+          "first": {
+            "subject": "El vostre primer esdeveniment o venda de vals a KORUM",
+            "title": "Preparem el primer?",
+            "body": "Porteu una setmana a KORUM i {organization} encara no ha publicat cap esdeveniment ni venda de vals."
+          },
+          "second": {
+            "subject": "El vostre primer esdeveniment o venda de vals continua pendent",
+            "title": "El primer, quan vulgueu",
+            "body": "Porteu tres setmanes a KORUM i {organization} encara no ha publicat cap esdeveniment ni venda de vals."
+          }
+        },
+        "documents": "Abans de publicar, KORUM ha de donar per bons els documents de l’entitat."
+      },
+      "summary": {
+        "clearSubject": "Tot en ordre a KORUM",
+        "subject": "KORUM avui: {count, plural, one {1 tema demana} other {# temes demanen}} la teva atenció",
+        "preheader": "El que demana actuar a la consola.",
+        "clearTitle": "Tot en ordre",
+        "title": "Requereix la teva atenció",
+        "clearBody": "A {date} no hi ha alertes crítiques, repartiments per resoldre, documents esperant més de 48 hores, consultes de suport, campanyes al 0 % per revisar, avisos crítics de preus ni avisos 🚨 o 💎 sobre els quals encara es pugui actuar. La resta, a la consola.",
+        "body": "A {date}, això demana la teva atenció:",
+        "dueSoon": "{count} (vencen aviat: {soon})",
+        "cta": "Obrir la consola",
+        "items": {
+          "criticalAlerts": "Alertes crítiques obertes",
+          "pricingCritical": "Avisos crítics de preus sense acceptar",
+          "splitsToResolve": "Repartiments per resoldre",
+          "documentsLate": "Entitats amb documents esperant més de 48 hores",
+          "supportWaiting": "Consultes de suport pendents",
+          "exemptReviews": "Campanyes al 0 % per revisar",
+          "negative": "Campanyes obertes amb 🚨 retorn negatiu",
+          "boost": "Campanyes amb 💎 Auto-Impuls rendible"
+        }
+      }
     }
   },
   "nav": {
@@ -3030,7 +3116,9 @@
       "weak": "La contrasenya ha de tenir entre 12 i 128 caràcters.",
       "unknown": "No ha funcionat. Torna-ho a provar d’aquí a uns segons.",
       "otherAccount": "Has iniciat sessió amb un altre compte. Aquesta invitació és per a {email}: entra-hi i torna a obrir l’enllaç del correu.",
-      "acceptRole": "Acceptar el càrrec"
+      "acceptRole": "Acceptar el càrrec",
+      "noReminders": "No vull rebre recordatoris de KORUM",
+      "noRemindersHint": "Com a molt un per setmana per cada entitat, per treure partit de KORUM. Els avisos de signatures, diners i terminis arriben sempre."
     },
     "emailRevert": {
       "metaTitle": "Recuperar el correu del teu compte",
@@ -3096,7 +3184,9 @@
       "passwordRepeat": "Repeteix la contrasenya",
       "representationDeclared": "Declaro que represento {legalName} i que les dades són certes.",
       "singleSignatureConfirmed": "Confirmo que l’entitat assumeix la responsabilitat que una sola persona aprovi i alliberi els diners, sense que ningú més ho revisi, i que aquest mode és conforme amb els estatuts de l’entitat i amb el que hagi acordat el seu òrgan de govern.",
-      "referralCode": "Us l’ha recomanat una altra entitat? (opcional)"
+      "referralCode": "Us l’ha recomanat una altra entitat? (opcional)",
+      "noReminders": "No vull rebre recordatoris de KORUM",
+      "noRemindersHint": "Com a molt un per setmana per cada entitat, per treure partit de KORUM. Els avisos de signatures, diners i terminis arriben sempre."
     },
     "hints": {
       "name": "Com us coneixen les famílies, p. ex. «Escola Cervantes».",
@@ -4672,7 +4762,7 @@
           "generated": "Generat el {date}."
         }
       },
-      "suspendedReadOnly": "L’entitat està suspesa: mentre duri, aquesta configuració no es pot canviar. Els documents de l’entitat, l’equip que signa i la baixa continuen oberts. Mireu l’avís de dalt.",
+      "suspendedReadOnly": "L’entitat està suspesa: mentre duri, aquesta configuració no es pot canviar. Els documents de l’entitat, l’equip que signa, la baixa i els teus recordatoris de KORUM continuen oberts. Mireu l’avís de dalt.",
       "sponsors": {
         "title": "Comerços",
         "intro": "Com donen suport els comerços del barri a les vostres campanyes i com els ho agraïu. Cada canvi el fa una persona signant i queda al registre d’activitat.",
@@ -4725,6 +4815,15 @@
           "needsEvent": "Ja podeu rebre patrocinis amb publicitat. El botó «Patrocinar l’escola» apareixerà a la vostra pàgina de comerços amics quan publiqueu el vostre primer esdeveniment amb entrades o la vostra primera venda de vals.",
           "ready": "Els comerços us patrocinen amb el botó «Patrocinar l’escola» de la vostra pàgina de comerços amics. Teniu 14 dies per admetre cadascun (si no decidiu, queda admès) i, en admetre’l, el seu patrocini i el vostre IVA passen al vostre Fons d’activitats."
         }
+      },
+      "reminders": {
+        "title": "Recordatoris de KORUM",
+        "intro": "Com a molt un per setmana per cada entitat: quan una campanya va fluixa, encara no heu publicat res o comença el curs.",
+        "label": "Rebre els recordatoris al meu correu",
+        "help": "Val per a totes les teves entitats i només canvia el que arriba al teu correu. Els avisos sobre els vostres diners, les vostres signatures i els terminis arriben sempre.",
+        "savedOn": "Desat: t’enviarem els recordatoris.",
+        "savedOff": "Desat: no t’enviarem més recordatoris.",
+        "failed": "No s’ha pogut desar. Torna-ho a provar."
       }
     },
     "fund": {
@@ -6607,11 +6706,15 @@
         "PHOTOS": "Pujar fotos",
         "IDEAS_ATTENTION": "Revisar",
         "SPONSOR_PLACEMENT": "Triar campanya",
-        "SPONSOR_INVOICES": "Pujar factura"
+        "SPONSOR_INVOICES": "Pujar factura",
+        "CHARGEBACK_INFO": "Respondre",
+        "EXEMPT_REJECTED": "Veure el motiu"
       },
       "ideasAttention": "{count, plural, one {1 proposta d’una família espera la vostra resposta o revisió.} other {# propostes de famílies esperen la vostra resposta o revisió.}}",
       "sponsorPlacement": "{count, plural, one {Falta decidir a quina campanya portar el d’1 comerç.} other {Falta decidir a quina campanya portar el de # comerços.}}",
-      "sponsorInvoices": "{count, plural, one {Falta pujar la factura de l’entitat a 1 comerç.} other {Falten per pujar les factures de l’entitat a # comerços.}}"
+      "sponsorInvoices": "{count, plural, one {Falta pujar la factura de l’entitat a 1 comerç.} other {Falten per pujar les factures de l’entitat a # comerços.}}",
+      "chargebackInfo": "S’ha disputat un pagament de «{title}» ({reference}) i KORUM us demana el que l’acrediti. {days, plural, =0 {El termini s’acaba avui.} one {Queda 1 dia.} other {Queden # dies.}} Escriviu a KORUM citant {reference}.",
+      "exemptRejected": "KORUM no ha aprovat «{title}» a la revisió del 0 %. Mireu el motiu i corregiu-la a l’Estudi."
     },
     "recommend": {
       "title": "Recomaneu KORUM a una altra entitat",
@@ -6968,10 +7071,13 @@
       "audit": "Auditoria",
       "exemptReviews": "Campanyes al 0 % ({count, plural, =0 {res per revisar} one {# per revisar} other {# per revisar}})",
       "chargebacks": "Retrocessions ({count, plural, =0 {res en revisió} one {# en revisió} other {# en revisió}})",
-      "debts": "Deutes ({count, plural, =0 {cap de viu} one {# viu} other {# vius}})"
+      "debts": "Deutes ({count, plural, =0 {cap de viu} one {# viu} other {# vius}})",
+      "atencion": "Requereix la teva atenció",
+      "documentos": "Documents per revisar"
     },
     "sections": {
-      "business": "Negoci: ingressos reals i projectats"
+      "business": "Negoci: ingressos reals i projectats",
+      "attention": "Requereix la teva atenció"
     },
     "filters": {
       "title": "Filtres globals de negoci",
@@ -7474,7 +7580,9 @@
         "INVOICE_SUBMIT": "Enviament de factures a l’AEAT (Veri*factu)",
         "OPS_HOUSEKEEPING": "Neteja interna",
         "SUPPORTER_BROADCAST": "Avisos a qui ha aportat",
-        "ENTITY_LIFECYCLE": "Baixes i suspensions d’entitats"
+        "ENTITY_LIFECYCLE": "Baixes i suspensions d’entitats",
+        "ENTITY_REMINDERS": "Recordatoris a les entitats",
+        "ADMIN_DAILY_SUMMARY": "Resum diari al Super-Admin"
       }
     },
     "pricingHealth": {
@@ -10185,6 +10293,16 @@
       "referredByLabel": "La va recomanar",
       "referredLabel": "Ha portat",
       "nobody": "Ningú"
+    },
+    "documentQueue": {
+      "title": "Documents per revisar ({count, plural, =0 {res pendent} other {#}})",
+      "none": "No hi ha documents esperant revisió.",
+      "since": "Enviats el {date}.",
+      "sinceUnknown": "Sense data d’enviament.",
+      "late": "Fa més de 48 hores que espera.",
+      "review": "Revisa",
+      "more": "{count, plural, one {Hi ha 1 entitat més.} other {Hi ha # entitats més.}}",
+      "all": "Veure totes les entitats"
     }
   },
   "forbidden": {
@@ -11739,7 +11857,25 @@
       "link": "Demanar que es retiri aquesta imatge",
       "about": " ({name})"
     },
-    "recommendLine": "Ho vols a la teva escola o al teu club?"
+    "recommendLine": "Ho vols a la teva escola o al teu club?",
+    "reminderOptOut": {
+      "metaTitle": "Deixar de rebre recordatoris",
+      "home": "Anar a KORUM",
+      "title": "Deixar de rebre recordatoris",
+      "intro": "Deixaràs de rebre al teu correu els recordatoris de KORUM per a entitats.",
+      "stops": "Deixaràs de rebre els avisos de campanyes que van fluixes, els de la primera campanya i l’empenta d’inici de curs.",
+      "keeps": "Continuaràs rebent els avisos de signatures, diners i terminis, i la resta de missatges del servei. Pots tornar a activar els recordatoris als ajustos del tauler.",
+      "submit": "Deixar de rebre’ls",
+      "sending": "Un moment…",
+      "invalid": {
+        "title": "Aquest enllaç no és vàlid",
+        "description": "Fes servir l’enllaç de l’últim recordatori, o canvia-ho als ajustos del tauler."
+      },
+      "done": {
+        "title": "Fet: no t’enviarem més recordatoris",
+        "text": "Els avisos del servei continuaran arribant. Pots tornar a activar els recordatoris als ajustos del tauler."
+      }
+    }
   },
   "account": {
     "metaTitle": "El meu compte",
@@ -12460,7 +12596,9 @@
         "email_change_requested": "Canvi de correu demanat (codi enviat al correu nou)",
         "email_changed": "Correu del compte canviat",
         "email_change_locked": "Codi de canvi de correu esgotat (massa intents)",
-        "email_change_reverted": "Canvi de correu desfet des de l’enllaç «No he estat jo»"
+        "email_change_reverted": "Canvi de correu desfet des de l’enllaç «No he estat jo»",
+        "reminders_off": "Baixa dels recordatoris de KORUM",
+        "reminders_on": "Alta dels recordatoris de KORUM"
       },
       "api": {
         "panel_cover_denied": "Pujada de la portada d’una campanya denegada",
@@ -13459,6 +13597,13 @@
         },
         "image": {
           "removedByKorum": "Avís d’imatge retirada per KORUM"
+        },
+        "entity": {
+          "campaignPace": "Recordatori d’una campanya que va fluixa",
+          "noCampaign": "Recordatori de la primera campanya"
+        },
+        "admin": {
+          "dailySummary": "Resum diari al Super-Admin"
         }
       },
       "payoutGapMismatch": "ATENCIÓ: de la guardiola va sortir menys que l’import per al projecte, la comissió i el càrrec per les devolucions junts. Cal revisar el llibre major.",

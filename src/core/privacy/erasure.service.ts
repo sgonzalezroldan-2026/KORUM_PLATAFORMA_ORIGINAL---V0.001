@@ -204,6 +204,7 @@ async function wipeAccount(tx: Db, user: ErasedUser, now: Date): Promise<void> {
       postalCode: null,
       activeOrganizationId: null,
       inactivityNoticeAt: null,
+      entityRemindersOffAt: null,
       gdprAnonymizedAt: now
     }
   });

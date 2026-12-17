@@ -193,17 +193,32 @@ test.describe('Sprint 5.16c · plazos de los comercios en publicidad', () => {
     // Ese pago, retenido como si fuera el segundo de la misma renovación: el comercio lo recupera entero con el botón.
     const renewalId = Number(rows[0].id);
     await withE2eDb((db) => db.query(`UPDATE "Sponsor" SET "duplicateHeldUntil" = now() + interval '14 days' WHERE id = $1`, [renewalId]));
-    await shop.goto(`/${entity.slug}/comercios/renovar/devolver?d=${signSponsorLink(E2E_SERVER_ENV.DATA_HMAC_SECRET ?? '', 'duplicate', renewalId)}`);
+    const refundLink = `/${entity.slug}/comercios/renovar/devolver?d=${signSponsorLink(E2E_SERVER_ENV.DATA_HMAC_SECRET ?? '', 'duplicate', renewalId)}`;
+    await shop.goto(refundLink);
     await expect(shop.getByRole('heading', { level: 1 })).toHaveText('Recuperar el segundo pago de tu renovación', NAVIGATION);
     await expect(shop.locator('main')).toContainText('347,88');
     await expectNoSeriousA11yViolations(shop);
-    await shop.getByTestId('sponsor-duplicate-submit').click();
-    await expect(shop.getByTestId('sponsor-duplicate-done')).toBeFocused();
+    // El botón se pulsa sin JavaScript: el formulario tiene que funcionar también así (tiene un plazo de 14 días).
+    const plain = await browser.newContext({ javaScriptEnabled: false });
+    const noScript = await plain.newPage();
+    await noScript.goto(refundLink);
+    await expect(noScript.locator('meta[name="referrer"]')).toHaveAttribute('content', 'strict-origin');
+    await noScript.getByTestId('sponsor-duplicate-submit').click();
+    // Sin JavaScript la página se vuelve a pintar entera y ya dice que está hecho.
+    await expect(noScript.getByRole('heading', { level: 1 })).toHaveText('Ya está pedida', NAVIGATION);
 
     // Darse de baja de los emails de renovación: un clic, y el panel lo dice.
     await shop.goto(optOut![1]!);
     await expect(shop.getByRole('heading', { level: 1 })).toHaveText('Darte de baja de los emails de renovación', NAVIGATION);
     await expectNoSeriousA11yViolations(shop);
+    // Y la baja de los emails, igual: sin JavaScript primero (LSSI art. 21.2); se deshace para seguir el recorrido con él.
+    await noScript.goto(optOut![1]!);
+    await expect(noScript.locator('meta[name="referrer"]')).toHaveAttribute('content', 'strict-origin');
+    await noScript.getByTestId('sponsor-optOut-submit').click();
+    await expect(noScript.getByRole('heading', { level: 1 })).toHaveText('Ya estás de baja', NAVIGATION);
+    await plain.close();
+    await withE2eDb((db) => db.query(`UPDATE "Sponsor" s SET "renewalOptOutAt" = NULL FROM "Organization" o WHERE o.id = s."organizationId" AND o.slug = $1`, [entity.slug]));
+    await shop.goto(optOut![1]!);
     await shop.getByTestId('sponsor-optOut-submit').click();
     await expect(shop.getByTestId('sponsor-optOut-done')).toBeFocused();
     await shop.goto(optOut![1]!);

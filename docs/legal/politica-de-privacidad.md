@@ -1,6 +1,6 @@
 # Política de privacidad
 
-> **Documento:** `privacidad` · **Versión:** 2026-12-16 · **Estado:** VALIDADO por el promotor (2026-11-18; las condiciones aceptadas de los §3.3, §3.9 y §8, el 2026-11-21, Sprint 5.10a; el cambio de email desde *Mi cuenta* del §10, el 2026-11-21, decisión 91, Sprint 5.10b; sin el proveedor de facturación del §6, que KORUM no usa porque envía ella misma sus facturas a la Agencia Tributaria, el 2026-12-12, decisión 247, Sprint 5.23: no es un cambio importante, quita un destinatario; lo que KORUM lee al pedir retirar una imagen o denunciar una respuesta, del §3.5, con su base legal, y el plazo de las consultas y de una petición de retirada sin resolver, de los §8 y §9, el 2026-12-14, Sprint 5.24a; el aviso único de las 72 horas antes del cierre del §3.1, el 2026-12-16, decisión 82, Sprint 5.25a: no es un cambio importante, concreta un aviso del servicio) · **Idioma:** castellano (catalán e inglés, en la SESIÓN I1)
+> **Documento:** `privacidad` · **Versión:** 2026-12-16.1 · **Estado:** VALIDADO por el promotor (2026-11-18; las condiciones aceptadas de los §3.3, §3.9 y §8, el 2026-11-21, Sprint 5.10a; el cambio de email desde *Mi cuenta* del §10, el 2026-11-21, decisión 91, Sprint 5.10b; sin el proveedor de facturación del §6, que KORUM no usa porque envía ella misma sus facturas a la Agencia Tributaria, el 2026-12-12, decisión 247, Sprint 5.23: no es un cambio importante, quita un destinatario; lo que KORUM lee al pedir retirar una imagen o denunciar una respuesta, del §3.5, con su base legal, y el plazo de las consultas y de una petición de retirada sin resolver, de los §8 y §9, el 2026-12-14, Sprint 5.24a; el aviso único de las 72 horas antes del cierre del §3.1, el 2026-12-16, decisión 82, Sprint 5.25a: no es un cambio importante, concreta un aviso del servicio; los recordatorios a quienes firman, con su baja, del §3.9 y del §3.13, el 2026-12-16, decisiones 253 y 257, Sprint 5.25d: **es un cambio importante**) · **Idioma:** castellano (catalán e inglés, en la SESIÓN I1)
 > **A quién va dirigido:** todas las personas que usan KORUM: familias, socios, comercios, firmantes de entidades y voluntarios.
 > **Se publica en:** `/privacidad` (Sprint 5.10a). Los plazos de conservación se resumen aquí; la tabla completa, que manda, es [tabla-de-plazos.md](tabla-de-plazos.md) (documento interno). Las notas de este recuadro no forman parte del texto publicado.
 
@@ -113,6 +113,7 @@ Los datos del comercio (nombre comercial, razón social, NIF, domicilio fiscal) 
 - Tu nombre, email, teléfono y cargo, para gestionar la entidad y avisarte de lo que requiere tu firma, de los cambios del servicio y de las facturas. Base legal: el interés legítimo de KORUM y de la entidad en mantener su relación a través de las personas que la representan (art. 6.1.f del RGPD y art. 19 de la LOPDGDD).
 - El documento de identidad de quien representa a la entidad, junto con el resto de la documentación del titular, para comprobar que la entidad existe y puede recibir pagos. **Solo lo ven quien lo sube y el equipo de KORUM**, y cada vez que se abre queda registrado. Si lo sube otra persona, te avisamos por email de que lo ha hecho y de dónde está esta política. Base legal: el interés legítimo en entregar el dinero solo a quien corresponde, en evitar el fraude y en cumplir lo que pide PAYCOMET para dar de alta a la entidad (art. 6.1.f).
 - Cada firma y cada decisión queda en el registro de actividad de la entidad.
+- **Recordatorios de KORUM** para sacar partido al servicio (una campaña que va floja, que aún no hayáis publicado nada o el inicio de curso), como mucho uno por semana y entidad. Base legal: nuestro interés legítimo en que la entidad que ya usa KORUM le saque partido y el art. 21.2 de la LSSI. Puedes decir que no, gratis, al darte de alta o al aceptar la invitación, desde el enlace de cada email o en «Ajustes» del panel. Los avisos sobre firmas, dinero y plazos siguen llegando.
 - La aceptación que haces en nombre de la entidad de sus condiciones y del contrato de encargo (versión, idioma y fecha), para poder demostrar qué se contrató. Se conserva mientras la entidad esté en KORUM y 6 años más; si suprimes tu cuenta, queda sin nada que te identifique.
 
 **Si te han invitado a firmar,** tu nombre y tu email nos los ha dado la persona de la entidad que te invita, para que puedas ocupar ese cargo. Si no aceptas la invitación, se borran a los 30 días.
@@ -136,7 +137,7 @@ Las acciones que mueven dinero o llevan firma quedan además en un registro de a
 
 ### 3.13 Novedades y publicidad de KORUM
 
-Solo te enviaremos comunicaciones que no sean del servicio si nos das tu permiso, y podrás retirarlo cuando quieras.
+Salvo los recordatorios a quienes firman del §3.9, solo te enviaremos comunicaciones que no sean del servicio si nos das tu permiso, y podrás retirarlo cuando quieras.
 
 ## 4. Menores
 

@@ -13,6 +13,7 @@ import {
   type VerifactuAlertDetail,
   type AuditChainAlertDetail
 } from '@/core/admin/console-alert-details';
+import { DOCUMENTS_LATE_HOURS } from '@/core/entity/reminder-rules';
 import type { Prisma } from '@/generated/prisma/client';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { loadBiSnapshot, type BiSnapshot } from '@/services/admin/bi-snapshot';
@@ -201,6 +202,19 @@ function detailKind(detail: Prisma.JsonValue): string | null {
   return typeof kind === 'string' && /^[A-Z_]{1,40}$/.test(kind) ? kind : null;
 }
 
+/** Cuántas entidades de la cola de documentos se enseñan en la portada (Sprint 5.25d, R-30); el resto, en «Entidades». */
+const DOCUMENT_QUEUE_LIMIT = 10;
+
+async function loadDocumentQueue(db: KorumPrismaClient, now: Date) {
+  const where = { archivedAt: null, kybStatus: 'SUBMITTED' as const };
+  const [rows, total] = await Promise.all([
+    db.organization.findMany({ where, orderBy: [{ kybSubmittedAt: { sort: 'asc', nulls: 'last' } }, { name: 'asc' }], take: DOCUMENT_QUEUE_LIMIT, select: { id: true, name: true, kybSubmittedAt: true } }),
+    db.organization.count({ where })
+  ]);
+  const lateBefore = now.getTime() - DOCUMENTS_LATE_HOURS * 3_600_000;
+  return { items: rows.map((row) => ({ id: row.id, name: row.name, submittedAt: row.kybSubmittedAt?.toISOString() ?? null, late: row.kybSubmittedAt !== null && row.kybSubmittedAt.getTime() < lateBefore })), total };
+}
+
 export async function getConsoleOverview(db: KorumPrismaClient, actor: SessionActor) {
   // Con el segundo factor de la sesión, como el resto de lecturas de la consola: la portada lleva ya los repartos por resolver (pedido y cuenta destino de Paycomet).
   await authorizeConsoleSession(db, actor, 'console.overview', 'Console');
@@ -251,8 +265,8 @@ export async function getConsoleOverview(db: KorumPrismaClient, actor: SessionAc
     };
   });
   const jobs: ConsoleJobRun[] = jobRuns;
-  const [activityFunds, splitsToResolve, exemptReviews, openChargebacks, openDebts] = await Promise.all([listActivityFunds(db), loadSplitsToResolve(db), countPendingExemptReviews(db, new Date()), countOpenChargebackCases(db), countOpenDebts(db)]);
-  return { organizations, pendingKyb, alerts, openAlerts, criticalAlerts, jobs, activityFunds, splitsToResolve, supportWaiting, exemptReviews, openChargebacks, openDebts };
+  const [activityFunds, splitsToResolve, exemptReviews, openChargebacks, openDebts, documentQueue] = await Promise.all([listActivityFunds(db), loadSplitsToResolve(db), countPendingExemptReviews(db, new Date()), countOpenChargebackCases(db), countOpenDebts(db), loadDocumentQueue(db, new Date())]);
+  return { organizations, pendingKyb, alerts, openAlerts, criticalAlerts, jobs, activityFunds, splitsToResolve, supportWaiting, exemptReviews, openChargebacks, openDebts, documentQueue };
 }
 
 /**
@@ -413,7 +427,7 @@ export async function getConsoleSettings(db: KorumPrismaClient, actor: SessionAc
 }
 
 /** Lo que el enlace «Soporte» cuenta: consultas a KORUM sin resolver, respuestas denunciadas y peticiones de retirar una imagen sin resolver (Sprint 5.24a). */
-async function countSupportWaiting(db: KorumPrismaClient): Promise<number> {
+export async function countSupportWaiting(db: KorumPrismaClient): Promise<number> {
   const [tickets, reports, removals] = await Promise.all([
     db.supportTicket.count({ where: { target: 'SUPERADMIN', status: { in: ['OPEN', 'IN_PROGRESS'] } } }),
     db.supportMessage.count({ where: pendingReportWhere() }),

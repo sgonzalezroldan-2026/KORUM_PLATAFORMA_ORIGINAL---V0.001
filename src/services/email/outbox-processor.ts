@@ -1,3 +1,4 @@
+import { reminderOptOutPath } from '@/core/entity/reminder-link';
 import { raiseAlert } from '@/core/jobs/ops-alerts';
 import { DecryptionError, type Keyring } from '@/core/security/crypto';
 import { openOutboxPayload } from '@/core/security/outbox-secret-seal';
@@ -11,6 +12,7 @@ import { isUndeliverableAddress, scrubSecrets, secretsExpired } from './outbox-s
 import { renderEmail, UnknownTemplateError } from './render-email';
 import type { EmailSender } from './provider-factory';
 import { InvalidPayloadError, TEMPLATE_CATALOG } from './templates/catalog';
+import { refreshReminder } from '@/services/notifications/reminder-refresh';
 
 /**
  * Procesador de la bandeja de salida (`OutboxMessage`). Cada mensaje:
@@ -134,9 +136,16 @@ async function deliver(db: Db, deps: OutboxDeps, row: Row, now: Date): Promise<O
     await alertDelivery(db, now, `email:failed:${row.templateKey}`, 'WARNING', { templateKey: row.templateKey, reason: 'sealed-unreadable', lastMessageId: row.id });
     return 'failed';
   }
-  const message = { ...row, payloadJson };
+  let message = { ...row, payloadJson };
   try {
     if (!template) throw new UnknownTemplateError(row.templateKey);
+    // Un recordatorio se vuelve a mirar al enviarlo: la baja, la entidad y las campañas pueden haber cambiado.
+    const fresh = await refreshReminder(db, row, message.payloadJson, now);
+    if (fresh === null) {
+      await finish(db, row, { status: 'CANCELLED', lastError: 'Ya no aplica: la situación cambió antes de poder enviarse.' });
+      return 'cancelled';
+    }
+    message = { ...message, payloadJson: fresh };
     const context = await loadEmailContext(db, message, template.needs);
     if (!template.stillRelevant(context, now)) {
       await finish(db, row, { status: 'CANCELLED', lastError: 'Ya no aplica: la situación cambió antes de poder enviarse.' });
@@ -146,17 +155,20 @@ async function deliver(db: Db, deps: OutboxDeps, row: Row, now: Date): Promise<O
     const invoice = documentsSecret
       ? await loadEmailInvoice(db, message, (contributionId) => `${deps.appUrl().replace(/\/+$/, '')}${purchaseInvoicePath(signPurchaseInvoiceLink(documentsSecret, contributionId), row.locale)}`)
       : undefined;
+    // La baja de los recordatorios es de cada persona: su enlace se firma al enviar, así que nunca queda guardado en el mensaje.
+    const reminderSecret = template.reminderOptOut && row.userId ? deps.documentsSecret?.() : undefined;
     const rendered = await renderEmail({
       templateKey: row.templateKey,
       locale: row.locale,
-      payload: payloadJson,
+      payload: message.payloadJson,
       createdAt: row.createdAt,
       sentAt: now,
       appUrl: deps.appUrl(),
       qrSecret: deps.qrSecret(),
       ...(context.organization ? { organization: context.organization } : {}),
       ...(context.initiative ? { initiative: context.initiative } : {}),
-      ...(invoice ? { invoice } : {})
+      ...(invoice ? { invoice } : {}),
+      ...(reminderSecret && row.userId ? { reminderOptOutPath: reminderOptOutPath(reminderSecret, row.userId) } : {})
     });
     const sender = await deps.sender();
     if (!sender) throw new EmailConfigurationError(['email.fromAddress']);

@@ -14,6 +14,7 @@ import { formatCents } from '@/core/finance/money';
 import { ParticipationGroupsForm } from '@/components/panel/participation-groups-form';
 import { RecommendSection } from '@/components/panel/recommend-section';
 import { ReferrerForm } from '@/components/panel/referrer-form';
+import { ReminderPreference } from '@/components/panel/reminder-preference';
 import { SignerTeamSection } from '@/components/panel/signer-team-section';
 import { SponsorSettingsSection } from '@/components/panel/sponsor-settings-section';
 import type { Locale } from '@/i18n/routing';
@@ -21,6 +22,7 @@ import { requirePanelAccess } from '@/lib/auth/guards';
 import { getAuthSession } from '@/lib/auth/session';
 import { panelZeroBalanceHref } from '@/lib/panel/links';
 import { getPrisma } from '@/lib/prisma';
+import { loadEntityRemindersEnabled } from '@/services/account/entity-reminder-preference.service';
 import { loadReferralInvite } from '@/services/entity/referral-invite';
 import { loadEntityStandingForPanel } from '@/services/entity/standing-view';
 import { loadEntitySettings } from '@/services/panel/entity-settings-data';
@@ -91,7 +93,8 @@ export default async function EntitySettingsPage({ params }: { params: Promise<{
   const logoSrc = data.brand.logoFileId ? publicFileSrc(data.brand.logoFileId) : null;
   const bannerSrc = data.brand.bannerFileId ? publicFileSrc(data.brand.bannerFileId) : null;
   const canEdit = !actor.isSuperadmin && actor.memberships.some((membership) => membership.organizationId === organization.id && (membership.role === 'DIRECTOR' || membership.role === 'COSIGNER'));
-  // Suspendida la entidad entera, los ajustes que solo cambian cosas quedan en solo lectura (el servidor los rechaza igualmente); los documentos, el equipo y la baja
+  const remindersEnabled = canEdit ? await loadEntityRemindersEnabled(getPrisma(), actor.userId) : null;
+  // Suspendida la entidad entera, los ajustes que solo cambian cosas quedan en solo lectura (el servidor los rechaza igualmente); los documentos, el equipo, la baja y los recordatorios
   // siguen abiertos, que son excepciones de las condiciones §15.2 (revisión de experiencia del 5.10d).
   const settingsEditable = canEdit && standing.entitySuspension === null;
   // Recomendar KORUM (Sprint 5.25c) no se ofrece a una entidad suspendida o que se va.
@@ -171,6 +174,19 @@ export default async function EntitySettingsPage({ params }: { params: Promise<{
           {referral.referredBy || (referral.canEnter && settingsEditable) ? <ReferrerForm orgSlug={organization.slug} referredBy={referral.referredBy?.name ?? null} /> : null}
         </div>
       </section>
+
+      {/* Recordatorios de KORUM (Sprint 5.25d): la preferencia de quien mira, no de la entidad. */}
+      {canEdit && remindersEnabled !== null ? (
+        <section id="recordatorios" aria-labelledby="settings-reminders" className="flex scroll-mt-4 flex-col gap-4 border-t-2 border-varsity-navy/10 pt-6">
+          <header className="flex flex-col gap-1">
+            <h2 id="settings-reminders" className="font-corp text-xl font-extrabold text-varsity-navy">
+              {t('reminders.title')}
+            </h2>
+            <p className="max-w-3xl text-sm text-ink-soft">{t('reminders.intro')}</p>
+          </header>
+          <ReminderPreference orgSlug={organization.slug} enabled={remindersEnabled} />
+        </section>
+      ) : null}
 
       <section id="baja" aria-labelledby="settings-exit" className="flex scroll-mt-4 flex-col gap-4 border-t-2 border-varsity-navy/10 pt-6">
         <header className="flex flex-col gap-1">

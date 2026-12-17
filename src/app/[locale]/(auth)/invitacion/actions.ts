@@ -8,6 +8,7 @@ import { getAuth } from '@/lib/auth/server';
 import { getAuthSession } from '@/lib/auth/session';
 import { reportError } from '@/lib/error-reporting';
 import { getPrisma } from '@/lib/prisma';
+import { declineEntityReminders } from '@/services/account/entity-reminder-preference.service';
 import { buildOutboxDeps } from '@/services/email/outbox-deps';
 import { dispatchOutbox } from '@/services/email/outbox-processor';
 
@@ -44,11 +45,12 @@ async function dispatchHandoverNotices(handoverId: string | null): Promise<void>
 export type AcceptInvitationResult = { ok: true } | { ok: false; reason: InvitationError['reason'] | 'UNKNOWN' };
 
 /** Cuenta sin contraseña: la crea, acepta el cargo y abre la sesión (el TOTP se activa en la página siguiente). */
-export async function acceptInvitationAction(token: string, password: string): Promise<AcceptInvitationResult> {
-  const input = z.object({ token: tokenSchema, password: z.string().max(128) }).safeParse({ token, password });
+export async function acceptInvitationAction(token: string, password: string, noReminders: boolean): Promise<AcceptInvitationResult> {
+  const input = z.object({ token: tokenSchema, password: z.string().max(128), noReminders: z.boolean() }).safeParse({ token, password, noReminders });
   if (!input.success) return { ok: false, reason: 'INVALID_LINK' };
   try {
-    const { email, handoverId } = await acceptInvitation(getPrisma(), input.data.token, input.data.password);
+    const { email, userId, handoverId } = await acceptInvitation(getPrisma(), input.data.token, input.data.password);
+    if (input.data.noReminders) await declineEntityReminders(getPrisma(), userId);
     await dispatchHandoverNotices(handoverId);
     await getAuth().api.signInEmail({ body: { email, password: input.data.password }, headers: await headers() });
     return { ok: true };
@@ -59,12 +61,13 @@ export async function acceptInvitationAction(token: string, password: string): P
 }
 
 /** Cuenta con contraseña: acepta el cargo con la sesión de esa misma persona. */
-export async function acceptInvitationWithSessionAction(token: string): Promise<AcceptInvitationResult> {
+export async function acceptInvitationWithSessionAction(token: string, noReminders: boolean): Promise<AcceptInvitationResult> {
   const parsed = tokenSchema.safeParse(token);
   const session = await getAuthSession();
   if (!parsed.success || !session) return { ok: false, reason: 'INVALID_LINK' };
   try {
     const { handoverId } = await acceptInvitationWithSession(getPrisma(), parsed.data, session.userId);
+    if (noReminders === true) await declineEntityReminders(getPrisma(), session.userId);
     await dispatchHandoverNotices(handoverId);
     return { ok: true };
   } catch (error) {

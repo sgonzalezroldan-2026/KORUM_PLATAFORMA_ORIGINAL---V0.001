@@ -49,7 +49,10 @@ export const JOB_SPECS: Record<JobType, JobSpec> = {
   ENTITY_LIFECYCLE: { slug: 'entity-lifecycle', slotMs: DAY_MS, cron: '15 5 * * *', proCron: '15 5 * * *', batchSize: 100 },
   OPS_HOUSEKEEPING: { slug: 'ops-housekeeping', slotMs: DAY_MS, cron: '15 3 * * *', proCron: '15 3 * * *', batchSize: 1000 },
   // Antes que la bandeja de salida del día (2:00 UTC) en el plan gratuito; cada minuto en Pro, para el aviso en ≤ 1 min de EXPERIENCIA §3.
-  SUPPORTER_BROADCAST: { slug: 'supporter-broadcast', slotMs: MINUTE_MS, cron: '45 1 * * *', proCron: '* * * * *', batchSize: 500 }
+  SUPPORTER_BROADCAST: { slug: 'supporter-broadcast', slotMs: MINUTE_MS, cron: '45 1 * * *', proCron: '* * * * *', batchSize: 500 },
+  // Sprint 5.25d: después de las tareas que mueven campañas y cupos (hasta las 7:15 UTC), para no escribir con datos de ayer; el resumen, al final.
+  ENTITY_REMINDERS: { slug: 'entity-reminders', slotMs: DAY_MS, cron: '30 7 * * *', proCron: '30 7 * * *', batchSize: 500 },
+  ADMIN_DAILY_SUMMARY: { slug: 'admin-daily-summary', slotMs: DAY_MS, cron: '45 7 * * *', proCron: '45 7 * * *', batchSize: 100 }
 };
 
 export function jobTypeFromSlug(slug: string): JobType | null {

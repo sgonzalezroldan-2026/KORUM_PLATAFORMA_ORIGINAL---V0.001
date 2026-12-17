@@ -177,7 +177,7 @@ function sampleExport(contributions = 1): PersonalDataExport {
   return {
     formatVersion: 1,
     generatedAt: '2026-11-05T10:00:00.000Z',
-    account: { id: 'u1', name: 'Núria (Pàrraga) \\ Ibáñez', email: 'nuria@example.com', locale: 'ca', emailVerified: true, twoFactorEnabled: false, taxId: '12345678Z', provinceCode: '08', postalCode: '08001', createdAt: '2026-01-01T00:00:00.000Z', lastActiveAt: '2026-11-01T00:00:00.000Z' },
+    account: { id: 'u1', name: 'Núria (Pàrraga) \\ Ibáñez', email: 'nuria@example.com', locale: 'ca', emailVerified: true, twoFactorEnabled: false, taxId: '12345678Z', provinceCode: '08', postalCode: '08001', createdAt: '2026-01-01T00:00:00.000Z', lastActiveAt: '2026-11-01T00:00:00.000Z', entityRemindersOffAt: null },
     contributions: Array.from({ length: contributions }, (_, index) => ({
       id: index + 1, createdAt: '2026-10-01T09:00:00.000Z', organization: 'AFA Escola', initiative: 'Toldos del pati', type: 'DONATION', status: 'COMPLETED', paymentMethod: 'BIZUM',
       amountCents: 2500, guaranteeContributionCents: 200, totalChargedCents: 2700, refundedCents: 0, group: '3º de Primaria', donorFullName: 'Núria', donorTaxId: '12345678Z', donorProvinceCode: '08', asGuest: false

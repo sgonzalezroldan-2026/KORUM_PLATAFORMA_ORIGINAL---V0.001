@@ -32,7 +32,7 @@ export const LEGAL_FORMS_BY_VERTICAL: Record<(typeof VERTICALS)[number], readonl
 
 /** Primer tramo de la ruta que ya usa KORUM: una entidad no puede llamarse así. */
 export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
-  'es', 'ca', 'en', 'api', 'admin', 'panel', 'login', 'registro-comunidad', 'acceso', 'invitacion', 'dev', 'cuenta', 'mi-cuenta', 'mi-hucha',
+  'es', 'ca', 'en', 'api', 'admin', 'panel', 'login', 'registro-comunidad', 'acceso', 'invitacion', 'dev', 'cuenta', 'mi-cuenta', 'mi-hucha', 'recordatorios',
   'ayuda', 'soporte', 'legal', 'privacidad', 'cookies', 'condiciones', 'aviso-legal', 'contrato-de-encargo', 'accesibilidad', 'guias', 'blog', 'robots.txt', 'sitemap.xml', 'llms.txt', 'icon.svg', 'korum',
   ...PILLAR_PAGES.map((page) => page.path.slice(1))
 ]);
@@ -93,6 +93,8 @@ export const registrationSchema = z.object({
   representationDeclared: z.literal(true),
   /** Código de quien os recomendó (Sprint 5.25c, R-25): opcional. Que exista lo comprueba el alta; vacío = sin recomendación. */
   referralCode: z.string().trim().max(REFERRAL_INPUT_MAX).default(''),
+  /** «No quiero recibir recordatorios de KORUM» (Sprint 5.25d): vale para la cuenta de quien dirige; la cofirma lo decide al aceptar su invitación. */
+  noReminders: z.boolean().default(false),
   /**
    * Huella SHA-256 de las condiciones para entidades y del contrato de encargo que la persona tenía delante al crear la entidad (Sprint 5.10a, primeras capas §4):
    * identifica el texto exacto (versión e idioma), no solo su número de versión.

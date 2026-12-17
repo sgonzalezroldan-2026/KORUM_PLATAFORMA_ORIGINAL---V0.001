@@ -39,6 +39,7 @@ export interface RegistrationDraft {
   ley49: boolean;
   contentLocale: (typeof CONTENT_LOCALES)[number];
   publicIndexing: boolean;
+  noReminders: boolean;
   director: SignerDraft & { phone: string; password: string; passwordRepeat: string };
   /** Dos personas (por defecto) o solo quien da de alta la entidad (decisión 95). */
   signatureMode: 'DOUBLE' | 'SINGLE';
@@ -263,6 +264,7 @@ export function ActivationStep({ draft, errors, update, exemptLimitCents, exempt
         <p className="text-sm text-ink-soft">{forProfit ? t('activation.moneySchoolOwner') : t('activation.money')}</p>
       </section>
       <CheckboxField label={t('fields.representationDeclared', { legalName: draft.legalName })} checked={draft.representationDeclared} error={errors.representationDeclared} onChange={(event) => update({ representationDeclared: event.target.checked })} required />
+      <CheckboxField label={t('fields.noReminders')} hint={t('fields.noRemindersHint')} checked={draft.noReminders} onChange={(event) => update({ noReminders: event.target.checked })} />
       {/* Primera capa del alta (primeras capas §4): al crear la entidad se aceptan sus condiciones y el contrato de encargo, junto al botón. */}
       <FirstLayer
         testId="registration-first-layer"
