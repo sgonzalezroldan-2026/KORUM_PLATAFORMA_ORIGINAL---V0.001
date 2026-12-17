@@ -1,4 +1,4 @@
-import type { DoubleCheckTargetType, MemberRole, PayoutDestination } from '@/generated/prisma/enums';
+import type { DoubleCheckMethod, DoubleCheckTargetType, MemberRole, PayoutDestination } from '@/generated/prisma/enums';
 import { dataHmac, safeEqual } from './data-hmac';
 
 /**
@@ -97,13 +97,15 @@ export interface SignatureHashInput {
   membershipId: number;
   signedAt: Date;
   otpVerifiedAt: Date | null;
+  /** Cómo se comprobó (Sprint 5.25f). Solo entra en la huella la firma del panel: las del email conservan la huella de siempre. */
+  method?: DoubleCheckMethod;
 }
 
 export function computeSignatureHash(secret: string, input: SignatureHashInput): string {
   return dataHmac(
     secret,
     'double-check-signature-v1',
-    toText([input.organizationId, input.targetType, input.targetId, input.targetDigest, input.signerUserId, input.signerRole, input.membershipId, input.signedAt.toISOString(), input.otpVerifiedAt?.toISOString() ?? null])
+    toText([input.organizationId, input.targetType, input.targetId, input.targetDigest, input.signerUserId, input.signerRole, input.membershipId, input.signedAt.toISOString(), input.otpVerifiedAt?.toISOString() ?? null, ...(input.method === 'PANEL_APP_CODE' ? ['PANEL_APP_CODE'] : [])])
   );
 }
 

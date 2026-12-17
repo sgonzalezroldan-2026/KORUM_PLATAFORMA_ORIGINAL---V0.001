@@ -1,11 +1,15 @@
 'use server';
 
+import { headers } from 'next/headers';
 import { after } from 'next/server';
 import { z } from 'zod';
 import { getEnv } from '@/config/env';
 import { approveIdeaForVoting, IdeaModerationError, rejectIdea, replyToIdea, revalidateSignature, type ModerationRejection } from '@/core/ideas/idea-moderation.service';
 import { buildJobDeps } from '@/core/jobs/job-deps';
 import { DoubleCheckNotAllowedError, requestSignature, type DoubleCheckBlock } from '@/core/security/double-check.service';
+import { signIdeaInPanel } from '@/core/security/panel-idea-signature.service';
+import { buildAppCodeVerifier } from '@/lib/auth/app-code';
+import { getAuth } from '@/lib/auth/server';
 import { SponsorModerationError, type SponsorModerationRejection } from '@/core/sponsors/sponsor-moderation-rules';
 import { SponsorReassignmentError, type SponsorReassignmentRejection } from '@/core/sponsors/sponsor-reassignment-rules';
 import { panelActionContext } from '@/lib/panel/panel-action-actor';
@@ -28,8 +32,11 @@ import { getStorageProvider } from '@/services/storage/provider-factory';
  */
 
 export type ApprovalActionResult =
-  | { status: 'OK'; phase?: 'PUBLIC_VOTING' | 'DOUBLE_CHECK'; expiresAt?: string; placed?: number; title?: string }
-  | { status: 'ERROR'; reason: ModerationRejection | DoubleCheckBlock | SponsorModerationRejection | SponsorReassignmentRejection | 'FORBIDDEN' };
+  | { status: 'OK'; phase?: 'PUBLIC_VOTING' | 'DOUBLE_CHECK'; expiresAt?: string; placed?: number; title?: string; signed?: { complete: boolean; otherSignerNotified: boolean } }
+  | { status: 'ERROR'; reason: ModerationRejection | DoubleCheckBlock | SponsorModerationRejection | SponsorReassignmentRejection | PanelSignRejection | 'FORBIDDEN' };
+
+/** Por qué no se firmó en el panel con el código de la aplicación (Sprint 5.25f). */
+export type PanelSignRejection = 'INVALID_CODE' | 'CODE_REUSED' | 'SECOND_FACTOR_LOCKED' | 'TARGET_CHANGED';
 
 /** Sin el segundo factor no se opera, y el rechazo queda en la auditoría (N66). */
 const panelContext = (orgSlug: string): Promise<{ actor: SessionActor; organizationId: string } | null> => panelActionContext(getPrisma(), orgSlug, 'panel.approvals');
@@ -116,6 +123,30 @@ export async function requestIdeaSignatureAction(orgSlug: string, payload: unkno
     const receipt = await requestSignature(db, getEnv().DATA_HMAC_SECRET, actor, organizationId, { targetType: 'IDEA_APPROVAL', ideaId: parsed.data.ideaId });
     dispatchSoon([receipt.notificationId]);
     return { status: 'OK', expiresAt: receipt.expiresAt.toISOString() };
+  });
+}
+
+/** Solo el id de la idea, el código de 6 dígitos y la marca de lo que se vio: nada más pasa por aquí (`strict`), y nunca una liquidación. */
+const panelSignPayload = z.object({ ideaId: z.number().int().positive().max(2_147_483_647), code: z.string().regex(/^\d{6}$/), seen: z.string().regex(/^[0-9a-f]{64}$/) }).strict();
+
+/**
+ * Firma una idea desde el panel con el código de la aplicación de verificación (Sprint 5.25f, R-14), sin el enlace del email. Solo ideas: liberar dinero sigue
+ * con el enlace y el código del email. Si falta la otra firma, su enlace sale al momento, como al firmar con el enlace.
+ */
+export async function signIdeaInPanelAction(orgSlug: string, payload: unknown): Promise<ApprovalActionResult> {
+  const parsed = panelSignPayload.safeParse(payload);
+  if (!parsed.success) return { status: 'ERROR', reason: 'INVALID_INPUT' };
+  return run(orgSlug, payload, async ({ actor, organizationId }, db) => {
+    if (actor.kind !== 'user') return { status: 'ERROR', reason: 'NOT_A_SIGNER' };
+    const verifyAppCode = buildAppCodeVerifier(getAuth(), await headers(), actor.userId);
+    const signerIpHash = actor.requestMeta?.ipHash ?? null;
+    const result = await signIdeaInPanel(db, getEnv().DATA_HMAC_SECRET, actor, organizationId, parsed.data, { verifyAppCode, signerIpHash });
+    if (result.status === 'NOT_ALLOWED') return { status: 'ERROR', reason: result.reason };
+    if (result.status !== 'SIGNED') return { status: 'ERROR', reason: result.status };
+    const ids = result.nextChallenges.map((receipt) => receipt.notificationId);
+    dispatchSoon(ids);
+    if (result.ideaConverted) revalidatePortal(orgSlug.slice(0, 64));
+    return { status: 'OK', signed: { complete: result.complete, otherSignerNotified: ids.length > 0 } };
   });
 }
 

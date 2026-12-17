@@ -8,7 +8,8 @@ import { activateCosigner, registerEntityAndEnterPanel, openRunning } from './pa
  * QA-S02 · Aprobaciones y doble firma del panel (Sprint 4.2a), en escritorio (1440) y móvil (430), con axe y sin errores de consola. Se da de
  * alta una entidad real por la interfaz, se activa también su cofirma con TOTP, y se le preparan en la base de pruebas tres ideas: una
  * propuesta nueva, una que recoge firmas con una firma sospechosa y otra con quórum. Las dos personas firman de verdad con el enlace y el
- * código que reciben por email: la idea pasa de `1/2` a `2/2` y se convierte en iniciativa en presupuestación.
+ * código que reciben por email: la idea pasa de `1/2` a `2/2` y se convierte en iniciativa en presupuestación. Desde el Sprint 5.25f (QA-SEC18), una cuarta
+ * idea se firma entera dentro del panel con el código de la aplicación de verificación de cada persona, sin email (con un primer código erróneo).
  */
 
 test.describe.configure({ mode: 'serial', timeout: 300_000 });
@@ -51,6 +52,19 @@ async function prepareIdeas(slug: string, suffix: string): Promise<PreparedIdeas
     await insert(titles.quorum, 'DOUBLE_CHECK', '#FAM-3333', 31, 0);
   });
   return titles;
+}
+
+/** Otra idea con quórum, esperando las firmas (Sprint 5.25f: se firma dentro del panel). */
+async function addQuorumIdea(slug: string, title: string, suffix: string): Promise<void> {
+  await withE2eDb(async (db) => {
+    const { rows } = await db.query(`SELECT id FROM "Organization" WHERE slug = $1`, [slug]);
+    const { rows: categories } = await db.query(`SELECT name FROM "GlobalCategory" WHERE name <> 'Taquilla' ORDER BY "sortOrder", id LIMIT 1`);
+    await db.query(
+      `INSERT INTO "Idea" ("organizationId", alias, "authorCanonicalEmail", title, category, description, phase, votes, "verifiedVotes", "suspiciousVotes", "expiresAt", "createdAt")
+       VALUES ($1, '#FAM-4444', $2, $3, $4, 'Pizarras nuevas para que cada clase pueda proyectar sus trabajos.', 'DOUBLE_CHECK', 31, 31, 0, now() + interval '20 days', now() - interval '2 days')`,
+      [rows[0].id, `autora-${suffix}-4444@familias.example`, title, categories[0].name]
+    );
+  });
 }
 
 /** El enlace de firma y el código que acaban de llegar a una persona. */
@@ -126,7 +140,7 @@ test.describe('Panel de la entidad: aprobaciones y doble firma', () => {
     const quorum = card(ideas.quorum);
     await expect(quorum.getByText('Doble firma: 0 de 2')).toBeVisible();
     const directorSince = Date.now();
-    await quorum.getByRole('button', { name: '🛡️ Pedir mi enlace de firma' }).click();
+    await quorum.getByRole('button', { name: 'Pedir mi enlace de firma' }).click();
     await server(quorum.getByText(/Te hemos enviado a tu email un enlace de un solo uso/)).toBeVisible();
     const director = await signingEmail(entity.director, directorSince);
     const cosignerSince = Date.now();
@@ -162,6 +176,34 @@ test.describe('Panel de la entidad: aprobaciones y doble firma', () => {
     await expect(page.getByTestId('studio-blockers')).toContainText('Falta el presupuesto');
     await expect(page.getByTestId('studio-blockers')).toContainText('Indicad a quién beneficia la campaña');
     await checkPage(page, errors);
+
+    // --- Sprint 5.25f: otra idea, firmada dentro del panel con el código de la aplicación de cada persona, sin email ---
+    const panelTitle = `Pizarras para el aula ${suffix}`;
+    await addQuorumIdea(entity.slug, panelTitle, suffix);
+    await page.goto(`/panel/${entity.slug}/aprobaciones`);
+    await openRunning(page);
+    const inPanel = card(panelTitle);
+    await server(inPanel.getByText('Doble firma: 0 de 2')).toBeVisible();
+    await expect(inPanel.getByRole('button', { name: 'Pedir mi enlace de firma' })).toBeVisible();
+    const myCode = inPanel.getByLabel('Código de tu aplicación de verificación');
+    await myCode.fill('000000');
+    await inPanel.getByRole('button', { name: '✍️ Firmar la idea' }).click();
+    await server(inPanel.getByText(/El código no es correcto o ya ha caducado/)).toBeVisible();
+    await expect(myCode).toHaveAttribute('aria-invalid', 'true');
+    await myCode.fill(totpCode(entity.totpSecret));
+    await inPanel.getByRole('button', { name: '✍️ Firmar la idea' }).click();
+    await server(page.getByTestId('approvals-notice').first()).toContainText('Tu firma consta. Falta la de la otra persona firmante');
+    await server(inPanel.getByText('Doble firma: 1 de 2')).toBeVisible();
+    await expect(inPanel.getByLabel('Código de tu aplicación de verificación')).toHaveCount(0);
+    await checkPage(page, errors);
+
+    await cosigner.page.goto(`/panel/${entity.slug}/aprobaciones`);
+    await openRunning(cosigner.page);
+    const theirs = cosigner.page.getByTestId('moderation-idea').filter({ has: cosigner.page.getByRole('heading', { name: new RegExp(panelTitle) }) });
+    await theirs.getByLabel('Código de tu aplicación de verificación').fill(totpCode(cosigner.totpSecret));
+    await theirs.getByRole('button', { name: '✍️ Firmar la idea' }).click();
+    await server(cosigner.page.getByTestId('approvals-notice').first()).toHaveText('Firma completa: la idea ya es una iniciativa en presupuestación.');
+    await checkPage(cosigner.page, cosignerErrors);
 
     // --- La misma bandeja en catalán ---
     await page.goto(`/ca/panel/${entity.slug}/aprobaciones`);

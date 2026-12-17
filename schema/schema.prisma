@@ -294,6 +294,13 @@ enum IdeaMessageSender {
   SYSTEM
 }
 
+/// Cómo se comprobó la firma (Sprint 5.25f, R-14): con el enlace y el código del email, o en el panel con el código de la aplicación de verificación.
+/// Por el panel solo se firman ideas: liberar dinero sigue exigiendo el enlace y el código del email (la base lo vigila).
+enum DoubleCheckMethod {
+  EMAIL_LINK
+  PANEL_APP_CODE
+}
+
 enum DoubleCheckTargetType {
   IDEA_APPROVAL
   ESCROW_PAYOUT
@@ -2171,6 +2178,8 @@ model DoubleCheckSignature {
   signatureHash  String
   otpVerifiedAt  DateTime?
   signerIpHash   String?
+  /// Enlace y código del email, o código de la aplicación de verificación en el panel (solo ideas: CHECK en la base, Sprint 5.25f).
+  method         DoubleCheckMethod     @default(EMAIL_LINK)
   signedAt       DateTime              @default(now())
   organization   Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   idea           Idea?                 @relation(fields: [ideaId], references: [id], onDelete: Restrict)

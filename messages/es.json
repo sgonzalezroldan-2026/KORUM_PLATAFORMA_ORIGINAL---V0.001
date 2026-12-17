@@ -504,7 +504,8 @@
       "footnote": "El enlace sirve una sola vez. Si no esperabas esta firma, no la completes y avisa a la entidad.",
       "activityFund": "Liquidar el Fondo de actividades: «{title}»",
       "subjectMissing": "{missing, plural, one {Solo falta tu firma} other {Faltan # firmas, una es la tuya}} (1 minuto) en {organization}: {what}",
-      "missing": "{missing, plural, one {Cuando se pidió este enlace solo faltaba tu firma.} other {Cuando se pidió este enlace faltaban # firmas: la tuya y la de la otra persona que firma.}} Firmar lleva 1 minuto."
+      "missing": "{missing, plural, one {Cuando se pidió este enlace solo faltaba tu firma.} other {Cuando se pidió este enlace faltaban # firmas: la tuya y la de la otra persona que firma.}} Firmar lleva 1 minuto.",
+      "panelAlternative": "Si lo prefieres, puedes firmar esta idea en el panel, en Aprobaciones, con el código de tu aplicación de verificación."
     },
     "split": {
       "expiring": {
@@ -1002,7 +1003,7 @@
         "preheader": "Una idea del buzón ya tiene las firmas necesarias.",
         "title": "¡Una idea ha logrado el quórum!",
         "body": "La propuesta «{title}» ({alias}) ya tiene las firmas verificadas que pide vuestra entidad.",
-        "next": "Para convertirla en iniciativa hace falta la firma de la dirección y, si la entidad firma con dos personas, también la segunda firma. Entrad en Aprobaciones y pedid vuestro enlace de firma.",
+        "next": "Para convertirla en iniciativa hace falta la firma de la dirección y, si la entidad firma con dos personas, también la segunda firma. Entrad en Aprobaciones y firmad allí con el código de vuestra aplicación de verificación (o pedid vuestro enlace de firma por email).",
         "cta": "Ir a Aprobaciones",
         "subjectSignatures": "«{title}» logra el quórum: {count, plural, one {falta una firma (1 minuto)} other {faltan dos firmas (1 minuto cada una)}}"
       },
@@ -3890,9 +3891,25 @@
         "requesting": "Enviando el enlace…",
         "sent": "Te hemos enviado a tu email un enlace de un solo uso y un código de 6 dígitos. Valen hasta el {date}.",
         "resend": "No me ha llegado: enviar otro enlace",
-        "notYours": "Tu firma ya consta o le toca a la otra persona firmante. Recibirá el enlace por email.",
+        "notYours": "Tu firma ya consta o le toca a la otra persona firmante: puede firmar aquí, en el panel, o con el enlace que le llega por email.",
         "revalidated": "{count, plural, one {Incluye # firma que la entidad validó a mano (era sospechosa).} other {Incluye # firmas que la entidad validó a mano (eran sospechosas).}}",
-        "readOnly": "Solo las personas firmantes de la entidad pueden firmar."
+        "readOnly": "Solo las personas firmantes de la entidad pueden firmar.",
+        "panel": {
+          "intro": "Firma aquí con el código de 6 dígitos de tu aplicación de verificación, la misma que usas para entrar. La firma queda a tu nombre.",
+          "codeLabel": "Código de tu aplicación de verificación",
+          "submit": "Firmar la idea",
+          "emailAlternative": "¿Prefieres firmar desde el email? Te enviamos un enlace de un solo uso y un código.",
+          "complete": "Firma completa: la idea ya es una iniciativa en presupuestación.",
+          "waitingNotified": "Tu firma consta. Falta la de la otra persona firmante: le hemos enviado su enlace por email y también puede firmar aquí, en el panel.",
+          "waiting": "Tu firma consta. Falta la otra firma: quien ocupe ese cargo podrá firmar aquí, en el panel, con la verificación en dos pasos activada.",
+          "errors": {
+            "INVALID_CODE": "El código no es correcto o ya ha caducado. Escribe el que muestra ahora tu aplicación.",
+            "CODE_REUSED": "Ese código ya se ha usado. Espera a que tu aplicación muestre uno nuevo (cambia cada 30 segundos).",
+            "RATE_LIMITED": "Demasiados intentos seguidos. Espera unos minutos antes de volver a probar.",
+            "SECOND_FACTOR_LOCKED": "Por seguridad, tras 8 códigos incorrectos seguidos la comprobación del código queda bloqueada 24 horas. Mientras tanto puedes firmar con el enlace del email. Si no has sido tú, avísanos desde Ayuda.",
+            "TARGET_CHANGED": "La idea ha cambiado desde que abriste la página. Recárgala para revisarla antes de firmar."
+          }
+        }
       },
       "audit": {
         "summary": "Auditoría de firmas ({total})",

@@ -1325,12 +1325,16 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
     - panel (Ajustes, Logros y cupos), consola (ficha 360º para cambiarla o anularla sin usar, listado y programa en el motor de reglas), `/precios`, dos emails y las condiciones para entidades v2026-12-17.1 §6.1 (las valida el promotor); N162 y N168 hechos;
     - dos pasadas finales: la N.º 1 con 1 `GRAVE` de dinero (el cambio de curso en UTC) y 7 `LEVE`; la N.º 2, de dinero, sin hallazgos; todo corregido. N173 a la SESIÓN A1 y N174 al promotor antes del 6.1.
 
-- [ ] **SPRINT 5.25f — Firmar las ideas dentro del panel (P12):**
+- [x] **SPRINT 5.25f — Firmar las ideas dentro del panel (P12):**
   - 🤖 **IA recomendada:** **Claude Opus 5.5 · esfuerzo alto** · auditoría `antifraud-legal-guardian` + `ux-school-director-reviewer` + `qa-e2e-verifier`.
   - ⏱️ **Duración estimada:** 3–4 h.
   - **Alcance (decisión del promotor, 2026-11-21):** para **aprobar una idea** (`IDEA_APPROVAL`, que no mueve dinero), quien firma lo hace dentro del panel tecleando el código de su aplicación de verificación, sin pedir un enlace ni salir al correo (`R-14`; hoy son seis pasos). La firma sigue siendo de la persona, con su segundo factor recién comprobado, una por persona y con su registro de auditoría; el enlace por email se conserva como alternativa. **Liberar dinero no cambia** (`ESCROW_PAYOUT` y `ACTIVITY_FUND_PAYOUT` siguen con el enlace y el código del email): extenderlo exigiría otra decisión del promotor con el dictamen del auditor de seguridad.
   - **Skills:** `korum-quorum-antifraud`, `korum-nextjs-multitenant-ui`.
   - **Gate QA:** `QA-SEC18`.
+  - **Hecho (2026-12-17):**
+    - en Aprobaciones, cada persona firmante firma una idea con quórum tecleando el código de su aplicación de verificación (`signIdeaInPanel`, firma `PANEL_APP_CODE`), con el segundo factor ya superado en la sesión y comprobado otra vez en ese momento por Better Auth con los topes de siempre, el código sin usar (ni el de entrar o reautenticarse) y atado a quien firma, lo visto marcado y una firma por cargo y persona con su auditoría, por el mismo camino que la del email; el enlace por email sigue como alternativa y se anula si se firma en el panel;
+    - liberar dinero no cambia: la función solo firma ideas y la base de datos no guarda una firma de liquidación hecha así (`DoubleCheckSignature_panel_method_check`);
+    - una pasada final, sin hallazgos `GRAVE`; antes, `/code-review xhigh` (3 importantes y 9 menores) y `/security-review` (1 de confianza 0,7), todo corregido. Observaciones al registro: N175, N176 (SESIÓN A1), N177 (pulido tras el 5.28) y N178 (6.1e).
 
 - [ ] **SPRINT 5.26 — Medición del negocio (P19):**
   - 🤖 **IA recomendada:** **Claude Sonnet 5.5 · esfuerzo alto** · auditoría `antifraud-legal-guardian` + `ux-school-director-reviewer` + `qa-e2e-verifier`.

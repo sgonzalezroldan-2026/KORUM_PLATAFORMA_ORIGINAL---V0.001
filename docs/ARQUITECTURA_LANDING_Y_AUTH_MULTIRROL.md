@@ -37,7 +37,7 @@ Diseño dual de la [skill de marca](../.agents/skills/korum-brand-design-system/
 | :--- | :--- | :--- | :--- |
 | **1. Familia, socio o vecino** | `/login` o modal dentro de `/[orgSlug]` | **Sin contraseña:** enlace mágico u OTP de 6 dígitos (email canónico); opcionalmente passkey | **No** para aportar ni comprar entradas (solo email). **Sí** para firmar o proponer ideas, Mi Hucha y Mi cuenta. |
 | **2. Comercio** | Checkout de patrocinio o `/login` | Alta automática al patrocinar + enlace mágico al email de facturación | Para editar su logo y su ventaja, descargar facturas o gestionar la renovación. |
-| **3. Firmantes de la entidad (`DIRECTOR` y `COSIGNER`)** | `/registro-comunidad` (alta) y `/login` → `/panel/[orgSlug]` | **Email + contraseña + 2FA obligatoria** (y enlace de un solo uso + OTP para firmar desde el móvil) | Siempre. Las **dos firmas de dos personas distintas** son necesarias para aprobar ideas y liberar fondos. |
+| **3. Firmantes de la entidad (`DIRECTOR` y `COSIGNER`)** | `/registro-comunidad` (alta) y `/login` → `/panel/[orgSlug]` | **Email + contraseña + 2FA obligatoria** (y enlace de un solo uso + OTP para firmar desde el móvil; una idea también se firma dentro del panel con el código de la aplicación de verificación, Sprint 5.25f) | Siempre. Las **dos firmas de dos personas distintas** son necesarias para aprobar ideas y liberar fondos. |
 | **4. Voluntario de portería** | `/panel/[orgSlug]/porteria` | **PIN de 6 dígitos del evento**, con caducidad y límite de intentos | Solo el escáner de ese evento; sin acceso a datos bancarios, fiscales ni personales. |
 | **5. Super-Admin** | `/login` → `/admin` | **Contraseña + 2FA obligatoria** (passkey recomendada) | Toda la ruta `/admin/*`, con registro de auditoría. |
 

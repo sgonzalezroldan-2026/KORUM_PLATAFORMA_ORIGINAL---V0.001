@@ -12,6 +12,14 @@ export const WEBHOOK_INVALID_RULE: RateLimitRule & PurgeRule = { prefix: 'webhoo
 /** Peticiones de enlace y código de firma por persona y objetivo: evita una avalancha de correos a quien firma. */
 export const SIGNATURE_REQUEST_RULE: RateLimitRule & PurgeRule = { prefix: 'double-check:req:', limit: 5, windowMs: 10 * 60_000 };
 
+/**
+ * Códigos de la aplicación de verificación ya usados para firmar una idea en el panel (Sprint 5.25f): uno por clave (HMAC de la persona y el código) durante 2 minutos,
+ * más de lo que la aplicación da por bueno un código (30 s antes y después del suyo). El mismo código no firma dos veces.
+ */
+export const PANEL_SIGN_CODE_RULE: RateLimitRule & PurgeRule = { prefix: 'double-check:panel-code:', limit: 1, windowMs: 2 * 60_000 };
+/** Intentos de firmar una idea en el panel por persona e idea (Sprint 5.25f): acota los intentos y sus filas de auditoría; el código lo limita Better Auth. */
+export const PANEL_SIGN_ATTEMPT_RULE: RateLimitRule & PurgeRule = { prefix: 'double-check:panel-try:', limit: 10, windowMs: 10 * 60_000 };
+
 /** Pedir una liquidación del Fondo de actividades (y retirarla y volver a pedirla) y reintentar su envío, por entidad (Sprint 4.2f). */
 export const ACTIVITY_FUND_RULE: RateLimitRule & PurgeRule = { prefix: 'activity-fund:', limit: 10, windowMs: 60 * 60_000 };
 

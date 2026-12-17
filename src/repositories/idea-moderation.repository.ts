@@ -31,7 +31,7 @@ const IDEA_VIEW = {
   createdAt: true,
   signatures: { orderBy: [{ status: 'desc' }, { id: 'desc' }], take: SIGNATURES_SHOWN, select: { id: true, status: true, reason: true, revalidationReason: true, accountOrder: true, createdAt: true } },
   messages: { orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: MESSAGES_SHOWN, select: { id: true, senderRole: true, senderLabel: true, body: true, createdAt: true } },
-  doubleCheckSignatures: { select: { id: true, organizationId: true, targetType: true, signerUserId: true, signerRole: true, signatureHash: true, otpVerifiedAt: true, signedAt: true } },
+  doubleCheckSignatures: { select: { id: true, organizationId: true, targetType: true, signerUserId: true, signerRole: true, signatureHash: true, otpVerifiedAt: true, signedAt: true, method: true } },
   initiative: { select: { id: true, walletEscrowId: true } },
   /** Firmas que cuentan porque la entidad las dio por buenas: quien firma la doble firma debe saberlo. */
   _count: { select: { signatures: { where: { status: 'VERIFIED', reason: { in: [...SUSPICIOUS_REASONS] } } } } }

@@ -1,4 +1,4 @@
-import type { DoubleCheckTargetType, MemberRole, SignatureMode } from '@/generated/prisma/enums';
+import type { DoubleCheckMethod, DoubleCheckTargetType, MemberRole, SignatureMode } from '@/generated/prisma/enums';
 import type { Db } from '@/lib/db';
 import { InvalidEmailError, normalizeCanonicalEmail } from './email-normalizer';
 import { verifySignatureHash } from './signature-hash';
@@ -22,6 +22,8 @@ export interface StoredSignature {
   signatureHash: string;
   otpVerifiedAt: Date | null;
   signedAt: Date;
+  /** Enlace del email o código de la aplicación en el panel (Sprint 5.25f): entra en la huella de la firma del panel. */
+  method: DoubleCheckMethod;
 }
 
 export interface DoubleCheckContext {
@@ -85,7 +87,7 @@ function invalidReason(secret: string, context: DoubleCheckContext, signature: S
   const membership = memberships[0];
   if (membership?.role !== signature.signerRole) return 'ROLE_LOST';
   if (!signature.otpVerifiedAt) return 'OTP_MISSING';
-  const input = { ...context, membershipId: membership.membershipId, signerUserId: signature.signerUserId, signerRole: signature.signerRole, signedAt: signature.signedAt, otpVerifiedAt: signature.otpVerifiedAt };
+  const input = { ...context, membershipId: membership.membershipId, signerUserId: signature.signerUserId, signerRole: signature.signerRole, signedAt: signature.signedAt, otpVerifiedAt: signature.otpVerifiedAt, method: signature.method };
   return verifySignatureHash(secret, input, signature.signatureHash) ? null : 'HASH_MISMATCH';
 }
 

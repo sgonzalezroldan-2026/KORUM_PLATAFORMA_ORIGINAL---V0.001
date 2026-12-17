@@ -11,6 +11,7 @@ import { trackSignInAttempt } from './failed-sign-in';
 import { guardPasskeyRegistration, PASSKEY_REGISTRATION_PATHS, recordPasskeyAdded, retirePreviousSession, SESSION_REPLACING_PATHS } from './passkey-hooks';
 import { hashAuditIp } from '@/services/audit/audit.service';
 import { dataHmac } from '@/core/security/data-hmac';
+import { reserveAppCode } from '@/core/security/app-code-use';
 import { reportError } from '@/lib/error-reporting';
 import { recordAccountTermsAcceptance } from '@/services/legal/legal-archive.service';
 
@@ -200,9 +201,24 @@ async function trackSessionSecondFactor(deps: HookDeps, context: { newSession?: 
   }
 }
 
+/**
+ * Un código de la aplicación aceptado al entrar o al reautenticarse queda gastado (Sprint 5.25f): firmar una idea en el panel exige uno que no se haya usado
+ * antes (`app-code-use.ts`). Nunca cambia la respuesta.
+ */
+async function burnAcceptedAppCode(deps: HookDeps, context: { newSession?: { user: { id: string } } | null; returned?: unknown }, openSessionUserId: string | null, body: unknown): Promise<void> {
+  const userId = context.newSession?.user.id ?? openSessionUserId;
+  const code = (body as { code?: unknown } | undefined)?.code;
+  if (!userId || typeof code !== 'string' || isAPIError(context.returned)) return;
+  await reserveAppCode(deps.db, deps.hmacSecret, userId, code, deps.now?.());
+}
+
 export function buildIdentityProofHook(deps: HookDeps, emails: AuthEmailDeps) {
   return createAuthMiddleware(async (ctx) => {
-    if (ctx.path && SECOND_FACTOR_PATHS.has(ctx.path)) await trackSessionSecondFactor(deps, ctx.context, (await getSessionFromCtx(ctx).catch(() => null))?.user.id ?? null);
+    if (ctx.path && SECOND_FACTOR_PATHS.has(ctx.path)) {
+      const openSessionUserId = (await getSessionFromCtx(ctx).catch(() => null))?.user.id ?? null;
+      await trackSessionSecondFactor(deps, ctx.context, openSessionUserId);
+      if (ctx.path === '/two-factor/verify-totp') await burnAcceptedAppCode(deps, ctx.context, openSessionUserId, ctx.body);
+    }
     // Fallos repetidos al entrar: constancia en la auditoría (Sprint 5.8a). Nunca cambia la respuesta.
     await trackSignInAttempt(deps, ctx);
     if (ctx.path === '/passkey/verify-registration') return recordPasskeyAdded(ctx, deps, emails);

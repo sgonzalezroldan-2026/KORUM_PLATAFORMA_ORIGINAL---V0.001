@@ -1,6 +1,7 @@
 import { displayIdeaAlias, ideaProgress } from '@/core/ideas/idea-rules';
 import { REVALIDATION_REASONS, SUSPICIOUS_REASONS, type RevalidationReason } from '@/core/ideas/idea-moderation-rules';
 import { evaluateDoubleCheck, requiredRolesFor, type SignerRole } from '@/core/security/double-check-evaluation';
+import { panelSeenToken } from '@/core/security/panel-idea-signature.service';
 import { ideaTargetDigest } from '@/core/security/signature-hash';
 import { chatIsOpen } from '@/core/support/support-rules';
 import type { KorumPrismaClient } from '@/lib/prisma';
@@ -41,7 +42,8 @@ export interface ModerationIdeaView {
   chatOpen: boolean;
   signatures: Array<{ id: number; status: 'VERIFIED' | 'SUSPICIOUS'; reason: string; accountOrder: number; revalidated: boolean; revalidationReason: RevalidationReason | null; createdAt: string }>;
   messages: Array<{ id: number; role: 'FAMILY' | 'ORGANIZATION' | 'SYSTEM'; label: string; body: string; createdAt: string }>;
-  doubleCheck: { signed: number; slots: DoubleCheckSlot[]; mySlotOpen: boolean; myChallengeExpiresAt: string | null; revalidatedVotes: number } | null;
+  /** `seen`: marca de la idea tal como se enseña, para firmarla en el panel con el código de la aplicación (Sprint 5.25f); no es la huella. */
+  doubleCheck: { signed: number; slots: DoubleCheckSlot[]; mySlotOpen: boolean; myChallengeExpiresAt: string | null; revalidatedVotes: number; seen: string } | null;
   initiative: { id: number; walletEscrowId: string } | null;
 }
 
@@ -87,7 +89,8 @@ export async function loadApprovalsData(db: KorumPrismaClient, secret: string, a
         slots,
         mySlotOpen: myRole !== null && requiredRoles.includes(myRole) && !iSigned && !evaluation.validRoles.includes(myRole),
         myChallengeExpiresAt: challenge ? challenge.expiresAt.toISOString() : null,
-        revalidatedVotes: idea._count.signatures
+        revalidatedVotes: idea._count.signatures,
+        seen: panelSeenToken(secret, context.targetDigest)
       };
     }
     return {

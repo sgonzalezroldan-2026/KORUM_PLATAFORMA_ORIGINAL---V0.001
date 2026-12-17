@@ -504,7 +504,8 @@
       "footnote": "L’enllaç serveix una sola vegada. Si no esperaves aquesta signatura, no la completis i avisa l’entitat.",
       "activityFund": "Liquidar el Fons d’activitats: «{title}»",
       "subjectMissing": "{missing, plural, one {Només falta la teva signatura} other {Falten # signatures, una és la teva}} (1 minut) a {organization}: {what}",
-      "missing": "{missing, plural, one {Quan es va demanar aquest enllaç només faltava la teva signatura.} other {Quan es va demanar aquest enllaç faltaven # signatures: la teva i la de l’altra persona que signa.}} Signar porta 1 minut."
+      "missing": "{missing, plural, one {Quan es va demanar aquest enllaç només faltava la teva signatura.} other {Quan es va demanar aquest enllaç faltaven # signatures: la teva i la de l’altra persona que signa.}} Signar porta 1 minut.",
+      "panelAlternative": "Si ho prefereixes, pots signar aquesta idea al panell, a Aprovacions, amb el codi de la teva aplicació de verificació."
     },
     "split": {
       "expiring": {
@@ -1002,7 +1003,7 @@
         "preheader": "Una idea de la bústia ja té les signatures necessàries.",
         "title": "Una idea ha assolit el quòrum!",
         "body": "La proposta «{title}» ({alias}) ja té les signatures verificades que demana la vostra entitat.",
-        "next": "Per convertir-la en iniciativa cal la signatura de la direcció i, si l’entitat signa amb dues persones, també la segona signatura. Entreu a Aprovacions i demaneu el vostre enllaç de signatura.",
+        "next": "Per convertir-la en iniciativa cal la signatura de la direcció i, si l’entitat signa amb dues persones, també la segona signatura. Entreu a Aprovacions i signeu-hi amb el codi de la vostra aplicació de verificació (o demaneu el vostre enllaç de signatura per correu).",
         "cta": "Anar a Aprovacions",
         "subjectSignatures": "«{title}» assoleix el quòrum: {count, plural, one {falta una signatura (1 minut)} other {falten dues signatures (1 minut cadascuna)}}"
       },
@@ -3890,9 +3891,25 @@
         "requesting": "Enviant l’enllaç…",
         "sent": "T’hem enviat al correu un enllaç d’un sol ús i un codi de 6 xifres. Valen fins al {date}.",
         "resend": "No m’ha arribat: enviar un altre enllaç",
-        "notYours": "La teva signatura ja hi consta o li toca a l’altra persona signant. Rebrà l’enllaç per correu.",
+        "notYours": "La teva signatura ja hi consta o li toca a l’altra persona signant: pot signar aquí, al panell, o amb l’enllaç que li arriba per correu.",
         "revalidated": "{count, plural, one {Inclou # signatura que l’entitat va validar a mà (era sospitosa).} other {Inclou # signatures que l’entitat va validar a mà (eren sospitoses).}}",
-        "readOnly": "Només les persones signants de l’entitat poden signar."
+        "readOnly": "Només les persones signants de l’entitat poden signar.",
+        "panel": {
+          "intro": "Signa aquí amb el codi de 6 xifres de la teva aplicació de verificació, la mateixa que fas servir per entrar. La signatura queda al teu nom.",
+          "codeLabel": "Codi de la teva aplicació de verificació",
+          "submit": "Signar la idea",
+          "emailAlternative": "Prefereixes signar des del correu? T’enviem un enllaç d’un sol ús i un codi.",
+          "complete": "Signatura completa: la idea ja és una iniciativa en pressupost.",
+          "waitingNotified": "La teva signatura hi consta. Falta la de l’altra persona signant: li hem enviat el seu enllaç per correu i també pot signar aquí, al panell.",
+          "waiting": "La teva signatura hi consta. Falta l’altra signatura: qui ocupi aquest càrrec podrà signar aquí, al panell, amb la verificació en dos passos activada.",
+          "errors": {
+            "INVALID_CODE": "El codi no és correcte o ja ha caducat. Escriu el que mostra ara la teva aplicació.",
+            "CODE_REUSED": "Aquest codi ja s’ha fet servir. Espera que la teva aplicació en mostri un de nou (canvia cada 30 segons).",
+            "RATE_LIMITED": "Massa intents seguits. Espera uns minuts abans de tornar-ho a provar.",
+            "SECOND_FACTOR_LOCKED": "Per seguretat, després de 8 codis incorrectes seguits la comprovació del codi queda bloquejada 24 hores. Mentrestant pots signar amb l’enllaç del correu. Si no has estat tu, avisa’ns des d’Ajuda.",
+            "TARGET_CHANGED": "La idea ha canviat des que vas obrir la pàgina. Torna-la a carregar per revisar-la abans de signar."
+          }
+        }
       },
       "audit": {
         "summary": "Auditoria de signatures ({total})",

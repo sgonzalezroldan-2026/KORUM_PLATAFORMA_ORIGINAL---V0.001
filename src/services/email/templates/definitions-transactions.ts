@@ -165,7 +165,12 @@ export const doubleCheckPending: TemplateDefinition<z.infer<typeof doubleCheckPa
       subject: missing === undefined ? t('doubleCheck.subject', { organization: organization.name }) : t('doubleCheck.subjectMissing', { missing, organization: organization.name, what: t(whatKey, { title: shortTitle(payload.targetTitle) }) }),
       preheader: t('doubleCheck.preheader'),
       title: t('doubleCheck.title'),
-      paragraphs: [...(missing === undefined ? [] : [t('doubleCheck.missing', { missing })]), t('doubleCheck.body', { expires: context.formatDateTime(payload.expiresAt) })],
+      // Una idea también se firma en el panel con el código de la aplicación de verificación (Sprint 5.25f); una liquidación, solo con este enlace.
+      paragraphs: [
+        ...(missing === undefined ? [] : [t('doubleCheck.missing', { missing })]),
+        t('doubleCheck.body', { expires: context.formatDateTime(payload.expiresAt) }),
+        ...(payload.targetType === 'IDEA_APPROVAL' ? [t('doubleCheck.panelAlternative')] : [])
+      ],
       facts: [{ label: t('doubleCheck.what'), value: what }],
       highlight: { label: t('doubleCheck.codeLabel'), value: payload.otp },
       // El token va en el fragmento (#): el navegador no lo envía al servidor, así que no queda en registros ni en `Referer`.

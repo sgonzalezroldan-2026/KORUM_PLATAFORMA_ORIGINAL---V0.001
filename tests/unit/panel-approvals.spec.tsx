@@ -23,13 +23,14 @@ vi.mock('@/i18n/navigation', () => ({
 }));
 const refresh = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
-const approvals = { approveIdeaAction: vi.fn(), rejectIdeaAction: vi.fn(), replyIdeaAction: vi.fn(), revalidateSignatureAction: vi.fn(), requestIdeaSignatureAction: vi.fn() };
+const approvals = { approveIdeaAction: vi.fn(), rejectIdeaAction: vi.fn(), replyIdeaAction: vi.fn(), revalidateSignatureAction: vi.fn(), requestIdeaSignatureAction: vi.fn(), signIdeaInPanelAction: vi.fn() };
 vi.mock('@/app/[locale]/(dashboard)/panel/[orgSlug]/(gestion)/aprobaciones/actions', () => ({
   approveIdeaAction: (...args: unknown[]) => approvals.approveIdeaAction(...args),
   rejectIdeaAction: (...args: unknown[]) => approvals.rejectIdeaAction(...args),
   replyIdeaAction: (...args: unknown[]) => approvals.replyIdeaAction(...args),
   revalidateSignatureAction: (...args: unknown[]) => approvals.revalidateSignatureAction(...args),
-  requestIdeaSignatureAction: (...args: unknown[]) => approvals.requestIdeaSignatureAction(...args)
+  requestIdeaSignatureAction: (...args: unknown[]) => approvals.requestIdeaSignatureAction(...args),
+  signIdeaInPanelAction: (...args: unknown[]) => approvals.signIdeaInPanelAction(...args)
 }));
 const signing = { previewSignatureAction: vi.fn(), completeSignatureAction: vi.fn() };
 vi.mock('@/app/[locale]/(dashboard)/panel/[orgSlug]/firmar/actions', () => ({
@@ -153,7 +154,8 @@ describe('IdeaModerationCard', () => {
 });
 
 describe('DoubleCheckBox', () => {
-  const box = { signed: 1, mySlotOpen: true, myChallengeExpiresAt: null, revalidatedVotes: 2, slots: [{ role: 'DIRECTOR' as const, holderLabel: 'Dirección del centro', signedBy: { name: 'Carla Puig', roleLabel: 'Dirección del centro', signedAt: '2026-11-08T10:00:00.000Z' } }, { role: 'COSIGNER' as const, holderLabel: null, signedBy: null }] };
+  const seen = 'a'.repeat(64);
+  const box = { signed: 1, mySlotOpen: true, myChallengeExpiresAt: null, revalidatedVotes: 2, seen, slots: [{ role: 'DIRECTOR' as const, holderLabel: 'Dirección del centro', signedBy: { name: 'Carla Puig', roleLabel: 'Dirección del centro', signedAt: '2026-11-08T10:00:00.000Z' } }, { role: 'COSIGNER' as const, holderLabel: null, signedBy: null }] };
 
   it('dice 1 de 2 con texto, quién firmó, y pide el enlace sin mostrar código ni enlace', async () => {
     approvals.requestIdeaSignatureAction.mockResolvedValue({ status: 'OK', expiresAt: '2026-11-11T10:00:00.000Z' });
@@ -162,7 +164,7 @@ describe('DoubleCheckBox', () => {
     expect(screen.getByText(/Incluye 2 firmas que la entidad validó a mano/)).toBeInTheDocument();
     expect(screen.getByText(/Firmado por Carla Puig/)).toBeInTheDocument();
     expect(screen.getByText(/Pendiente de firma/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: '🛡️ Pedir mi enlace de firma' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Pedir mi enlace de firma' }));
     expect(await screen.findByText(/Te hemos enviado a tu email un enlace de un solo uso/)).toBeInTheDocument();
     expect(approvals.requestIdeaSignatureAction).toHaveBeenCalledWith('cervantes', { ideaId: 41 });
   });
@@ -173,8 +175,71 @@ describe('DoubleCheckBox', () => {
     expect(screen.getByText(/le toca a la otra persona firmante/)).toBeInTheDocument();
     unmount();
     renderWithIntl(<DoubleCheckBox orgSlug="cervantes" ideaId={41} doubleCheck={box} isSigner />);
-    await userEvent.click(screen.getByRole('button', { name: '🛡️ Pedir mi enlace de firma' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Pedir mi enlace de firma' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Has pedido varios enlaces seguidos.');
+  });
+});
+
+describe('DoubleCheckBox · firmar en el panel con el código de la aplicación (Sprint 5.25f)', () => {
+  const seen = 'b'.repeat(64);
+  const box = { signed: 0, mySlotOpen: true, myChallengeExpiresAt: null, revalidatedVotes: 0, seen, slots: [{ role: 'DIRECTOR' as const, holderLabel: null, signedBy: null }, { role: 'COSIGNER' as const, holderLabel: null, signedBy: null }] };
+  const renderBox = () =>
+    renderWithIntl(
+      <ApprovalsNoticeProvider>
+        <DoubleCheckBox orgSlug="cervantes" ideaId={41} doubleCheck={box} isSigner />
+      </ApprovalsNoticeProvider>
+    );
+
+  it('solo admite 6 cifras, firma con la marca de lo que se vio y anuncia que falta la otra firma', async () => {
+    approvals.signIdeaInPanelAction.mockResolvedValue({ status: 'OK', signed: { complete: false, otherSignerNotified: true } });
+    renderBox();
+    const button = screen.getByRole('button', { name: '✍️ Firmar la idea' });
+    expect(button).toBeDisabled();
+    await userEvent.type(screen.getByLabelText('Código de tu aplicación de verificación'), '12a34567');
+    expect(screen.getByLabelText('Código de tu aplicación de verificación')).toHaveValue('123456');
+    await userEvent.click(button);
+    expect(approvals.signIdeaInPanelAction).toHaveBeenCalledWith('cervantes', { ideaId: 41, code: '123456', seen });
+    expect(await screen.findByText(/Tu firma consta\. Falta la de la otra persona firmante: le hemos enviado su enlace/)).toBeInTheDocument();
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it('un código incorrecto, repetido o con demasiados intentos se dice junto al campo; si la idea cambió, en el aviso', async () => {
+    renderBox();
+    const field = screen.getByLabelText('Código de tu aplicación de verificación');
+    for (const [reason, text] of [
+      ['INVALID_CODE', /no es correcto o ya ha caducado/],
+      ['CODE_REUSED', /Ese código ya se ha usado/],
+      ['RATE_LIMITED', /Demasiados intentos seguidos/],
+      ['SECOND_FACTOR_LOCKED', /queda bloqueada 24 horas/]
+    ] as const) {
+      approvals.signIdeaInPanelAction.mockResolvedValueOnce({ status: 'ERROR', reason });
+      await userEvent.type(field, '654321');
+      await userEvent.click(screen.getByRole('button', { name: '✍️ Firmar la idea' }));
+      expect(await screen.findByText(text)).toBeInTheDocument();
+      expect(field).toHaveAttribute('aria-invalid', 'true');
+      expect(field).toHaveValue('');
+      // El foco vuelve al campo, para teclear el código siguiente sin buscarlo.
+      await waitFor(() => expect(field).toHaveFocus());
+      // Al teclear el código siguiente, el error anterior desaparece.
+      await userEvent.type(field, '1');
+      expect(field).not.toHaveAttribute('aria-invalid');
+      await userEvent.clear(field);
+    }
+    approvals.signIdeaInPanelAction.mockResolvedValueOnce({ status: 'ERROR', reason: 'TARGET_CHANGED' });
+    await userEvent.type(field, '654321');
+    await userEvent.click(screen.getByRole('button', { name: '✍️ Firmar la idea' }));
+    expect(await screen.findByText(/La idea ha cambiado desde que abriste la página/)).toBeInTheDocument();
+    expect(field).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('con la firma completa lo anuncia; el enlace por email sigue como alternativa', async () => {
+    approvals.signIdeaInPanelAction.mockResolvedValue({ status: 'OK', signed: { complete: true, otherSignerNotified: false } });
+    renderBox();
+    expect(screen.getByText(/¿Prefieres firmar desde el email\?/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Pedir mi enlace de firma' })).toBeEnabled();
+    await userEvent.type(screen.getByLabelText('Código de tu aplicación de verificación'), '111222');
+    await userEvent.click(screen.getByRole('button', { name: '✍️ Firmar la idea' }));
+    expect(await screen.findByText('Firma completa: la idea ya es una iniciativa en presupuestación.')).toBeInTheDocument();
   });
 });
 

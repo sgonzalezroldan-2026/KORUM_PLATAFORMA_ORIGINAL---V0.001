@@ -504,7 +504,8 @@
       "footnote": "The link works once. If you were not expecting this signature, do not complete it and tell the organisation.",
       "activityFund": "Pay out the Activity Fund: “{title}”",
       "subjectMissing": "{missing, plural, one {Only your signature is missing} other {# signatures missing, one is yours}} (1 minute) at {organization}: {what}",
-      "missing": "{missing, plural, one {When this link was requested, only your signature was missing.} other {When this link was requested, # signatures were missing: yours and the other signatory’s.}} Signing takes 1 minute."
+      "missing": "{missing, plural, one {When this link was requested, only your signature was missing.} other {When this link was requested, # signatures were missing: yours and the other signatory’s.}} Signing takes 1 minute.",
+      "panelAlternative": "If you prefer, you can sign this idea in the dashboard, under Approvals, with the code from your authenticator app."
     },
     "split": {
       "expiring": {
@@ -1002,7 +1003,7 @@
         "preheader": "An idea in the ideas box now has enough signatures.",
         "title": "An idea has reached the quorum!",
         "body": "The proposal “{title}” ({alias}) now has the verified signatures your organisation requires.",
-        "next": "To turn it into an initiative the Director’s signature is needed and, if the organisation signs with two people, the second signatory’s too. Go to Approvals and request your signing link.",
+        "next": "To turn it into an initiative the Director’s signature is needed and, if the organisation signs with two people, the second signatory’s too. Go to Approvals and sign there with the code from your authenticator app (or request your signing link by email).",
         "cta": "Go to Approvals",
         "subjectSignatures": "“{title}” reaches the quorum: {count, plural, one {one signature needed (1 minute)} other {two signatures needed (1 minute each)}}"
       },
@@ -3890,9 +3891,25 @@
         "requesting": "Sending the link…",
         "sent": "We have emailed you a single-use link and a 6-digit code. They are valid until {date}.",
         "resend": "It has not arrived: send another link",
-        "notYours": "Your signature is already recorded or it is the other signer’s turn. They will get the link by email.",
+        "notYours": "Your signature is already recorded or it is the other signer’s turn: they can sign here, in the dashboard, or with the link they get by email.",
         "revalidated": "{count, plural, one {Includes # signature the organisation accepted by hand (it was suspicious).} other {Includes # signatures the organisation accepted by hand (they were suspicious).}}",
-        "readOnly": "Only the organisation’s signatories can sign."
+        "readOnly": "Only the organisation’s signatories can sign.",
+        "panel": {
+          "intro": "Sign here with the 6-digit code from your authenticator app, the same one you use to log in. The signature is recorded in your name.",
+          "codeLabel": "Code from your authenticator app",
+          "submit": "Sign the idea",
+          "emailAlternative": "Would you rather sign from your email? We will send you a single-use link and a code.",
+          "complete": "Sign-off complete: the idea is now an initiative being budgeted.",
+          "waitingNotified": "Your signature is recorded. The other signer still has to sign: we have emailed them their link, and they can also sign here, in the dashboard.",
+          "waiting": "Your signature is recorded. The other signature is still missing: whoever holds that role can sign here, in the dashboard, with two-step verification turned on.",
+          "errors": {
+            "INVALID_CODE": "The code is wrong or has expired. Enter the one your app shows now.",
+            "CODE_REUSED": "That code has already been used. Wait for your app to show a new one (it changes every 30 seconds).",
+            "RATE_LIMITED": "Too many attempts in a row. Wait a few minutes before trying again.",
+            "SECOND_FACTOR_LOCKED": "For security, after 8 wrong codes in a row, code checks are locked for 24 hours. In the meantime you can sign with the email link. If this wasn’t you, let us know from Help.",
+            "TARGET_CHANGED": "The idea has changed since you opened the page. Reload it to review it before signing."
+          }
+        }
       },
       "audit": {
         "summary": "Signature audit ({total})",
