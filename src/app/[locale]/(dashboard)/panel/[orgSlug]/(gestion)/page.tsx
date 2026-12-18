@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { paymentsOpen } from '@/core/checkout/payment-cutoff';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { CampaignFeedbackCard } from '@/components/panel/campaign-feedback-card';
 import { DashboardBoard } from '@/components/panel/dashboard-board';
 import { MedalKit } from '@/components/panel/medal-kit';
 import { MedalLevelUpCelebration } from '@/components/panel/medal-level-up-celebration';
@@ -20,6 +21,7 @@ import { loadPanelOverview } from '@/lib/panel/overview';
 import { getPrisma } from '@/lib/prisma';
 import { getDashboardData } from '@/repositories/panel.repository';
 import { getEnv } from '@/config/env';
+import { loadPendingFeedback } from '@/services/panel/campaign-feedback.service';
 import { loadTodayTasks } from '@/services/panel/today-tasks.service';
 
 /**
@@ -45,14 +47,16 @@ export default async function PanelHomePage({ params, searchParams }: { params: 
   const memberships = actor.memberships.filter((membership) => membership.organizationId === organization.id);
   // El Modelo 182 es de las personas que firman por la entidad: el Super-Admin entra al panel, pero no extrae los NIF de las familias.
   const isSigner = memberships.length > 0;
-  const [overview, data, t, medals, contact, today] = await Promise.all([
+  const [overview, data, t, medals, contact, today, feedback] = await Promise.all([
     loadPanelOverview(actor, organization.id),
     getDashboardData(getPrisma(), actor, organization.id, now),
     getTranslations({ locale, namespace: 'panel' }),
     getTranslations({ locale, namespace: 'panel.medals' }),
     // La persona de contacto del Modelo 182 es, por defecto, quien lo descarga (Sprint 5.22a): se puede cambiar en la tarjeta.
     isSigner && actor.kind === 'user' ? getPrisma().user.findUnique({ where: { id: actor.userId }, select: { name: true } }) : Promise.resolve(null),
-    isSigner && actor.kind === 'user' && !actor.isSuperadmin ? loadTodayTasks(getPrisma(), getEnv().DATA_HMAC_SECRET, actor, organization.id, now) : Promise.resolve(null)
+    isSigner && actor.kind === 'user' && !actor.isSuperadmin ? loadTodayTasks(getPrisma(), getEnv().DATA_HMAC_SECRET, actor, organization.id, now) : Promise.resolve(null),
+    // «¿Cómo ha ido?» de las campañas que acaban de terminar (Sprint 5.26, R-28): solo la ve quien firma por la entidad.
+    isSigner && actor.kind === 'user' && !actor.isSuperadmin ? loadPendingFeedback(getPrisma(), organization.id, now) : Promise.resolve([])
   ]);
   const { organization: org, signers, tiers } = overview;
 
@@ -92,6 +96,8 @@ export default async function PanelHomePage({ params, searchParams }: { params: 
       </header>
 
       {today ? <TodayTasks locale={locale} orgSlug={org.slug} tasks={today.tasks} suspended={today.suspended} /> : null}
+
+      {feedback.length > 0 ? <CampaignFeedbackCard orgSlug={org.slug} items={feedback} /> : null}
 
       {/* Recordatorio, nunca un freno (decisión 183): sale en las facturas de KORUM; no impide liquidar ni la entrega automática. */}
       {isSigner && !actor.isSuperadmin && org.fiscalAddressMissing ? (

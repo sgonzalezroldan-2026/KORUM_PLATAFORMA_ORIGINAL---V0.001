@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { CookieNotice } from '@/components/layout/cookie-notice';
 import { DemoBar } from '@/components/layout/demo-bar';
+import { PlausiblePageviews } from '@/components/measure/measure-beacons';
 import { ToastProvider } from '@/components/ui/toast-provider';
 import { NON_ESSENTIAL_COOKIES } from '@/config/cookies';
 import { publicClientMessages } from '@/i18n/client-messages';
@@ -73,6 +74,8 @@ export default async function LocaleLayout({ children, params }: { children: Rea
           {/* Solo en el entorno de demostración (Regla 01 §6); en producción no se monta. */}
           {process.env.NEXT_PUBLIC_DEMO_MODE === 'true' ? <DemoBar /> : null}
           <ToastProvider>{children}</ToastProvider>
+          {/* Estadísticas de visitas sin cookies (Sprint 5.26): no envía nada sin `NEXT_PUBLIC_PLAUSIBLE_DOMAIN` ni de las páginas privadas. */}
+          <PlausiblePageviews />
           {/* Sin cookies no esenciales registradas no se monta nada: el aviso solo existe cuando hace falta (CUMPLIMIENTO §6). */}
           {NON_ESSENTIAL_COOKIES.length > 0 ? <CookieNotice cookies={NON_ESSENTIAL_COOKIES} /> : null}
         </NextIntlClientProvider>

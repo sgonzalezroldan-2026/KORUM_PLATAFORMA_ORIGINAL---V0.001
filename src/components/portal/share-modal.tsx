@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { buildShareUrl, whatsappShareUrl } from '@/core/public/whatsapp';
+import { trackStep } from '@/lib/measure/track';
 
 export interface ShareGroup {
   slug: string;
@@ -19,6 +20,8 @@ export interface ShareTarget {
   groups: ShareGroup[];
   /** Mensaje propio para ideas y logros; sin él, el de una iniciativa abierta («Súmate…»). */
   message?: string;
+  /** Solo si lo que se comparte es una iniciativa: cada vez que alguien comparte se suma uno a su contador de compartidos (Sprint 5.26). Ideas y logros no lo llevan. */
+  initiativeId?: number;
 }
 
 export interface ShareModalProps {
@@ -68,7 +71,14 @@ export function ShareModal({ target, onClose, prepared }: ShareModalProps) {
   const message = shown ? (shown.message ?? t('message', { title: shown.title, entity: shown.entityName })) : '';
   const text = `${message} ${link}`;
 
+  /** Una persona que comparte una iniciativa, por cualquier vía (WhatsApp, email, el menú del móvil o copiar el enlace): +1 al contador de la iniciativa y, con Plausible conectado, su evento. */
+  function countShare() {
+    if (shown?.initiativeId === undefined) return;
+    trackStep('share', shown.initiativeId, { name: 'share_click', path: new URL(shown.url).pathname });
+  }
+
   async function copyLink() {
+    countShare();
     try {
       await navigator.clipboard.writeText(link);
       setStatus(`${t('copied')}. ${t('copiedHint')}`);
@@ -78,6 +88,7 @@ export function ShareModal({ target, onClose, prepared }: ShareModalProps) {
   }
 
   async function nativeShare() {
+    countShare();
     try {
       await navigator.share({ title: shown?.title, text: message, url: link });
     } catch {
@@ -136,10 +147,10 @@ export function ShareModal({ target, onClose, prepared }: ShareModalProps) {
         </p>
 
         <div className="grid grid-cols-2 gap-2.5 text-sm">
-          <a href={whatsappShareUrl(message, link)} target="_blank" rel="noopener noreferrer" className={`${buttonClass} bg-[#0f7a40] text-white`}>
+          <a href={whatsappShareUrl(message, link)} target="_blank" rel="noopener noreferrer" onClick={countShare} className={`${buttonClass} bg-[#0f7a40] text-white`}>
             <span aria-hidden="true">{'📲'}</span> {t('whatsapp')}
           </a>
-          <a href={`mailto:?subject=${encodeURIComponent(t('emailSubject', { title: shown.title, entity: shown.entityName }))}&body=${encodeURIComponent(text)}`} className={`${buttonClass} bg-sky-700 text-white`}>
+          <a href={`mailto:?subject=${encodeURIComponent(t('emailSubject', { title: shown.title, entity: shown.entityName }))}&body=${encodeURIComponent(text)}`} onClick={countShare} className={`${buttonClass} bg-sky-700 text-white`}>
             <span aria-hidden="true">{'✉️'}</span> {t('email')}
           </a>
           {canShare ? (

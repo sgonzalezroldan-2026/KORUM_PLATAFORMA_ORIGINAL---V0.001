@@ -394,6 +394,8 @@ export function resourceArguments(slug: string, target: Targets): Record<string,
     replyIdeaAction: [slug, { ideaId: target.ideaId, body: TEXT }],
     revalidateSignatureAction: [slug, { ideaId: target.ideaId, signatureId: target.signatureId, reason: 'SHARED_FAMILY_DEVICE' }],
     requestIdeaSignatureAction: [slug, { ideaId: target.ideaId }],
+    // Sprint 5.26: contestar «¿Cómo ha ido?» de una campaña de otra entidad.
+    answerCampaignFeedbackAction: [slug, { initiativeId: target.campaignId, rating: 'GOOD' }],
     signIdeaInPanelAction: [slug, { ideaId: target.ideaId, code: '123456', seen: 'a'.repeat(64) }],
     approveSponsorAction: [slug, { sponsorId: target.sponsorId }],
     rejectSponsorAction: [slug, { sponsorId: target.sponsorId, reason: TEXT }],

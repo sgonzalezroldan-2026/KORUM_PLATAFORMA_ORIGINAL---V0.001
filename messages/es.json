@@ -6876,6 +6876,22 @@
       },
       "send": "Enviar el PDF",
       "readyToSend": "El PDF está listo. Pulsad «Enviar el PDF»."
+    },
+    "feedback": {
+      "title": "¿Cómo ha ido?",
+      "hint": "Una sola pregunta por campaña, sin escribir nada. Nos ayuda a mejorar KORUM.",
+      "question": "La campaña «{title}» ha terminado. ¿Cómo ha ido?",
+      "questionAchieved": "¡La campaña «{title}» ha conseguido su meta! ¿Cómo ha ido?",
+      "ratings": {
+        "VERY_GOOD": "Muy bien",
+        "GOOD": "Bien",
+        "OK": "Regular",
+        "BAD": "Mal"
+      },
+      "skip": "Ahora no",
+      "thanks": "Gracias por contárnoslo.",
+      "skipped": "De acuerdo. No volveremos a preguntar por esta campaña.",
+      "failed": "No hemos podido guardar tu respuesta. Inténtalo de nuevo en un rato."
     }
   },
   "gate": {
@@ -7150,7 +7166,8 @@
       "chargebacks": "Contracargos ({count, plural, =0 {nada en revisión} one {# en revisión} other {# en revisión}})",
       "debts": "Deudas ({count, plural, =0 {ninguna viva} one {# viva} other {# vivas}})",
       "atencion": "Requiere tu atención",
-      "documentos": "Documentos por revisar"
+      "documentos": "Documentos por revisar",
+      "metrics": "Medición"
     },
     "sections": {
       "business": "Negocio: ingresos reales y proyectados",
@@ -10458,6 +10475,147 @@
       "save": "Guardar el programa",
       "saving": "Guardando…",
       "saved": "Programa de recomendación guardado"
+    },
+    "metrics": {
+      "metaTitle": "Medición · Consola de KORUM",
+      "back": "← Volver a la consola",
+      "title": "Medición del negocio",
+      "intro": "Cómo recorren las familias el pago, por qué aportan, cuántas dejan marcada la aportación voluntaria y cómo avanzan las entidades. Son solo totales: no se guarda quién hace qué.",
+      "plausibleOn": "Estadística de visitas (Plausible): conectada. Los contadores de esta página son propios y no dependen de ella.",
+      "plausibleOff": "Estadística de visitas (Plausible): apagada hasta tener dominio propio. Los contadores de esta página funcionan igual.",
+      "periodLabel": "Periodo",
+      "periods": {
+        "30": "Últimos 30 días",
+        "90": "Últimos 90 días",
+        "365": "Último año",
+        "all": "Todo"
+      },
+      "family": {
+        "title": "Recorrido de las familias",
+        "hint": "De la visita a la ficha al pago hecho. Los pagos salen de la base de datos; el resto, de contadores sin datos personales.",
+        "views": "Visitas a la ficha",
+        "opens": "Pagos abiertos",
+        "payClicks": "Pulsaciones de «Pagar»",
+        "payments": "Pagos completados",
+        "paymentsNote": "Donaciones y entradas, sin Mi Hucha.",
+        "conversion": "De abrir el pago a pagar",
+        "conversionMet": "Cumple la meta del piloto (al menos {target}).",
+        "conversionUnreliable": "Todavía no hay datos suficientes para comparar: hay más pagos que pagos abiertos medidos.",
+        "conversionNotMet": "Por debajo de la meta del piloto (al menos {target}).",
+        "time": "Tiempo mediano hasta pagar",
+        "timeUpTo": "Hasta {seconds} s",
+        "timeOver": "Más de {seconds} s",
+        "timeMet": "Cumple la meta del piloto (hasta {seconds} s).",
+        "timeNotMet": "Por encima de la meta del piloto (hasta {seconds} s).",
+        "shares": "Veces que se compartió",
+        "none": "Sin datos",
+        "noData": "Todavía no hay datos en este periodo."
+      },
+      "motives": {
+        "title": "¿Qué les anima a aportar?",
+        "hint": "Respuestas de quienes contestaron tras pagar una donación. Solo se guarda el total de cada respuesta por mes y de toda la plataforma: el periodo cuenta meses enteros.",
+        "empty": "Todavía no ha contestado nadie en este periodo.",
+        "count": "{count} · {share}",
+        "options": {
+          "INITIATIVE": "La iniciativa en sí",
+          "CLOSE_TO_ME": "Me toca de cerca",
+          "ASKED": "Me lo han pedido",
+          "COURSE_CHALLENGE": "El reto de mi curso o equipo",
+          "SUPPORT_ENTITY": "Apoyar a la entidad"
+        }
+      },
+      "activation": {
+        "title": "Aportación voluntaria a KORUM",
+        "hint": "De las donaciones pagadas, cuántas dejan marcada la aportación voluntaria. El caso de negocio suponía un {assumed}: aquí se ve lo real.",
+        "real": "Lo medido",
+        "realNote": "{marked} de {total, plural, one {# donación} other {# donaciones}}.",
+        "assumed": "Lo supuesto",
+        "assumedNote": "Cifra del caso de negocio, para comparar.",
+        "none": "Sin datos",
+        "table": {
+          "label": "Aportación voluntaria por entidad",
+          "entity": "Entidad",
+          "donations": "Donaciones",
+          "withGuarantee": "Con aportación",
+          "rate": "Activación",
+          "none": "Sin datos",
+          "empty": "Todavía no hay donaciones en este periodo."
+        }
+      },
+      "entities": {
+        "title": "Las entidades",
+        "hint": "Del alta a la primera liquidación, entre las entidades dadas de alta en el periodo, y cómo les va a las que ya publican.",
+        "funnelLabel": "Embudo de entidades",
+        "stages": {
+          "REGISTERED": "Alta",
+          "DOCUMENTS_SENT": "Documentos enviados",
+          "VERIFIED": "Documentos verificados",
+          "PUBLISHED": "Primera iniciativa publicada",
+          "FIRST_PAYMENT": "Primer cobro",
+          "FIRST_GOAL": "Primera meta conseguida",
+          "FIRST_PAYOUT": "Primera liquidación"
+        },
+        "stageCount": "{count} · {share}",
+        "none": "Sin datos",
+        "reached": "Campañas conseguidas",
+        "reachedNote": "{reached} de {closed, plural, one {# campaña con presupuesto terminada} other {# campañas con presupuesto terminadas}}.",
+        "perCampaign": "Aportaciones por campaña",
+        "perCampaignNote": "Media de donaciones por campaña publicada.",
+        "doubleSign": "Mediana de la doble firma",
+        "hours": "{hours} h",
+        "doubleSignNote": "Entre la primera y la segunda firma de una liquidación ({samples, plural, one {# liquidación} other {# liquidaciones}}).",
+        "active": "Entidades con cobros",
+        "activeNote": "Con algún pago en los últimos 30 días.",
+        "repeat": "Entidades que repiten",
+        "repeatNote": "Con dos o más iniciativas publicadas, de {total, plural, one {# que publica} other {# que publican}}."
+      },
+      "feedback": {
+        "title": "¿Cómo ha ido? Lo que cuentan las entidades",
+        "hint": "Una respuesta por campaña terminada, se consiga o no.",
+        "total": "{rating}: {count}",
+        "skipped": "Sin contestar: {count}",
+        "table": {
+          "label": "Respuestas por entidad",
+          "entity": "Entidad",
+          "total": "Respuestas",
+          "ratings": {
+            "VERY_GOOD": "Muy bien",
+            "GOOD": "Bien",
+            "OK": "Regular",
+            "BAD": "Mal"
+          },
+          "empty": "Ninguna entidad ha contestado todavía en este periodo."
+        }
+      },
+      "attention": {
+        "title": "Para llamar o escribir",
+        "hint": "Dos listas con lo que conviene mirar: entidades paradas más de {days} días y campañas que van por debajo del ritmo.",
+        "inactive": {
+          "title": "Entidades sin actividad en {days} días",
+          "label": "Entidades sin actividad",
+          "entity": "Entidad",
+          "last": "Última actividad",
+          "days": "Días sin actividad",
+          "never": "Nunca",
+          "empty": "Ninguna entidad lleva tanto tiempo parada."
+        },
+        "slow": {
+          "title": "Campañas por debajo del ritmo",
+          "label": "Campañas por debajo del ritmo",
+          "campaign": "Campaña",
+          "entity": "Entidad",
+          "raised": "Recaudado",
+          "contributions": "💛 Aportaciones",
+          "contributionsName": "Aportaciones",
+          "daysLeft": "Días que quedan",
+          "why": "Motivo",
+          "empty": "Ninguna campaña va por debajo del ritmo.",
+          "stage": {
+            "CAMPAIGN_CLOSING": "Se cierra pronto sin llegar a la meta",
+            "CAMPAIGN_MIDPOINT": "A mitad de plazo con menos del 40 % de la meta"
+          }
+        }
+      }
     }
   },
   "forbidden": {
@@ -11211,6 +11369,21 @@
           "title": "Este pago se anuló",
           "description": "Este cargo se anuló tras una reclamación sobre la tarjeta, así que ya no cuenta como aportación y el dinero ya ha vuelto a la tarjeta por esa vía. Si tienes dudas, escríbenos desde Ayuda."
         }
+      },
+      "survey": {
+        "title": "¿Qué te ha animado a aportar?",
+        "hint": "Es opcional. Tu respuesta no se guarda junto a tu pago: solo contamos cuántas personas eligen cada opción cada mes.",
+        "options": {
+          "INITIATIVE": "La iniciativa en sí",
+          "CLOSE_TO_ME": "Me toca de cerca",
+          "ASKED": "Me lo han pedido",
+          "COURSE_CHALLENGE": "El reto de mi curso o equipo",
+          "SUPPORT_ENTITY": "Apoyar a la entidad"
+        },
+        "skip": "Ahora no",
+        "answered": "Gracias por contárnoslo.",
+        "skipped": "Sin problema. Gracias por aportar.",
+        "failed": "No hemos podido guardar tu respuesta. Tu aportación ya está hecha: puedes cerrar esta página."
       }
     },
     "sponsors": {
@@ -13193,6 +13366,9 @@
         "reward_not_granted": "Recomendación sin exención",
         "exemption_changed": "Cambiada por KORUM la exención por recomendación",
         "exemption_cancelled": "Anulada por KORUM la exención por recomendación"
+      },
+      "survey": {
+        "campaign_feedback": "Respuesta a «¿Cómo ha ido?» de una campaña"
       }
     },
     "dossier": {

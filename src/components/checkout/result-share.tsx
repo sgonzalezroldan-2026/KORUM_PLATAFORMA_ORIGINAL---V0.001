@@ -1,9 +1,14 @@
+'use client';
+
 import { useTranslations } from 'next-intl';
 import { ShareButton } from '@/components/portal/share-button';
 import type { ShareGroup } from '@/components/portal/share-modal';
 import { buildShareUrl, whatsappShareUrl } from '@/core/public/whatsapp';
+import { trackStep } from '@/lib/measure/track';
 
 export interface ResultShareProps {
+  /** La iniciativa que se comparte: cada pulsación suma uno a su contador de compartidos (Sprint 5.26). */
+  initiativeId: number;
   title: string;
   entityName: string;
   /** URL absoluta y canónica de la ficha. */
@@ -20,7 +25,7 @@ export interface ResultShareProps {
  * positivo** («A 3º de Primaria solo le faltan 2 familias…»), sin nombres ni comparaciones con otros cursos (Regla 03 §6). El enlace lleva el curso para que la
  * tarjeta de WhatsApp sea la suya. Debajo, las demás formas de compartir. La persona decide si lo envía y a quién: nada sale solo.
  */
-export function ResultShare({ title, entityName, url, groups, kind, pct, course }: ResultShareProps) {
+export function ResultShare({ initiativeId, title, entityName, url, groups, kind, pct, course }: ResultShareProps) {
   const t = useTranslations('portal.result.confirmed.whatsapp');
   const link = course ? buildShareUrl(url, course.slug) : url;
   // Como la pegatina del reto de la página: un objetivo de 0 cuenta como 1 familia.
@@ -46,6 +51,7 @@ export function ResultShare({ title, entityName, url, groups, kind, pct, course 
         href={whatsappShareUrl(message, link)}
         target="_blank"
         rel="noopener noreferrer"
+        onClick={() => trackStep('share', initiativeId, { name: 'share_click', path: new URL(url).pathname })}
         className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#0f7a40] px-4 font-joy text-base font-bold text-white hover:bg-[#0b6434]"
         data-testid="result-whatsapp"
       >
@@ -57,7 +63,7 @@ export function ResultShare({ title, entityName, url, groups, kind, pct, course 
         {message}
       </p>
       <div className="flex justify-center">
-        <ShareButton target={{ title, entityName, url, groups }} label={t('more')} />
+        <ShareButton target={{ title, entityName, url, groups, initiativeId }} label={t('more')} />
       </div>
     </div>
   );

@@ -6876,6 +6876,22 @@
       },
       "send": "Send the PDF",
       "readyToSend": "The PDF is ready. Press “Send the PDF”."
+    },
+    "feedback": {
+      "title": "How did it go?",
+      "hint": "A single question per campaign, with nothing to write. It helps us improve KORUM.",
+      "question": "The campaign “{title}” has ended. How did it go?",
+      "questionAchieved": "The campaign “{title}” reached its goal! How did it go?",
+      "ratings": {
+        "VERY_GOOD": "Very well",
+        "GOOD": "Well",
+        "OK": "So-so",
+        "BAD": "Badly"
+      },
+      "skip": "Not now",
+      "thanks": "Thank you for telling us.",
+      "skipped": "Fine. We won’t ask about this campaign again.",
+      "failed": "We could not save your answer. Please try again in a while."
     }
   },
   "gate": {
@@ -7150,7 +7166,8 @@
       "chargebacks": "Chargebacks ({count, plural, =0 {none under review} one {# under review} other {# under review}})",
       "debts": "Debts ({count, plural, =0 {none open} one {# open} other {# open}})",
       "atencion": "Needs your attention",
-      "documentos": "Documents to review"
+      "documentos": "Documents to review",
+      "metrics": "Measurement"
     },
     "sections": {
       "business": "Business: actual and projected revenue",
@@ -10458,6 +10475,147 @@
       "save": "Save the programme",
       "saving": "Saving…",
       "saved": "Referral programme saved"
+    },
+    "metrics": {
+      "metaTitle": "Measurement · KORUM console",
+      "back": "← Back to the console",
+      "title": "Business measurement",
+      "intro": "How families move through checkout, why they contribute, how many leave the voluntary contribution ticked and how organisations are progressing. These are totals only: we do not keep who does what.",
+      "plausibleOn": "Visit statistics (Plausible): connected. The counters on this page are our own and do not depend on it.",
+      "plausibleOff": "Visit statistics (Plausible): switched off until there is a domain. The counters on this page work all the same.",
+      "periodLabel": "Period",
+      "periods": {
+        "30": "Last 30 days",
+        "90": "Last 90 days",
+        "365": "Last year",
+        "all": "All time"
+      },
+      "family": {
+        "title": "Family journey",
+        "hint": "From visiting the page to a completed payment. Payments come from the database; the rest from counters with no personal data.",
+        "views": "Page visits",
+        "opens": "Checkouts opened",
+        "payClicks": "“Pay” clicks",
+        "payments": "Completed payments",
+        "paymentsNote": "Donations and tickets, without Mi Hucha.",
+        "conversion": "From opening checkout to paying",
+        "conversionMet": "Meets the pilot goal (at least {target}).",
+        "conversionUnreliable": "Not enough data to compare yet: there are more payments than opened payment screens measured.",
+        "conversionNotMet": "Below the pilot goal (at least {target}).",
+        "time": "Median time to pay",
+        "timeUpTo": "Up to {seconds} s",
+        "timeOver": "Over {seconds} s",
+        "timeMet": "Meets the pilot goal (up to {seconds} s).",
+        "timeNotMet": "Above the pilot goal (up to {seconds} s).",
+        "shares": "Times shared",
+        "none": "No data",
+        "noData": "There is no data in this period yet."
+      },
+      "motives": {
+        "title": "What encourages them to contribute?",
+        "hint": "Answers from people who replied after paying a donation. Only the total of each answer is kept, per month and for the whole platform: the period counts whole months.",
+        "empty": "Nobody has answered in this period yet.",
+        "count": "{count} · {share}",
+        "options": {
+          "INITIATIVE": "The initiative itself",
+          "CLOSE_TO_ME": "It hits close to home",
+          "ASKED": "Someone asked me",
+          "COURSE_CHALLENGE": "My class or team challenge",
+          "SUPPORT_ENTITY": "Supporting the organisation"
+        }
+      },
+      "activation": {
+        "title": "Voluntary contribution to KORUM",
+        "hint": "Of the paid donations, how many leave the voluntary contribution ticked. The business case assumed {assumed}: here you see the real figure.",
+        "real": "Measured",
+        "realNote": "{marked} of {total, plural, one {# donation} other {# donations}}.",
+        "assumed": "Assumed",
+        "assumedNote": "Business case figure, for comparison.",
+        "none": "No data",
+        "table": {
+          "label": "Voluntary contribution by organisation",
+          "entity": "Organisation",
+          "donations": "Donations",
+          "withGuarantee": "With contribution",
+          "rate": "Activation",
+          "none": "No data",
+          "empty": "There are no donations in this period yet."
+        }
+      },
+      "entities": {
+        "title": "Organisations",
+        "hint": "From sign-up to the first payout, among organisations that signed up in the period, and how those already publishing are doing.",
+        "funnelLabel": "Organisation funnel",
+        "stages": {
+          "REGISTERED": "Signed up",
+          "DOCUMENTS_SENT": "Documents sent",
+          "VERIFIED": "Documents verified",
+          "PUBLISHED": "First initiative published",
+          "FIRST_PAYMENT": "First payment",
+          "FIRST_GOAL": "First goal reached",
+          "FIRST_PAYOUT": "First payout"
+        },
+        "stageCount": "{count} · {share}",
+        "none": "No data",
+        "reached": "Campaigns that reached their goal",
+        "reachedNote": "{reached} of {closed, plural, one {# finished budget campaign} other {# finished budget campaigns}}.",
+        "perCampaign": "Contributions per campaign",
+        "perCampaignNote": "Average donations per published campaign.",
+        "doubleSign": "Median double signature",
+        "hours": "{hours} h",
+        "doubleSignNote": "Between the first and second signature of a payout ({samples, plural, one {# payout} other {# payouts}}).",
+        "active": "Organisations with payments",
+        "activeNote": "With at least one payment in the last 30 days.",
+        "repeat": "Organisations that come back",
+        "repeatNote": "With two or more initiatives published, out of {total, plural, one {# that publishes} other {# that publish}}."
+      },
+      "feedback": {
+        "title": "How did it go? What organisations tell us",
+        "hint": "One answer per finished campaign, whether it reached its goal or not.",
+        "total": "{rating}: {count}",
+        "skipped": "Not answered: {count}",
+        "table": {
+          "label": "Answers by organisation",
+          "entity": "Organisation",
+          "total": "Answers",
+          "ratings": {
+            "VERY_GOOD": "Very well",
+            "GOOD": "Well",
+            "OK": "So-so",
+            "BAD": "Badly"
+          },
+          "empty": "No organisation has answered in this period yet."
+        }
+      },
+      "attention": {
+        "title": "To call or write to",
+        "hint": "Two lists of what is worth a look: organisations idle for more than {days} days and campaigns running behind.",
+        "inactive": {
+          "title": "Organisations with no activity in {days} days",
+          "label": "Organisations with no activity",
+          "entity": "Organisation",
+          "last": "Last activity",
+          "days": "Days without activity",
+          "never": "Never",
+          "empty": "No organisation has been idle for that long."
+        },
+        "slow": {
+          "title": "Campaigns running behind",
+          "label": "Campaigns running behind",
+          "campaign": "Campaign",
+          "entity": "Organisation",
+          "raised": "Raised",
+          "contributions": "💛 Contributions",
+          "contributionsName": "Contributions",
+          "daysLeft": "Days left",
+          "why": "Reason",
+          "empty": "No campaign is running behind.",
+          "stage": {
+            "CAMPAIGN_CLOSING": "Closing soon without reaching its goal",
+            "CAMPAIGN_MIDPOINT": "Halfway through with less than 40% of its goal"
+          }
+        }
+      }
     }
   },
   "forbidden": {
@@ -11211,6 +11369,21 @@
           "title": "This payment was cancelled",
           "description": "This charge was reversed after a dispute about the card, so it no longer counts as a contribution and the money has already gone back to the card that way. If you have any questions, write to us from Help."
         }
+      },
+      "survey": {
+        "title": "What encouraged you to contribute?",
+        "hint": "This is optional. Your answer is not stored next to your payment: we only count how many people pick each option each month.",
+        "options": {
+          "INITIATIVE": "The initiative itself",
+          "CLOSE_TO_ME": "It hits close to home",
+          "ASKED": "Someone asked me",
+          "COURSE_CHALLENGE": "My class or team challenge",
+          "SUPPORT_ENTITY": "Supporting the organisation"
+        },
+        "skip": "Not now",
+        "answered": "Thank you for telling us.",
+        "skipped": "No problem. Thank you for contributing.",
+        "failed": "We could not save your answer. Your contribution is already done: you can close this page."
       }
     },
     "sponsors": {
@@ -13193,6 +13366,9 @@
         "reward_not_granted": "Referral without exemption",
         "exemption_changed": "Referral exemption changed by KORUM",
         "exemption_cancelled": "Referral exemption cancelled by KORUM"
+      },
+      "survey": {
+        "campaign_feedback": "Answer to “How did it go?” for a campaign"
       }
     },
     "dossier": {

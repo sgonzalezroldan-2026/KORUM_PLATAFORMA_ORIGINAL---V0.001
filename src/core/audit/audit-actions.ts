@@ -334,7 +334,9 @@ export const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'referral.exemption_granted',
     'referral.reward_not_granted',
     'referral.exemption_changed',
-    'referral.exemption_cancelled'
+    'referral.exemption_cancelled',
+    // Medición (Sprint 5.26): la respuesta de la entidad a «¿Cómo ha ido?» de una campaña terminada.
+    'survey.campaign_feedback'
   ],
   account: [
     'account.passkey_added',

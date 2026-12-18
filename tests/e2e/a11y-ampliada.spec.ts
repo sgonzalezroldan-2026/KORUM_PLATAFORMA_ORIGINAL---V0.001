@@ -27,7 +27,7 @@ const PUBLIC_ROUTES = [
 ];
 const PANEL_ROUTES = ['', '/ajustes', '/aprobaciones', '/auditoria', '/estudio', '/fondo', '/firmar', '/liquidaciones', '/logros', '/memoria', '/porteria', '/soporte', '/taquilla', '/vencidas'];
 const ACCOUNT_ROUTES = ['/mi-hucha', '/mi-cuenta', '/mi-cuenta/privacidad', '/mi-cuenta/certificados', '/mi-cuenta/propuestas'];
-const CONSOLE_ROUTES = ['/admin', '/admin/ajustes', '/admin/auditoria', '/admin/contracargos', '/admin/deudas', '/admin/entidades', '/admin/reglas', '/admin/revisiones', '/admin/soporte'];
+const CONSOLE_ROUTES = ['/admin', '/admin/ajustes', '/admin/auditoria', '/admin/contracargos', '/admin/deudas', '/admin/entidades', '/admin/medicion', '/admin/reglas', '/admin/revisiones', '/admin/soporte'];
 
 interface Overflow { width: number; scrollWidth: number; culprits: string[] }
 interface Report {

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { totpCode } from '../support/totp';
 import { emailTo, withE2eDb } from './auth-support';
 import { expectNoHorizontalOverflow, expectNoMissingTranslations, expectNoSeriousA11yViolations, trackConsoleErrors } from './helpers';
@@ -76,6 +76,24 @@ async function signingEmail(address: string, since: number): Promise<{ path: str
   expect(otp, 'código de firma').toBeTruthy();
   const url = new URL(link!);
   return { path: url.pathname + url.hash, otp: otp! };
+}
+
+/**
+ * Firma con el código de la aplicación. Un código que ya sirvió para entrar o reautenticarse se rechaza durante 2 minutos («Ese código ya se ha usado»): si la persona acaba de
+ * entrar en esta misma ventana de 30 segundos, se espera a que la aplicación muestre uno nuevo y se firma con él (como haría una persona).
+ */
+async function signWithFreshCode(card: Locator, secret: string): Promise<void> {
+  const field = card.getByLabel('Código de tu aplicación de verificación');
+  const submit = card.getByRole('button', { name: '✍️ Firmar la idea' });
+  const used = card.getByText(/Ese código ya se ha usado/);
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const code = totpCode(secret);
+    await field.fill(code);
+    await submit.click();
+    const rejected = await used.waitFor({ state: 'visible', timeout: 6_000 }).then(() => true, () => false);
+    if (!rejected) return;
+    await expect.poll(() => totpCode(secret), { timeout: 40_000 }).not.toBe(code);
+  }
 }
 
 test.describe('Panel de la entidad: aprobaciones y doble firma', () => {
@@ -190,8 +208,7 @@ test.describe('Panel de la entidad: aprobaciones y doble firma', () => {
     await inPanel.getByRole('button', { name: '✍️ Firmar la idea' }).click();
     await server(inPanel.getByText(/El código no es correcto o ya ha caducado/)).toBeVisible();
     await expect(myCode).toHaveAttribute('aria-invalid', 'true');
-    await myCode.fill(totpCode(entity.totpSecret));
-    await inPanel.getByRole('button', { name: '✍️ Firmar la idea' }).click();
+    await signWithFreshCode(inPanel, entity.totpSecret);
     await server(page.getByTestId('approvals-notice').first()).toContainText('Tu firma consta. Falta la de la otra persona firmante');
     await server(inPanel.getByText('Doble firma: 1 de 2')).toBeVisible();
     await expect(inPanel.getByLabel('Código de tu aplicación de verificación')).toHaveCount(0);
@@ -200,8 +217,7 @@ test.describe('Panel de la entidad: aprobaciones y doble firma', () => {
     await cosigner.page.goto(`/panel/${entity.slug}/aprobaciones`);
     await openRunning(cosigner.page);
     const theirs = cosigner.page.getByTestId('moderation-idea').filter({ has: cosigner.page.getByRole('heading', { name: new RegExp(panelTitle) }) });
-    await theirs.getByLabel('Código de tu aplicación de verificación').fill(totpCode(cosigner.totpSecret));
-    await theirs.getByRole('button', { name: '✍️ Firmar la idea' }).click();
+    await signWithFreshCode(theirs, cosigner.totpSecret);
     await server(cosigner.page.getByTestId('approvals-notice').first()).toHaveText('Firma completa: la idea ya es una iniciativa en presupuestación.');
     await checkPage(cosigner.page, cosignerErrors);
 

@@ -161,7 +161,7 @@ describe('email de las fotos con el agradecimiento de la entidad (R-06)', () => 
 });
 
 describe('compartir por WhatsApp tras pagar (R-05)', () => {
-  const base = { title: 'Pizarras para ESO', entityName: 'AMPA Colegio Sol', url: 'https://korum.test/colegio-sol/iniciativas/7', groups: [], kind: 'DONATION' as const, pct: 75 };
+  const base = { initiativeId: 7, title: 'Pizarras para ESO', entityName: 'AMPA Colegio Sol', url: 'https://korum.test/colegio-sol/iniciativas/7', groups: [], kind: 'DONATION' as const, pct: 75 };
 
   it('celebra el reto del curso en positivo, sin nombres ni comparaciones, y el enlace lleva el curso para su tarjeta', () => {
     renderWithIntl(<ResultShare {...base} course={{ name: '3º de Primaria', slug: '3-de-primaria', families: 28, target: 30, reward: 'una tarde de cine' }} />);

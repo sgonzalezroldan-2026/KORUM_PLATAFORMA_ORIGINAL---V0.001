@@ -200,7 +200,9 @@ export const SUSPENSION_EXCEPTION_ACTIONS = [
   // regla (`SUPPORT_SUSPENDED`), con un motivo que el panel explica.
   'korum_payment.pay',
   // Recibir o no los recordatorios de KORUM es una preferencia de la propia persona, no de la entidad (Sprint 5.25d, decisión 253): también suspendida.
-  'panel.reminders'
+  'panel.reminders',
+  // Contestar «¿Cómo ha ido?» de una campaña terminada no cambia nada de la entidad ni mueve dinero (Sprint 5.26, decisión 265): también suspendida, como sus avisos.
+  'panel.campaign_feedback'
 ] as const;
 
 /**

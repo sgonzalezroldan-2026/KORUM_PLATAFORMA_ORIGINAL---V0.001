@@ -59,7 +59,7 @@
 | **P15** | Entidades piloto y su acuerdo | 🟠 | Promotor | Gestión del promotor, desde ya; se usa en el 6.2 |
 | **P17** | Cumplimiento en el código | 🔴 | Claude | ✅ Sprints 5.10a, 5.10b, 5.10c y 5.10d (todos hechos, el último el 2026-11-27) |
 | **P18** | Endurecimiento previo al despliegue | 🔴 | Claude | Sprints 5.11a, 5.11b y 5.11c (hechos, el último el 2026-12-13: toda liquidación nace esperando firmas, P18 (10) (a)); el Modelo 182, hecho en el 5.22a; `pg@9`, cuando Prisma lo admita, en el 6.1a |
-| **P19** | Medición del negocio | 🟠 | Claude | Sprint 5.26 |
+| **P19** | Medición del negocio | ✅ | Claude | Sprint 5.26 (2026-12-17): contadores propios sin cookies ni datos de nadie, dos preguntas de una respuesta y pantalla «Medición» en la consola; Plausible conectado y apagado hasta tener dominio (N179) |
 | **P20** | Revisión de nativo de catalán e inglés | 🟠 | Promotor + Externo | SESIÓN I1, con los textos congelados |
 | **P21** | Accesibilidad real con lector de pantalla y teclado | 🟠 | Promotor | Prueba del promotor tras el 6.1c; correcciones en el 6.1e |
 | **P22** | Higiene de claves: rotar la clave de Stitch | 🟠 | Promotor | Gestión del promotor, **hoy** |
@@ -252,6 +252,7 @@
 | **N176** | Observación de `antifraud-legal-guardian` en el 5.25f, anterior al sprint: la base de datos no impide editar una fila de `DoubleCheckSignature` (no tiene el trigger de inmutabilidad de otras tablas); hoy cualquier retoque invalida la firma por su huella (`HASH_MISMATCH`) y la sustitución se copia entera a la auditoría, pero un trigger lo cerraría también en la base | 🟢 | Claude | SESIÓN A1 |
 | **N177** | Prueba unitaria inestable con carga, otra vez (ya en N69): `tests/unit/admin-settings-ux.spec.tsx`, «un conflicto de versión de un texto legal nombra el texto en lenguaje llano y lleva el foco al aviso». Falló una vez en la pasada final N.º 1 del 5.25f, con la E2E completa corriendo a la vez; sola, 3 de 3, y en la suite completa siguiente, en verde. Revisar qué espera sin plazo propio en esa prueba (foco tras el aviso) | 🟢 | Claude | Pasada de pulido tras el 5.28 |
 | **N178** | Observaciones de `ux-school-director-reviewer` en el 5.25f, anteriores al sprint: (a) con varias ideas abiertas en Aprobaciones, todas las cajas de doble firma comparten el nombre accesible «Firma de la idea» (`landmark-unique` de axe, moderada): convendría añadir el título de la idea; (b) la introducción de la caja se asocia al `<form>` con `aria-describedby`, que los lectores de pantalla suelen ignorar: mejor asociarla al campo del código | 🟢 | Claude | Sprint 6.1e (P21, accesibilidad con personas reales) |
+| **N179** | Medición del 5.26: la estadística externa (Plausible) queda conectada pero **apagada** hasta tener el dominio definitivo (P14): al tenerlo, rellenar su dominio y la dirección de su API en los ajustes y comprobar que llegan los eventos; el contrato de encargo, en el 6.1a | 🟠 | Promotor + Claude | Sprint 6.1a |
 
 ### 3.3 Los 26 puntos legales abiertos, por destino
 
@@ -388,8 +389,8 @@ Un repaso crítico de toda la aplicación **poniéndolo todo en cuestión** para
   - **Matices para sprints ya planificados**, anotados en cada ficha del plan («De la SESIÓN R1»): 5.10b (`R-52`), 5.10c (`R-15`, `R-41`), 5.15 (`R-03`, `R-32`, `R-33`), 5.16b (`R-42`), 5.17 (`R-27`), 5.18 (`R-43`), 5.20a (`R-36`, hecho), 5.20a3 (`R-35`, hecho), 5.24b (`R-48`), 5.26 (`R-28`, `R-34`, `R-36`), 5.27 (`R-46`), SESIÓN V1 (`R-47`), 5.29 (`R-45`) y 6.1a (`R-37`). `R-44` ya estaba en el 5.19.
   - **Para el piloto (6.2)**, a mirar con entidades reales antes de decidir: `R-20` a `R-23`, `R-29`, `R-49`, `R-50` y `R-51`. `R-39` (la palabra «hucha») se decide el día que se encienda Mi Hucha.
 
-### P19 · Medición del negocio · 🟠 · M · Claude *(tema nuevo, verificado)*
-EXPERIENCIA §9 define las métricas del piloto (conversión del checkout ≥ 35 %, tiempo mediano hasta pagar ≤ 15 s, activación de la aportación voluntaria, % de campañas logradas, tiempo de la doble firma…) y promete eventos de Plausible. **En el código no hay ni script ni eventos.** Alcance: conectar Plausible con consentimiento y sin datos personales, eventos del embudo, métricas de negocio desde la base de datos, y una pantalla en la consola. Necesita P14 (dominio) para configurarse del todo. Sin esto, el seguimiento diario del piloto (6.2) se haría a ciegas.
+### P19 · Medición del negocio · ✅ · M · Claude *(tema nuevo, verificado; resuelto en el Sprint 5.26)*
+EXPERIENCIA §9 define las métricas del piloto (conversión del checkout ≥ 35 %, tiempo mediano hasta pagar ≤ 15 s, activación de la aportación voluntaria, % de campañas logradas, tiempo de la doble firma…) y promete eventos de Plausible. **En el código no hay ni script ni eventos.** Alcance (resuelto con contador propio y sin cookies ni banner, decisión 263): conectar Plausible sin datos personales, eventos del embudo, métricas de negocio desde la base de datos, y una pantalla en la consola. Necesita P14 (dominio) para configurarse del todo. Sin esto, el seguimiento diario del piloto (6.2) se haría a ciegas.
 - **Destino:** Sprint 5.26.
 
 ### P13 · Gamificación · 🟡 · L · Claude + Promotor *(punto pedido por el promotor)*

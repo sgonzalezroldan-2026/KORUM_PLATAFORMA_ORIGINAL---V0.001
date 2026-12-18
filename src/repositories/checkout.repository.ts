@@ -81,6 +81,8 @@ export async function getCheckoutResult(db: KorumPrismaClient, slug: string, ini
       paymentMethod: true,
       groupName: true,
       ticketQuantity: true,
+      /** Si ya contestó (o dejó para otro momento) la pregunta de después de pagar (Sprint 5.26): solo sí o no, sin hora ni respuesta. */
+      motiveAsked: true,
       ticketPass: { select: { uuid: true, serialCode: true, subtype: true, revokedAt: true } },
       initiative: {
         select: {

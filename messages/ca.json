@@ -6876,6 +6876,22 @@
       },
       "send": "Envia el PDF",
       "readyToSend": "El PDF és a punt. Premeu «Envia el PDF»."
+    },
+    "feedback": {
+      "title": "Com ha anat?",
+      "hint": "Una sola pregunta per campanya, sense escriure res. Ens ajuda a millorar KORUM.",
+      "question": "La campanya «{title}» ha acabat. Com ha anat?",
+      "questionAchieved": "La campanya «{title}» ha aconseguit la seva meta! Com ha anat?",
+      "ratings": {
+        "VERY_GOOD": "Molt bé",
+        "GOOD": "Bé",
+        "OK": "Regular",
+        "BAD": "Malament"
+      },
+      "skip": "Ara no",
+      "thanks": "Gràcies per explicar-nos-ho.",
+      "skipped": "D’acord. No tornarem a preguntar per aquesta campanya.",
+      "failed": "No hem pogut guardar la teva resposta. Torna-ho a provar d’aquí una estona."
     }
   },
   "gate": {
@@ -7150,7 +7166,8 @@
       "chargebacks": "Retrocessions ({count, plural, =0 {res en revisió} one {# en revisió} other {# en revisió}})",
       "debts": "Deutes ({count, plural, =0 {cap de viu} one {# viu} other {# vius}})",
       "atencion": "Requereix la teva atenció",
-      "documentos": "Documents per revisar"
+      "documentos": "Documents per revisar",
+      "metrics": "Mesurament"
     },
     "sections": {
       "business": "Negoci: ingressos reals i projectats",
@@ -10458,6 +10475,147 @@
       "save": "Desar el programa",
       "saving": "Desant…",
       "saved": "Programa de recomanació desat"
+    },
+    "metrics": {
+      "metaTitle": "Mesurament · Consola de KORUM",
+      "back": "← Tornar a la consola",
+      "title": "Mesurament del negoci",
+      "intro": "Com recorren les famílies el pagament, per què aporten, quantes deixen marcada l’aportació voluntària i com avancen les entitats. Són només totals: no es guarda qui fa què.",
+      "plausibleOn": "Estadística de visites (Plausible): connectada. Els comptadors d’aquesta pàgina són propis i no en depenen.",
+      "plausibleOff": "Estadística de visites (Plausible): apagada fins a tenir domini propi. Els comptadors d’aquesta pàgina funcionen igual.",
+      "periodLabel": "Període",
+      "periods": {
+        "30": "Últims 30 dies",
+        "90": "Últims 90 dies",
+        "365": "Últim any",
+        "all": "Tot"
+      },
+      "family": {
+        "title": "Recorregut de les famílies",
+        "hint": "De la visita a la fitxa al pagament fet. Els pagaments surten de la base de dades; la resta, de comptadors sense dades personals.",
+        "views": "Visites a la fitxa",
+        "opens": "Pagaments oberts",
+        "payClicks": "Pulsacions de «Pagar»",
+        "payments": "Pagaments completats",
+        "paymentsNote": "Donacions i entrades, sense Mi Hucha.",
+        "conversion": "D’obrir el pagament a pagar",
+        "conversionMet": "Compleix la meta del pilot (almenys {target}).",
+        "conversionUnreliable": "Encara no hi ha prou dades per comparar: hi ha més pagaments que pagaments oberts mesurats.",
+        "conversionNotMet": "Per sota de la meta del pilot (almenys {target}).",
+        "time": "Temps medià fins a pagar",
+        "timeUpTo": "Fins a {seconds} s",
+        "timeOver": "Més de {seconds} s",
+        "timeMet": "Compleix la meta del pilot (fins a {seconds} s).",
+        "timeNotMet": "Per sobre de la meta del pilot (fins a {seconds} s).",
+        "shares": "Vegades que s’ha compartit",
+        "none": "Sense dades",
+        "noData": "Encara no hi ha dades en aquest període."
+      },
+      "motives": {
+        "title": "Què els anima a aportar?",
+        "hint": "Respostes de qui ha contestat després de pagar una donació. Només es guarda el total de cada resposta per mes i de tota la plataforma: el període compta mesos sencers.",
+        "empty": "Encara no ha contestat ningú en aquest període.",
+        "count": "{count} · {share}",
+        "options": {
+          "INITIATIVE": "La iniciativa en si",
+          "CLOSE_TO_ME": "Em toca de prop",
+          "ASKED": "M’ho han demanat",
+          "COURSE_CHALLENGE": "El repte del meu curs o equip",
+          "SUPPORT_ENTITY": "Donar suport a l’entitat"
+        }
+      },
+      "activation": {
+        "title": "Aportació voluntària a KORUM",
+        "hint": "De les donacions pagades, quantes deixen marcada l’aportació voluntària. El cas de negoci en suposava un {assumed}: aquí es veu el real.",
+        "real": "El mesurat",
+        "realNote": "{marked} de {total, plural, one {# donació} other {# donacions}}.",
+        "assumed": "El suposat",
+        "assumedNote": "Xifra del cas de negoci, per comparar.",
+        "none": "Sense dades",
+        "table": {
+          "label": "Aportació voluntària per entitat",
+          "entity": "Entitat",
+          "donations": "Donacions",
+          "withGuarantee": "Amb aportació",
+          "rate": "Activació",
+          "none": "Sense dades",
+          "empty": "Encara no hi ha donacions en aquest període."
+        }
+      },
+      "entities": {
+        "title": "Les entitats",
+        "hint": "De l’alta a la primera liquidació, entre les entitats donades d’alta en el període, i com els va a les que ja publiquen.",
+        "funnelLabel": "Embut d’entitats",
+        "stages": {
+          "REGISTERED": "Alta",
+          "DOCUMENTS_SENT": "Documents enviats",
+          "VERIFIED": "Documents verificats",
+          "PUBLISHED": "Primera iniciativa publicada",
+          "FIRST_PAYMENT": "Primer cobrament",
+          "FIRST_GOAL": "Primera meta aconseguida",
+          "FIRST_PAYOUT": "Primera liquidació"
+        },
+        "stageCount": "{count} · {share}",
+        "none": "Sense dades",
+        "reached": "Campanyes aconseguides",
+        "reachedNote": "{reached} de {closed, plural, one {# campanya amb pressupost acabada} other {# campanyes amb pressupost acabades}}.",
+        "perCampaign": "Aportacions per campanya",
+        "perCampaignNote": "Mitjana de donacions per campanya publicada.",
+        "doubleSign": "Mediana de la doble signatura",
+        "hours": "{hours} h",
+        "doubleSignNote": "Entre la primera i la segona signatura d’una liquidació ({samples, plural, one {# liquidació} other {# liquidacions}}).",
+        "active": "Entitats amb cobraments",
+        "activeNote": "Amb algun pagament en els últims 30 dies.",
+        "repeat": "Entitats que repeteixen",
+        "repeatNote": "Amb dues o més iniciatives publicades, de {total, plural, one {# que publica} other {# que publiquen}}."
+      },
+      "feedback": {
+        "title": "Com ha anat? El que expliquen les entitats",
+        "hint": "Una resposta per campanya acabada, s’aconsegueixi o no.",
+        "total": "{rating}: {count}",
+        "skipped": "Sense contestar: {count}",
+        "table": {
+          "label": "Respostes per entitat",
+          "entity": "Entitat",
+          "total": "Respostes",
+          "ratings": {
+            "VERY_GOOD": "Molt bé",
+            "GOOD": "Bé",
+            "OK": "Regular",
+            "BAD": "Malament"
+          },
+          "empty": "Cap entitat no ha contestat encara en aquest període."
+        }
+      },
+      "attention": {
+        "title": "Per trucar o escriure",
+        "hint": "Dues llistes amb el que convé mirar: entitats aturades més de {days} dies i campanyes que van per sota del ritme.",
+        "inactive": {
+          "title": "Entitats sense activitat en {days} dies",
+          "label": "Entitats sense activitat",
+          "entity": "Entitat",
+          "last": "Última activitat",
+          "days": "Dies sense activitat",
+          "never": "Mai",
+          "empty": "Cap entitat porta tant de temps aturada."
+        },
+        "slow": {
+          "title": "Campanyes per sota del ritme",
+          "label": "Campanyes per sota del ritme",
+          "campaign": "Campanya",
+          "entity": "Entitat",
+          "raised": "Recaptat",
+          "contributions": "💛 Aportacions",
+          "contributionsName": "Aportacions",
+          "daysLeft": "Dies que queden",
+          "why": "Motiu",
+          "empty": "Cap campanya va per sota del ritme.",
+          "stage": {
+            "CAMPAIGN_CLOSING": "Es tanca aviat sense arribar a la meta",
+            "CAMPAIGN_MIDPOINT": "A mig termini amb menys del 40 % de la meta"
+          }
+        }
+      }
     }
   },
   "forbidden": {
@@ -11211,6 +11369,21 @@
           "title": "Aquest pagament s’ha anul·lat",
           "description": "Aquest càrrec s’ha anul·lat després d’una reclamació sobre la targeta, així que ja no compta com a aportació i els diners ja han tornat a la targeta per aquesta via. Si tens dubtes, escriu-nos des d’Ajuda."
         }
+      },
+      "survey": {
+        "title": "Què t’ha animat a aportar?",
+        "hint": "És opcional. La teva resposta no es guarda al costat del teu pagament: només comptem quantes persones trien cada opció cada mes.",
+        "options": {
+          "INITIATIVE": "La iniciativa en si",
+          "CLOSE_TO_ME": "Em toca de prop",
+          "ASKED": "M’ho han demanat",
+          "COURSE_CHALLENGE": "El repte del meu curs o equip",
+          "SUPPORT_ENTITY": "Donar suport a l’entitat"
+        },
+        "skip": "Ara no",
+        "answered": "Gràcies per explicar-nos-ho.",
+        "skipped": "Cap problema. Gràcies per aportar.",
+        "failed": "No hem pogut guardar la teva resposta. La teva aportació ja està feta: pots tancar aquesta pàgina."
       }
     },
     "sponsors": {
@@ -13193,6 +13366,9 @@
         "reward_not_granted": "Recomanació sense exempció",
         "exemption_changed": "Canviada per KORUM l’exempció per recomanació",
         "exemption_cancelled": "Anul·lada per KORUM l’exempció per recomanació"
+      },
+      "survey": {
+        "campaign_feedback": "Resposta a «Com ha anat?» d’una campanya"
       }
     },
     "dossier": {

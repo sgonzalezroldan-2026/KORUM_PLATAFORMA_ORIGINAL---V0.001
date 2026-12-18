@@ -253,3 +253,10 @@ export const TENANT_DENIED_ENTITY_RULE: RateLimitRule & PurgeRule = { prefix: 't
  * contado antes de leer o de anotar nada: ni se carga la base pidiéndolos en bucle ni se llena de ruido el registro.
  */
 export const DOSSIER_RULE: RateLimitRule & PurgeRule = { prefix: 'dossier:user:', limit: 60, windowMs: 60 * 60_000 };
+
+/**
+ * Avisos del recorrido de las familias por red (Sprint 5.26, decisión 263): un freno contra quien los envíe a miles por minuto y falsee las cifras, no una barrera para
+ * personas. Cada familia manda 3 o 4 avisos en una visita; 600 cada 5 minutos dejan entrar a toda la comunidad de un colegio desde su misma wifi en el momento de mayor
+ * afluencia. La clave lleva solo la mezcla (HMAC) de la IP y se purga con su ventana, como las demás.
+ */
+export const MEASURE_RULE: RateLimitRule & PurgeRule = { prefix: 'measure:ip:', limit: 600, windowMs: 5 * 60_000 };

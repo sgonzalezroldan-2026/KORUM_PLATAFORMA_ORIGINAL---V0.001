@@ -68,7 +68,7 @@ export function InitiativeDetail({ orgSlug, entityName, vertical, detail, shareU
           <span aria-hidden="true">{'← '}</span>
           {t('detail.back')}
         </Link>
-        <ShareButton target={{ title: card.title, entityName, url: shareUrl, groups }} />
+        <ShareButton target={{ title: card.title, entityName, url: shareUrl, groups, initiativeId: card.id }} />
       </div>
 
       {/* Móvil: una columna en el orden del HTML. Escritorio: el título y la descripción a la izquierda; del avance al desglose, a la derecha (fila flexible

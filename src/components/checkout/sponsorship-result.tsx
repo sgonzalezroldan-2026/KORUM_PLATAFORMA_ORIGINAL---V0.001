@@ -116,7 +116,7 @@ export async function SponsorshipResult({ row, orgSlug, initiativeId, locale, or
         <div className="space-y-2 rounded-2xl bg-patio-cream p-4">
           <p className="font-semibold text-ink">{t('confirmed.share')}</p>
           <div className="flex justify-center">
-            <ShareButton target={{ title, entityName: initiative.organization.name, url: absoluteUrl(locale, initiativePath(orgSlug, initiativeId)), groups: [] }} />
+            <ShareButton target={{ title, entityName: initiative.organization.name, url: absoluteUrl(locale, initiativePath(orgSlug, initiativeId)), groups: [], initiativeId }} />
           </div>
         </div>
       ) : null}

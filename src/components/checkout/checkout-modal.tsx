@@ -7,6 +7,7 @@ import { useHydrated } from '@/components/ui/use-hydrated';
 import type { CheckoutMethod } from '@/core/checkout/checkout-limits';
 import { useRouter } from '@/i18n/navigation';
 import { CLOSING_FORMAT, CLOSING_TIME_FORMAT } from '@/lib/closing-format';
+import { trackFunnel, trackStep } from '@/lib/measure/track';
 import { initiativePath } from '@/lib/seo/portal-routes';
 import type { CheckoutStart } from '@/services/checkout/checkout.service';
 import type { SponsorshipStart } from '@/services/checkout/sponsorship.service';
@@ -44,6 +45,8 @@ export function CheckoutModal({ offer, restore, restoreMethod, retryHint, startA
   const current = useLocale();
   const locale = isLocale(current) ? current : 'es';
   const dialog = useRef<HTMLDialogElement>(null);
+  // Cuándo se abrió el pago (reloj del navegador, sin guardar nada): de ahí sale el tiempo hasta pulsar «Pagar» (Sprint 5.26).
+  const openedAt = useRef<number | null>(null);
   const headingId = useId();
   const tabsId = useId();
   const showTabs = sponsor !== null && offer.kind === 'DONATION' && offer.closedReason === null;
@@ -68,6 +71,13 @@ export function CheckoutModal({ offer, restore, restoreMethod, retryHint, startA
     setTab(next);
     document.getElementById(`${tabsId}-${next}`)?.focus();
   };
+
+  // Un pago abierto es un paso del recorrido (con Plausible conectado, también su evento). Con la iniciativa ya cerrada no hay pago que abrir: no cuenta.
+  useEffect(() => {
+    if (offer.closedReason !== null || openedAt.current !== null) return;
+    openedAt.current = performance.now();
+    trackStep('open', offer.initiativeId, { name: 'checkout_open', path: initiativePath(offer.orgSlug, offer.initiativeId) });
+  }, [offer.closedReason, offer.initiativeId, offer.orgSlug]);
 
   useEffect(() => {
     const node = dialog.current;
@@ -161,7 +171,7 @@ export function CheckoutModal({ offer, restore, restoreMethod, retryHint, startA
               {tab === 'sponsor' && sponsor ? (
                 <SponsorForm key={restoredSponsor ? 'restored' : 'fresh'} orgSlug={offer.orgSlug} initiativeId={offer.initiativeId} offer={sponsor} entity={{ name: offer.entityName, holder: offer.legalName, company: offer.company }} provinces={offer.provinces} initial={typed?.draft ?? restoredSponsor ?? initialSponsorDraft(sponsor)} initialTaxId={typed?.taxId ?? ''} onChange={(draft, taxId) => setTyped({ draft, taxId })} startAction={startSponsorAction} />
               ) : (
-                <CheckoutForm key={restored ? 'restored' : 'fresh'} offer={offer} initial={restored ?? initialDraft(offer)} askTaxIdAgain={restored?.wantsCertificate ?? false} startAction={startAction} onGatewayCoverLost={() => setGatewayCovered(false)} />
+                <CheckoutForm key={restored ? 'restored' : 'fresh'} offer={offer} initial={restored ?? initialDraft(offer)} askTaxIdAgain={restored?.wantsCertificate ?? false} startAction={startAction} onGatewayCoverLost={() => setGatewayCovered(false)} onPayClick={() => openedAt.current !== null && trackFunnel('pay', offer.initiativeId, performance.now() - openedAt.current)} />
               )}
             </div>
           </>

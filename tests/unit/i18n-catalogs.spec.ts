@@ -85,6 +85,9 @@ describe('QA-C05 · catálogos de traducción', () => {
     // En la exportación de datos (Sprint 2.5): «Sí», «No», «Idea», «Iniciativa», «NIF», «Completada» y «Fallida» son iguales en catalán.
     const VERIFACTU_LITERALS = ['portal.sponsorDocs.factura.qrTitle', 'portal.sponsorDocs.factura.verifactu', 'invoiceDocument.qrTitle', 'invoiceDocument.verifactu', 'email.invoice.qrTitle', 'email.invoice.verifactu'];
     const SAME_IN_CATALAN = new Set([
+      // Medición (Sprint 5.26): patrones sin texto traducible («{count} · {share}», «{hours} h») y «Alta» y «Regular», que se escriben igual en catalán.
+      'admin.metrics.entities.hours', 'admin.metrics.entities.stageCount', 'admin.metrics.feedback.total', 'admin.metrics.motives.count',
+      'admin.metrics.entities.stages.REGISTERED', 'admin.metrics.entities.stages.PUBLISHED', 'admin.metrics.feedback.table.ratings.OK', 'panel.feedback.ratings.OK',
       // Conversación e imágenes (Sprint 5.24a): patrones sin texto traducible y frases que se escriben igual en catalán.
       'account.support.messageBy', 'admin.org360.images.named', 'admin.org360.images.remove', 'admin.support.moderation.line', 'admin.support.moderation.question', 'panel.achievements.remove.done', 'portal.imageRemoval.about',
       'admin.support.moderation.hiddenState', 'admin.support.moderation.visibleState', 'panel.dashboard.empty.steps.studio.titleSchool',
@@ -180,6 +183,8 @@ describe('QA-C05 · catálogos de traducción', () => {
       // Veri*factu (Sprint 5.23): «QR tributario:» y la frase de la factura verificable son literales de la AEAT y van en castellano en todos los idiomas.
       ...VERIFACTU_LITERALS]);
     const SAME_IN_ENGLISH = new Set(['privacy.export.no',
+      // Medición (Sprint 5.26): patrones sin texto traducible.
+      'admin.metrics.entities.hours', 'admin.metrics.entities.stageCount', 'admin.metrics.feedback.total', 'admin.metrics.motives.count',
       // Conversación e imágenes (Sprint 5.24a): patrones sin texto traducible.
       'account.support.messageBy', 'admin.org360.images.named', 'admin.support.moderation.line', 'portal.imageRemoval.about',
       // Liquidaciones al 0 % (Sprint 5.20c3): «—» no se traduce.

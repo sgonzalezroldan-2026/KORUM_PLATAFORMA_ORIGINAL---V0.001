@@ -2,6 +2,7 @@ import { hasLocale } from 'next-intl';
 import { setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { FunnelBeacon } from '@/components/measure/measure-beacons';
 import { routing } from '@/i18n/routing';
 import { INITIATIVE_ID_PATTERN } from '@/lib/seo/portal-routes';
 import { ResourceNotFoundError } from '@/repositories/tenant-guard';
@@ -23,5 +24,11 @@ export default async function InitiativeLayout({ children, params }: { children:
     if (error instanceof ResourceNotFoundError) notFound();
     throw error;
   }
-  return children;
+  // La visita a la ficha (también la de quien llega directo al pago) se cuenta aquí, en el layout que comparten la ficha y su pago: pasar de una a otra no suma otra visita.
+  return (
+    <>
+      <FunnelBeacon event="view" initiativeId={Number(id)} />
+      {children}
+    </>
+  );
 }

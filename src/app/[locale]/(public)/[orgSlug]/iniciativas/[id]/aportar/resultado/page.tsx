@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { ClearCheckoutDraft, Confetti, PendingRefresh, RisingProgress } from '@/components/checkout/checkout-celebration';
+import { MotiveSurvey } from '@/components/checkout/motive-survey';
+import { PlausibleEventBeacon } from '@/components/measure/measure-beacons';
 import { SponsorshipResult } from '@/components/checkout/sponsorship-result';
 import { ResultShare } from '@/components/checkout/result-share';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -18,6 +20,7 @@ import { getPrisma } from '@/lib/prisma';
 import { firstParam as first } from '@/lib/search-params';
 import { absoluteUrl } from '@/lib/seo/marketing-routes';
 import { checkoutPath, INITIATIVE_ID_PATTERN, initiativePath, passPath, portalPath } from '@/lib/seo/portal-routes';
+import { JUST_PAID_MS } from '@/core/measure/funnel-rules';
 import { getCheckoutResult } from '@/repositories/checkout.repository';
 import { getSponsorshipResult } from '@/repositories/sponsorship.repository';
 
@@ -63,6 +66,8 @@ export default async function CheckoutResultPage({ params, searchParams }: PageP
   const { initiative } = row;
   const title = localizeRow({ title: initiative.title, description: '', translationsJson: initiative.translationsJson }, locale, initiative.organization.contentLocale).row.title;
   const outcome = checkoutOutcome(row.status, row.createdAt, new Date());
+  // La pregunta y el aviso de pago a la estadística son de quien acaba de pagar: quien reabre el enlace del recibo días después no vuelve a contar ni se vuelve a preguntar.
+  const justPaid = new Date().getTime() - row.createdAt.getTime() < JUST_PAID_MS;
   const method = row.paymentMethod === 'BIZUM' ? 'BIZUM' : 'CARD';
   const otherMethod = method === 'BIZUM' ? 'CARD' : 'BIZUM';
   // La campaña pudo cerrarse mientras se pagaba (Sprint 5.5): su ficha ya no es pública y su enlace daría un 404.
@@ -155,6 +160,8 @@ export default async function CheckoutResultPage({ params, searchParams }: PageP
   return (
     <section className="korum-trust-vault mx-auto max-w-lg space-y-5 p-6 text-center" aria-labelledby="result-title" data-testid="checkout-celebration">
       <ClearCheckoutDraft initiativeId={initiativeId} />
+      {/* El pago confirmado, a Plausible si está conectado, atribuido a la ficha: esta vuelta lleva un enlace firmado que nunca sale de aquí. */}
+      {justPaid ? <PlausibleEventBeacon name="payment_success" path={initiativePath(orgSlug, initiativeId)} /> : null}
       {reached ? <Confetti /> : null}
       <h1 id="result-title" className="font-joy text-2xl font-bold text-varsity-navy">
         <span aria-hidden="true">{noProduct ? '💛 ' : vouchers ? '🧾 ' : ticketing ? '🎟️ ' : '💛 '}</span>
@@ -205,6 +212,7 @@ export default async function CheckoutResultPage({ params, searchParams }: PageP
           curso en positivo (Sprint 5.25a, R-05). */}
       {nav.canRetry ? (
         <ResultShare
+          initiativeId={initiativeId}
           title={title}
           entityName={initiative.organization.name}
           url={absoluteUrl(locale, initiativePath(orgSlug, initiativeId))}
@@ -214,6 +222,8 @@ export default async function CheckoutResultPage({ params, searchParams }: PageP
           course={course ? { name: course.groupName, slug: groupSlug(course.groupName), families: course.familiesCount, target: initiative.targetFamiliesPerCourse, reward: initiative.rewardText } : null}
         />
       ) : null}
+      {/* Una pregunta de un toque, solo tras una donación y una vez por pago (Sprint 5.26, R-28). */}
+      {row.type === 'DONATION' && !row.motiveAsked && justPaid ? <MotiveSurvey orgSlug={orgSlug} initiativeId={initiativeId} order={order} signature={signature} hasChallenge={course !== undefined} /> : null}
       {back}
     </section>
   );

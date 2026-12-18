@@ -9,6 +9,7 @@ import { ShareModal, type ShareTarget } from '@/components/portal/share-modal';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Link } from '@/i18n/navigation';
 import { computeDeviceFingerprint } from '@/lib/device-fingerprint';
+import { sendPlausible } from '@/lib/measure/plausible';
 import { DeviceProtectionNotice } from './device-protection-notice';
 import { IdeaCard, type IdeaCardData } from './idea-card';
 import { ProposeIdeaDialog } from './propose-idea-dialog';
@@ -60,6 +61,7 @@ export function IdeaBoard({ orgSlug, locale, entityName, contentLang, ideas, nee
       const fingerprint = useFingerprint ? await computeDeviceFingerprint() : undefined;
       const outcome = await signIdeaAction({ orgSlug, ideaId, fingerprint, fingerprintConsent: consentChecked && !granted ? true : undefined });
       if (outcome.status === 'SIGNED') {
+        sendPlausible('idea_signed', `/${orgSlug}/ideas`);
         // La casilla vale para esta firma: una vez dado el consentimiento, vuelve a su estado de reposo (desmarcada).
         if (consentChecked && !granted) {
           setGranted(true);

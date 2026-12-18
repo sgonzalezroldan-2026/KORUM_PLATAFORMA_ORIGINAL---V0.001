@@ -125,6 +125,9 @@ export default async function AdminHomePage({ params, searchParams }: { params: 
           <Link href="/admin/auditoria" className="inline-flex min-h-11 items-center rounded-full border-2 border-varsity-navy bg-varsity-navy px-4 font-semibold text-white hover:bg-varsity-navy-deep" data-testid="nav-audit">
             {t('nav.audit')}
           </Link>
+          <Link href="/admin/medicion" className="inline-flex min-h-11 items-center rounded-full border-2 border-varsity-navy bg-varsity-navy px-4 font-semibold text-white hover:bg-varsity-navy-deep" data-testid="nav-metrics">
+            {t('nav.metrics')}
+          </Link>
           <Link href="/admin/ajustes" className="inline-flex min-h-11 items-center rounded-full border-2 border-varsity-navy bg-varsity-navy px-4 font-semibold text-white hover:bg-varsity-navy-deep" data-testid="nav-settings">
             {t('nav.settings')}
           </Link>

@@ -1741,6 +1741,8 @@ model Initiative {
   exemptionLotUses    ExemptionLotUse[]
   tariffAcceptances   TariffAcceptance[]
   textVersions        InitiativeTextVersion[]
+  funnelCounters      FunnelCounter[]
+  feedback            CampaignFeedback?
 
   @@index([organizationId, status])
   @@index([status, closesAt])
@@ -2283,6 +2285,8 @@ model Contribution {
   /// Solo las donaciones de una aportación mensual (Mi Hucha `PLEDGE`): de cuál y de qué mes. Un mes nunca se cobra dos veces.
   walletSubscriptionId       Int?
   pledgeCycle                Int?
+  /// Si ya se le hizo la pregunta de después de pagar (Sprint 5.26, R-28). Solo sí o no, sin hora ni respuesta: lo que contesta va a un contador mensual de toda la plataforma. Una vez por pago.
+  motiveAsked                Boolean               @default(false)
   createdAt                  DateTime              @default(now())
   organization               Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   initiative                 Initiative            @relation(fields: [initiativeId], references: [id], onDelete: Restrict)
@@ -3729,4 +3733,68 @@ model EntityReminder {
   organization   Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId, sentAt])
+}
+
+/// Lo que se cuenta del recorrido de una iniciativa (Sprint 5.26, P19; decisión 263): solo totales por día (en España) y por iniciativa, sin cookies, sin IP, sin
+/// identificador de persona ni de navegador. `bucket` solo se usa en `PAY_CLICK`: el tramo de tiempo desde que se abrió el pago hasta pulsar «Pagar».
+enum FunnelEvent {
+  INITIATIVE_VIEW
+  CHECKOUT_OPEN
+  PAY_CLICK
+  SHARE_CLICK
+}
+
+model FunnelCounter {
+  id             Int         @id @default(autoincrement())
+  day            DateTime    @db.Date
+  initiativeId   Int
+  /// Copia de la entidad de la iniciativa (que nunca cambia), para leer por entidad sin cruzar tablas.
+  organizationId String
+  event          FunnelEvent
+  bucket         Int         @default(0)
+  count          Int         @default(0)
+  initiative     Initiative  @relation(fields: [initiativeId], references: [id], onDelete: Cascade)
+
+  @@unique([day, initiativeId, event, bucket])
+  @@index([organizationId, day])
+}
+
+/// Qué animó a aportar (Sprint 5.26, R-28; decisión 264): una pregunta cerrada tras pagar una donación. Solo se guarda el total de cada respuesta.
+enum SupportMotive {
+  INITIATIVE
+  CLOSE_TO_ME
+  ASKED
+  COURSE_CHALLENGE
+  SUPPORT_ENTITY
+}
+
+/// Un total por mes y respuesta de toda la plataforma: sin iniciativa, entidad ni día, para que no se pueda cruzar con un pago (decisión 264).
+model MotiveCounter {
+  id     Int           @id @default(autoincrement())
+  /// Día 1 del mes, en hora de España.
+  month  DateTime      @db.Date
+  motive SupportMotive
+  count  Int           @default(0)
+
+  @@unique([month, motive])
+}
+
+/// Cómo ha ido la campaña, según la entidad (Sprint 5.26, R-28; decisión 265): una respuesta por campaña terminada, cerrada y sin texto libre. `rating` vacío es «ahora
+/// no». Quién contestó queda en la auditoría, no aquí.
+enum CampaignRating {
+  VERY_GOOD
+  GOOD
+  OK
+  BAD
+}
+
+model CampaignFeedback {
+  id             Int             @id @default(autoincrement())
+  initiativeId   Int             @unique
+  organizationId String
+  rating         CampaignRating?
+  answeredAt     DateTime        @default(now())
+  initiative     Initiative      @relation(fields: [initiativeId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, answeredAt])
 }

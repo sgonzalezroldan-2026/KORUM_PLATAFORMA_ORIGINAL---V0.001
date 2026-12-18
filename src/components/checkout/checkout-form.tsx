@@ -45,9 +45,11 @@ export interface CheckoutFormProps {
   startAction: (payload: unknown) => Promise<CheckoutStart>;
   /** La pasarela que el pago decía que pagaba KORUM ya no está cubierta (decisión 174): el aviso de la meta superada, que pinta el modal, pasa a decirlo. */
   onGatewayCoverLost?: () => void;
+  /** Se pulsó «Pagar» con todo bien rellenado (Sprint 5.26): el pago abierto cuenta el tiempo que costó llegar hasta aquí. */
+  onPayClick?: () => void;
 }
 
-export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, startAction, onGatewayCoverLost }: CheckoutFormProps) {
+export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, startAction, onGatewayCoverLost, onPayClick }: CheckoutFormProps) {
   const t = useTranslations('portal.checkout');
   const tTerms = useTranslations('portal.terms');
   const money = useMoney();
@@ -151,6 +153,7 @@ export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, star
       setError(problem);
       return;
     }
+    onPayClick?.();
     const next = { ...draft, method };
     setDraft(next);
     saveDraft(offer.initiativeId, next);

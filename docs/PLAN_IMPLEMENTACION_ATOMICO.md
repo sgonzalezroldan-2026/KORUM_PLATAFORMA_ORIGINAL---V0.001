@@ -1336,7 +1336,7 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
     - liberar dinero no cambia: la función solo firma ideas y la base de datos no guarda una firma de liquidación hecha así (`DoubleCheckSignature_panel_method_check`);
     - una pasada final, sin hallazgos `GRAVE`; antes, `/code-review xhigh` (3 importantes y 9 menores) y `/security-review` (1 de confianza 0,7), todo corregido. Observaciones al registro: N175, N176 (SESIÓN A1), N177 (pulido tras el 5.28) y N178 (6.1e).
 
-- [ ] **SPRINT 5.26 — Medición del negocio (P19):**
+- [x] **SPRINT 5.26 — Medición del negocio (P19):**
   - 🤖 **IA recomendada:** **Claude Sonnet 5.5 · esfuerzo alto** · auditoría `antifraud-legal-guardian` + `ux-school-director-reviewer` + `qa-e2e-verifier`.
   - ⏱️ **Duración estimada:** 4–6 h.
   - **De la SESIÓN R1 (2026-11-21), matiz para este sprint** ([informe de la SESIÓN R1](INFORME_REVISION_CRITICA_R1.md) §4): `R-28`: encuesta de una pregunta en la pantalla tras pagar y a la entidad al cerrar. `R-34`: dos listas más en la pantalla de la consola (entidades sin actividad en 60 días y campañas por debajo del ritmo). `R-36`: medir desde el primer día la activación de la aportación voluntaria, por entidad.
@@ -1344,6 +1344,10 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
   - **Skills:** `korum-nextjs-multitenant-ui`, `korum-seo-discoverability`.
   - **Gate QA:** `QA-MET01`.
   - ⛓️ **Depende de:** el dominio definitivo (P14) para dejarla configurada del todo.
+  - **Hecho (2026-12-17; decisiones 263 a 265):**
+    - contadores propios del embudo (`FunnelCounter`: visita a la ficha, abrir el pago, pulsar «Pagar» con su tramo de tiempo y compartir; pagos y firmas, de sus propios registros) por día e iniciativa, sin cookies, IP ni datos de nadie, con Plausible conectado por su API de eventos y apagado hasta tener dominio (P14); los navegadores automáticos no se cuentan;
+    - la pregunta a las familias tras pagar («¿Qué te ha animado a aportar?», saltable, solo un total por mes de toda la plataforma: `MotiveCounter`; el pago solo anota que se preguntó, sin hora) y la pregunta a la entidad al terminar una campaña («¿Cómo ha ido?», una por campaña: `CampaignFeedback`) (`R-28`);
+    - la pantalla `/admin/medicion` de la consola con el embudo, los motivos, la activación de la aportación voluntaria por entidad (`R-36`), el embudo de entidades, las valoraciones y las listas de entidades sin actividad en 60 días y campañas por debajo del ritmo (`R-34`).
 
 - [ ] **SPRINT 5.27 — Gamificación (P13):**
   - 🤖 **IA recomendada:** propuesta con **Claude Fable 5.2 · esfuerzo alto** y `korum-community-target-psychologist`; construcción con **Claude Sonnet 5.5 · esfuerzo alto** · auditoría `ux-school-director-reviewer` + `qa-e2e-verifier`.
