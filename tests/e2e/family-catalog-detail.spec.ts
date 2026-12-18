@@ -178,30 +178,50 @@ test.describe('QA-F03 · ficha de la iniciativa', () => {
     expect(errors).toEqual([]);
   });
 
-  test('placa y reto por curso son independientes y el reto se cuenta solo en positivo', async ({ page }) => {
+  test('placa y reto por curso son independientes; el reto enseña la comunidad y un solo curso cada vez, en positivo (decisiones 266 y 267)', async ({ page }) => {
     await page.goto(initiative(1));
     await expect(page.getByText('Incluye placa conmemorativa de agradecimiento')).toBeVisible();
     const challenge = page.getByTestId('course-challenge');
     await expect(challenge).toBeVisible();
     await expect(challenge).toContainText(/Reto colectivo: desbloqueamos «/);
-    await expect(challenge.locator('[data-group="3-primaria"]')).toContainText('3º de Primaria ya suma 33 familias · reto: 35');
-    await expect(challenge.locator('[data-group="3-primaria"]')).toContainText('Solo faltan 2 familias');
-    // Nada de señalar a nadie ni de comparar: sin «faltan las aportaciones de», sin importes por curso, sin clasificaciones.
-    await expect(challenge).not.toContainText(/ranking|último|peor|menos familias|€/i);
-    // El orden es el de los cursos de la entidad, no el del avance: 1º va antes que 3º aunque tenga menos familias.
-    const order = await challenge.locator('li').evaluateAll((items) => items.map((item) => item.getAttribute('data-group')));
-    expect(order.indexOf('infantil-5-anos-i5')).toBeLessThan(order.indexOf('1-primaria'));
-    expect(order.indexOf('1-primaria')).toBeLessThan(order.indexOf('3-primaria'));
-    expect(order.indexOf('3-primaria')).toBeLessThan(order.indexOf('4-primaria'));
+    // De entrada, una sola línea de toda la comunidad y ninguna cifra de ningún curso.
+    await expect(page.getByTestId('challenge-community')).toContainText(/Ya van \d+ aportaciones de \d+ cursos/);
+    await expect(challenge.locator('[data-group]')).toHaveCount(0);
+    await expect(challenge).not.toContainText(/ya suma/);
+    // Con el desplegable, solo el curso elegido; el orden del desplegable es el de la entidad, no el del avance.
+    const select = page.getByTestId('challenge-select');
+    const options = await select.locator('option').evaluateAll((items) => items.map((item) => (item as HTMLOptionElement).value).filter(Boolean));
+    expect(options.indexOf('infantil-5-anos-i5')).toBeLessThan(options.indexOf('1-primaria'));
+    expect(options.indexOf('1-primaria')).toBeLessThan(options.indexOf('3-primaria'));
+    expect(options.indexOf('3-primaria')).toBeLessThan(options.indexOf('4-primaria'));
+    await select.selectOption('3-primaria');
+    await expect(challenge.locator('[data-group]')).toHaveCount(1);
+    await expect(challenge.locator('[data-group="3-primaria"]')).toContainText('3º de Primaria ya suma 33 aportaciones · reto: 35');
+    await expect(challenge.locator('[data-group="3-primaria"]')).toContainText('Solo faltan 2 aportaciones');
+    await select.selectOption('1-primaria');
+    await expect(challenge.locator('[data-group]')).toHaveCount(1);
+    await expect(challenge.locator('[data-group="3-primaria"]')).toHaveCount(0);
+    // Nada de señalar a nadie ni de comparar: sin importes por curso ni clasificaciones.
+    await expect(challenge).not.toContainText(/ranking|último|peor|menos aportaciones|€/i);
+  });
+
+  test('con ?grupo= la ficha abre ya ese curso, y uno que no existe no se dibuja', async ({ page }) => {
+    await page.goto(`${initiative(1)}?grupo=3-primaria`);
+    const challenge = page.getByTestId('course-challenge');
+    await expect(challenge.locator('[data-group="3-primaria"]')).toContainText('3º de Primaria ya suma 33 aportaciones');
+    await expect(page.getByTestId('challenge-select')).toHaveValue('3-primaria');
+    await page.goto(`${initiative(1)}?grupo=<img src=x>`);
+    await expect(page.getByTestId('course-challenge').locator('[data-group]')).toHaveCount(0);
+    await expect(page.getByTestId('challenge-select')).toHaveValue('');
   });
 
   test('N119 · con la iniciativa ya conseguida el reto se cuenta en pasado y no invita a aportar', async ({ page }) => {
     await page.goto(initiative(3));
     const challenge = page.getByTestId('course-challenge');
     await expect(challenge).toBeVisible();
-    await expect(challenge).toContainText(/Cada curso que llegaba a \d+ familias participantes desbloqueaba el premio/);
-    await expect(challenge).toContainText(/sumó \d+ familias/);
-    await expect(challenge).not.toContainText(/ya suma|Solo falta|desbloqueamos|Tu aportación/);
+    await expect(challenge).toContainText(/Cada curso que llegaba a \d+ aportaciones desbloqueaba el premio/);
+    await expect(challenge).toContainText(/Se sumaron \d+ aportaciones de \d+ cursos?/);
+    await expect(challenge).not.toContainText(/ya suma|Solo falta|desbloqueamos|Tu aportación|Faltan/);
   });
 
   test('en móvil la ficha se apila en una sola columna', async ({ page }, testInfo) => {

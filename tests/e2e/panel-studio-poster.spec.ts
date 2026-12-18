@@ -32,9 +32,9 @@ test.describe('Sprint 4.3 · Estudio dual y cartel A4 con QR', () => {
     const entity = await registerEntityAndEnterPanel(page, isMobile);
     const studio = `/panel/${entity.slug}/estudio`;
 
-    // --- Estado vacío del cuadro de mandos: el paso «Crear la campaña» lleva al Estudio ---
-    await server(page.getByTestId('empty-studio-cta')).toBeVisible();
-    await page.getByTestId('empty-studio-cta').click();
+    // --- «Vuestro camino en KORUM» (Sprint 5.27a): el paso «Primera iniciativa publicada» lleva al Estudio ---
+    await server(page.getByTestId('path-cta-published')).toBeVisible();
+    await page.getByTestId('path-cta-published').click();
     await expect(page).toHaveURL(new RegExp(`${studio}$`), NAVIGATION);
     await server(page.getByRole('heading', { level: 1, name: 'Estudio de edición' })).toBeVisible();
     await expect(page.getByTestId('studio-template-climate')).toBeVisible();

@@ -3623,37 +3623,9 @@
       },
       "empty": {
         "title": "Vuestra primera campaña empieza aquí",
-        "description": "Cuando las firmas y los documentos de la entidad estén listos, crearéis la primera campaña en el Estudio. Mientras tanto, esto es lo que falta.",
-        "stepsLabel": "Pasos hasta la primera campaña",
-        "steps": {
-          "signers": {
-            "title": "Las personas firmantes",
-            "done": "Las personas firmantes están listas.",
-            "todo": "Falta que la otra persona firmante active su cuenta y la verificación en dos pasos.",
-            "todoSingle": "Falta activar tu verificación en dos pasos para poder firmar."
-          },
-          "documents": {
-            "title": "Documentos de la entidad",
-            "done": "Verificados: podéis publicar campañas con cobro.",
-            "todo": "Faltan los documentos de la entidad (CIF, estatutos o acta, DNI de quien representa a la entidad y certificado de titularidad de la cuenta) para publicar la primera campaña con cobro.",
-            "cta": "Ir a los documentos",
-            "review": "Enviados: están en revisión y os avisaremos por email.",
-            "doneSchool": "Verificados: podéis publicar ventas con cobro.",
-            "todoSchool": "Faltan los documentos de la entidad (CIF, estatutos o escrituras, DNI de quien representa a la entidad y certificado de titularidad de la cuenta) para publicar la primera venta con cobro."
-          },
-          "studio": {
-            "title": "Crear la campaña",
-            "done": "La campaña está creada.",
-            "todo": "Desde el Estudio de edición diseñaréis la campaña, con su presupuesto cuadrado al céntimo, y la publicaréis cuando los documentos estén verificados.",
-            "cta": "Abrir el Estudio de edición",
-            "doneSchool": "La iniciativa está creada.",
-            "todoSchool": "Desde el Estudio de edición prepararéis vuestra taquilla o venta de vales y la publicaréis cuando los documentos estén verificados.",
-            "titleSchool": "Crear la iniciativa"
-          }
-        },
+        "description": "Cuando las firmas y los documentos de la entidad estén listos, crearéis la primera campaña en el Estudio.",
         "titleSchool": "Vuestra primera iniciativa empieza aquí",
-        "descriptionSchool": "Cuando las firmas y los documentos de la entidad estén listos, prepararéis la primera iniciativa en el Estudio. Mientras tanto, esto es lo que falta.",
-        "stepsLabelSchool": "Pasos hasta la primera iniciativa"
+        "descriptionSchool": "Cuando las firmas y los documentos de la entidad estén listos, prepararéis la primera iniciativa en el Estudio."
       },
       "newInitiative": "+ Nueva campaña",
       "newTicketing": "+ Nuevo evento",
@@ -4871,6 +4843,22 @@
         "savedOn": "Guardado: te enviaremos los recordatorios.",
         "savedOff": "Guardado: no te enviaremos más recordatorios.",
         "failed": "No se ha podido guardar. Vuelve a probar."
+      },
+      "challenges": {
+        "stateOn": "Retos por grupos encendidos",
+        "stateOff": "Retos por grupos apagados",
+        "descriptionOn": "Cada iniciativa con reto enseña cuántas aportaciones suma cada curso, equipo o grupo, y el pago pide elegir uno. Podéis apagarlos para toda la entidad cuando queráis.",
+        "descriptionOff": "Ninguna ficha de la entidad enseña el reto y el pago no pide el grupo. Lo que ya sumaba cada grupo se conserva y vuelve a verse si los encendéis.",
+        "turnOff": "Apagar los retos de toda la entidad",
+        "turnOn": "Encender los retos",
+        "savedOn": "Retos encendidos: vuelven a verse en las fichas y en el pago.",
+        "savedOff": "Retos apagados: ninguna ficha los enseña y el pago ya no pide el grupo.",
+        "errors": {
+          "FORBIDDEN": "Solo puede cambiarlo una persona firmante de la entidad, con su segundo factor, y no con la entidad suspendida.",
+          "INVALID_INPUT": "No hemos entendido el cambio. Recargad la página y probad de nuevo.",
+          "UNCHANGED": "Ya estaba así: otra persona lo acaba de cambiar. Recargad la página.",
+          "failed": "No se ha podido cambiar. Probad de nuevo."
+        }
       }
     },
     "fund": {
@@ -5217,13 +5205,14 @@
         "rewardPreset": "Premio del reto",
         "rewardCustom": "Escribir un premio propio…",
         "rewardCustomLabel": "Premio del reto",
-        "targetFamilies": "Meta de familias por grupo",
+        "targetFamilies": "Meta de aportaciones por grupo",
         "amountInvalid": "Escribid un importe válido, por ejemplo 1.250,50",
         "amountNegative": "El importe no puede ser negativo",
         "amountTooBig": "El importe es demasiado grande",
         "publicTitle": "Lo que ven las familias",
         "closesOnHintExempt": "Como la revisión puede tardar {review} días, una campaña al 0 % debe cerrar al menos {days} días después de hoy.",
-        "rewardOn": "Activado"
+        "rewardOn": "Activado",
+        "rewardEntityOff": "Los retos están apagados para toda la entidad (en Ajustes, «Grupos»): esta campaña no enseñará su reto mientras sigan apagados, aunque lo dejéis activado aquí."
       },
       "board": {
         "label": "Pizarra TCO de la campaña",
@@ -6892,6 +6881,74 @@
       "thanks": "Gracias por contárnoslo.",
       "skipped": "De acuerdo. No volveremos a preguntar por esta campaña.",
       "failed": "No hemos podido guardar tu respuesta. Inténtalo de nuevo en un rato."
+    },
+    "path": {
+      "title": "Vuestro camino en KORUM",
+      "intro": "Siete pasos, del alta a vuestra primera liquidación. Cada uno dice si está hecho y el siguiente os lleva a donde se hace.",
+      "stepsLabel": "Los siete pasos de vuestro camino",
+      "state": {
+        "done": "Hecho",
+        "review": "En revisión",
+        "next": "Siguiente paso",
+        "pending": "Más adelante"
+      },
+      "complete": {
+        "stamp": "Camino completado",
+        "text": "Habéis recorrido los siete pasos, del alta a la primera liquidación. ¡Enhorabuena!",
+        "cta": "Subir un Antes y Después"
+      },
+      "steps": {
+        "registered": {
+          "title": "Alta de la entidad",
+          "done": "Primer paso hecho: ya estáis en KORUM."
+        },
+        "documents": {
+          "title": "Documentos de la entidad verificados",
+          "done": "Verificados: podéis publicar campañas con cobro.",
+          "todo": "Faltan los documentos de la entidad (CIF, estatutos o acta, DNI de quien representa a la entidad y certificado de titularidad de la cuenta) para publicar la primera campaña con cobro.",
+          "review": "Enviados: están en revisión y os avisaremos por email.",
+          "cta": "Ir a los documentos",
+          "doneSchool": "Verificados: podéis publicar ventas con cobro.",
+          "todoSchool": "Faltan los documentos de la entidad (CIF, estatutos o escrituras, DNI de quien representa a la entidad y certificado de titularidad de la cuenta) para publicar la primera venta con cobro."
+        },
+        "signers": {
+          "title": "Firmantes listos",
+          "done": "Las personas firmantes están listas.",
+          "todo": "Falta que la otra persona firmante active su cuenta y la verificación en dos pasos.",
+          "todoSingle": "Falta activar vuestra verificación en dos pasos para poder firmar.",
+          "cta": "Ir al equipo"
+        },
+        "published": {
+          "title": "Primera iniciativa publicada",
+          "titleSchool": "Primer evento o venta de vales publicado",
+          "done": "Ya habéis publicado vuestra primera iniciativa.",
+          "doneSchool": "Ya habéis publicado vuestro primer evento o venta de vales.",
+          "todo": "Desde el Estudio de edición diseñaréis la campaña, con su presupuesto cuadrado al céntimo, y la publicaréis cuando los documentos estén verificados.",
+          "todoSchool": "Desde el Estudio de edición prepararéis vuestra taquilla o venta de vales y la publicaréis cuando los documentos estén verificados.",
+          "cta": "Abrir el Estudio de edición"
+        },
+        "firstContribution": {
+          "title": "Primera aportación",
+          "done": "Ya habéis recibido vuestra primera aportación. ¡Gracias a quienes se sumaron!",
+          "todo": "Compartid la página de la entidad para que las familias encuentren vuestra iniciativa.",
+          "cta": "Ver y compartir vuestra página"
+        },
+        "goalReached": {
+          "title": "Primera meta conseguida",
+          "titleSchool": "Primer evento celebrado o venta de vales cerrada",
+          "done": "¡Primera meta conseguida! Es un buen momento para celebrarlo con la comunidad.",
+          "doneSchool": "¡Primera venta conseguida! Es un buen momento para celebrarlo con la comunidad.",
+          "todo": "Cuando una iniciativa llegue a su meta, lo celebraremos aquí.",
+          "todoSchool": "Cuando vuestro primer evento se celebre o vuestra venta de vales cierre con ventas, lo veréis aquí."
+        },
+        "payout": {
+          "title": "Primera liquidación",
+          "done": "Ya habéis cobrado lo recaudado. Subid vuestro Antes y Después para celebrar lo conseguido.",
+          "todo": "Con la primera liquidación cobraréis lo recaudado y podréis subir el Antes y Después de la mejora.",
+          "cta": "Ir a Liquidaciones",
+          "ctaDone": "Subir el Antes y Después"
+        }
+      }
     }
   },
   "gate": {
@@ -10813,20 +10870,36 @@
         "heading": "Reto colectivo: desbloqueamos «{reward}»",
         "headingClosed": "Reto colectivo: «{reward}»",
         "headingNoReward": "Reto colectivo",
-        "intro": "Cuando un {unit} llega a {target} familias participantes, desbloquea el premio para todo ese {unit}.",
-        "introClosed": "Cada {unit} que llegaba a {target} familias participantes desbloqueaba el premio para todo ese {unit}.",
+        "intro": "Cuando un {unit} llega a {target, plural, one {# aportación} other {# aportaciones}}, desbloquea el premio para todo ese {unit}.",
+        "introClosed": "Cada {unit} que llegaba a {target, plural, one {# aportación} other {# aportaciones}} desbloqueaba el premio para todo ese {unit}.",
         "unit": {
           "SCHOOL": "curso",
           "SPORTS_CLUB": "equipo",
           "CULTURAL": "grupo"
         },
-        "line": "{group} ya suma {count, plural, one {# familia} other {# familias}} · reto: {target}",
-        "lineClosed": "{group} sumó {count, plural, one {# familia} other {# familias}}",
-        "missing": "{missing, plural, one {Solo falta # familia} other {Solo faltan # familias}}",
+        "line": "{group} ya suma {count, plural, one {# aportación} other {# aportaciones}} · reto: {target}",
+        "lineClosed": "{group} sumó {count, plural, one {# aportación} other {# aportaciones}}",
         "reached": "🎉 ¡Reto conseguido!",
         "progress": "Avance de {group}",
-        "empty": "Todavía ningún grupo ha empezado el reto. Tu aportación puede ser la primera de tu grupo.",
-        "emptyClosed": "El reto por grupos ya ha terminado. ¡Gracias por seguir de cerca esta iniciativa!"
+        "empty": "¡El reto acaba de empezar! Elige tu {unit} al aportar y serás quien abra su marcador.",
+        "emptyClosed": "El reto por grupos ya ha terminado. ¡Gracias por seguir de cerca esta iniciativa!",
+        "unitPlural": {
+          "SCHOOL": "cursos",
+          "SPORTS_CLUB": "equipos",
+          "CULTURAL": "grupos"
+        },
+        "community": "{count, plural, one {Ya va # aportación} other {Ya van # aportaciones}} de {groups, plural, one {# {unit}} other {# {unitPlural}}}",
+        "communityClosed": "{count, plural, one {Se sumó # aportación} other {Se sumaron # aportaciones}} de {groups, plural, one {# {unit}} other {# {unitPlural}}}",
+        "communityNote": "Solo cuenta las aportaciones en las que se eligió un {unit}.",
+        "reachedGroups": "{count, plural, one {🎉 # {unit} ya ha desbloqueado su premio} other {🎉 # {unitPlural} ya han desbloqueado su premio}}",
+        "reachedGroupsClosed": "{count, plural, one {🎉 # {unit} desbloqueó su premio} other {🎉 # {unitPlural} desbloquearon su premio}}",
+        "pickLabel": "Mira cómo va tu {unit}",
+        "pickPlaceholder": "Elige tu {unit}",
+        "missingReward": "{missing, plural, one {Falta # aportación} other {Faltan # aportaciones}} para «{reward}»",
+        "missingNoReward": "{missing, plural, one {Falta # aportación} other {Faltan # aportaciones}} para conseguir el reto",
+        "missingFinal": "{missing, plural, one {Solo falta # aportación} other {Solo faltan # aportaciones}}",
+        "groupEmpty": "Sé quien abra el marcador de {group}: elígelo al aportar.",
+        "groupEmptyClosed": "En {group} no hubo aportaciones en este reto."
       },
       "cta": {
         "contribute": "Aportar a esta iniciativa",
@@ -10894,8 +10967,8 @@
       "tickets": "{sold} de {max} entradas vendidas",
       "daysLeft": "{count, plural, =0 {Cierra hoy} one {Queda # día} other {Quedan # días}}",
       "goalReached": "¡Meta conseguida!",
-      "challengeMissing": "{missing, plural, one {¡Solo falta # familia} other {¡Solo faltan # familias}} en {group} para {reward}!",
-      "challengeMissingNoReward": "{missing, plural, one {¡Solo falta # familia} other {¡Solo faltan # familias}} en {group} para lograr el reto!",
+      "challengeMissing": "{missing, plural, one {¡Solo falta # aportación} other {¡Solo faltan # aportaciones}} en {group} para {reward}!",
+      "challengeMissingNoReward": "{missing, plural, one {¡Solo falta # aportación} other {¡Solo faltan # aportaciones}} en {group} para lograr el reto!",
       "challengeReached": "{group} ya ha conseguido «{reward}»",
       "challengeReachedNoReward": "{group} ya ha conseguido el reto",
       "forEntity": "con {entity}",
@@ -11253,14 +11326,14 @@
         "soldOut": "¡Con tu compra se ha completado el aforo!",
         "count": "Ya suman {count, plural, one {# aportación} other {# aportaciones}}",
         "progressLabel": "Avance de «{title}»",
-        "group": "{group} ya suma {count, plural, one {# familia} other {# familias}} · reto: {target}",
+        "group": "{group} ya suma {count, plural, one {# aportación} other {# aportaciones}} · reto: {target}",
         "receipt": "Te hemos enviado el recibo por email.",
         "ticketsEmail": "También te lo hemos enviado por email, con un enlace para abrirlo cuando quieras.",
         "viewPass": "Ver e imprimir mi entrada",
         "serial": "Código {serial}",
         "share": "Comparte la iniciativa para que se sumen más familias.",
         "pct": "{pct} % conseguido",
-        "groupReached": "¡{group} ha conseguido su reto con {count, plural, one {# familia} other {# familias}}!",
+        "groupReached": "¡{group} ha conseguido su reto con {count, plural, one {# aportación} other {# aportaciones}}!",
         "titleVouchers": "¡Listo! Tus vales ya son tuyos",
         "titleNoProduct": "¡Gracias! Tu aportación ya suma",
         "vouchersSoldOut": "¡Con tu compra se han agotado los vales!",
@@ -11276,8 +11349,8 @@
           "previewLabel": "Mensaje que se enviará",
           "more": "Otras formas de compartir",
           "donation": "He aportado a «{title}», de {entity}. Ya va el {pct} %. ¿Te sumas?",
-          "course": "He aportado a «{title}», de {entity}. Para el reto de {group} solo {count, plural, one {falta # familia} other {faltan # familias}}. ¿Te sumas?",
-          "courseReward": "He aportado a «{title}», de {entity}. Al reto de {group} solo le {count, plural, one {falta # familia} other {faltan # familias}} para conseguir «{reward}». ¿Te sumas?",
+          "course": "He aportado a «{title}», de {entity}. Para el reto de {group} solo {count, plural, one {falta # aportación} other {faltan # aportaciones}}. ¿Te sumas?",
+          "courseReward": "He aportado a «{title}», de {entity}. Al reto de {group} solo le {count, plural, one {falta # aportación} other {faltan # aportaciones}} para conseguir «{reward}». ¿Te sumas?",
           "courseReached": "He aportado a «{title}», de {entity}. ¡El reto de {group} ya está conseguido! ¿Te sumas?",
           "tickets": "Ya tengo mis entradas para «{title}», de {entity}. ¿Te vienes?",
           "vouchers": "He comprado vales de «{title}», de {entity}. ¿Te sumas?"
@@ -13117,7 +13190,8 @@
         "debt_rules_updated": "Umbrales propios de deuda de una entidad cambiados",
         "image_removed_by_korum": "KORUM retiró una imagen publicada",
         "course_report_downloaded": "Memoria del curso descargada",
-        "referral_recorded": "Anotada la entidad que recomendó KORUM"
+        "referral_recorded": "Anotada la entidad que recomendó KORUM",
+        "challenges_updated": "Retos por grupos de toda la entidad encendidos o apagados"
       },
       "payment": {
         "chargeback": "Un cobro fue devuelto a quien pagó (contracargo)",

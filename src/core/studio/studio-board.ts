@@ -30,6 +30,8 @@ export interface StudioContext {
   gateway: GatewayRates;
   /** Importe de aportación sugerido de la entidad, con el que se estima el número de cobros. */
   donationTicketCents: number;
+  /** Los retos por grupos de toda la entidad están encendidos (Sprint 5.27a, decisión 266). Solo lo trae la pantalla del Estudio; sin él, se dan por encendidos. */
+  challengesEnabled?: boolean;
   /** La última campaña con presupuesto que ya terminó, para orientar al fijar la meta (Sprint 5.25b, R-19). Solo lo trae la pantalla del Estudio. */
   lastCampaign?: { title: string; contributions: number } | null;
   exemptRemainingCents: number;

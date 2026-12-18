@@ -122,6 +122,7 @@ export async function loadStudioContext(db: Db, organizationId: string, now: Dat
         vertical: true,
         contentLocale: true,
         kybStatus: true,
+        challengesEnabled: true,
         customRules: true,
         t1Bps: true,
         t2Bps: true,
@@ -162,6 +163,7 @@ export async function loadStudioContext(db: Db, organizationId: string, now: Dat
     slug: organization.slug,
     contentLocale: organization.contentLocale,
     vertical: organization.vertical as StudioVertical,
+    challengesEnabled: organization.challengesEnabled,
     bracket: bracketConfigFor(global, organization),
     // El coste de PAYCOMET de la entidad, si tiene uno propio (Sprint 5.20a2, decisión 172).
     gateway: effectiveGatewayRates(global, organization),

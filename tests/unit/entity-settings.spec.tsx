@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApprovalsNoticeProvider } from '@/components/panel/approvals-notice';
-import { DashboardBoard } from '@/components/panel/dashboard-board';
 import { EntitySettingsForm } from '@/components/panel/entity-settings-form';
 import { KybSection } from '@/components/panel/kyb-section';
 import { PanelNav } from '@/components/panel/panel-nav';
@@ -274,15 +273,6 @@ describe('Sprint 4.2c · correcciones de la revisión de experiencia', () => {
     const input = screen.getByLabelText('Fichero para «Tarjeta de identificación fiscal (CIF)»');
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(input).toHaveAccessibleDescription(/Elegid primero el fichero/);
-  });
-
-  it('el cuadro de mandos vacío dice que los documentos están en revisión y no manda a subirlos', () => {
-    const view = renderWithIntl(<DashboardBoard orgSlug="colegio-sol" initiatives={[]} activeSponsors={0} readySigners={2} kybStatus="SUBMITTED" />);
-    expect(screen.getByText('Enviados: están en revisión y os avisaremos por email.')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Ir a los documentos' })).toBeNull();
-    view.unmount();
-    renderWithIntl(<DashboardBoard orgSlug="colegio-sol" initiatives={[]} activeSponsors={0} readySigners={2} kybStatus="REJECTED" />);
-    expect(screen.getByRole('link', { name: 'Ir a los documentos' })).toHaveAttribute('href', '/panel/colegio-sol/ajustes#documentos');
   });
 });
 

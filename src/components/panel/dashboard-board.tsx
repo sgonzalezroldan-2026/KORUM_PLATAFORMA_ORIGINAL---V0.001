@@ -15,7 +15,6 @@ import {
   computeKpis,
   filterInitiatives,
   filterOptions,
-  firstCampaignSteps,
   hasPublicPage,
   progressPercent,
   timelineStates,
@@ -31,18 +30,14 @@ import { EarlyCloseButton } from './early-close-button';
 
 /**
  * Cuadro de mandos de la entidad (Sprint 4.1, `renderSchoolDashboard`): indicadores, filtros ocultos tras «Filtrar» (con contador si hay alguno
- * activo) y una tarjeta por iniciativa con su hucha `WLT-ESC-XXX` y la línea de 6 estados. Sin iniciativas, un estado vacío guiado hacia la primera
- * campaña. Los filtros se aplican en el navegador sobre lo que la guardia del servidor ya entregó para esta entidad.
+ * activo) y una tarjeta por iniciativa con su hucha `WLT-ESC-XXX` y la línea de 6 estados. Sin iniciativas, un estado vacío que remite a «Vuestro camino en
+ * KORUM» (Sprint 5.27a: los tres pasos de antes viven ahora en esa tarjeta, que la página pinta encima). Los filtros se aplican en el navegador sobre lo que la guardia del servidor ya entregó para esta entidad.
  */
 
 export interface DashboardBoardProps {
   orgSlug: string;
   initiatives: DashboardInitiative[];
   activeSponsors: number;
-  readySigners: number;
-  kybStatus: string;
-  /** Cuántas firmas exige la entidad (por defecto, dos). */
-  signatureMode?: 'DOUBLE' | 'SINGLE';
   /** Quien mira firma por la entidad: puede cerrar ya una campaña que superó su meta (Sprint 5.17b). */
   canCloseEarly?: boolean;
   /** Colegio con ánimo de lucro: sus textos hablan de iniciativas, no de campañas (Sprint 5.24a, N133). */
@@ -51,7 +46,7 @@ export interface DashboardBoardProps {
 
 const selectClass = 'min-h-11 rounded-xl border-2 border-varsity-navy bg-white px-3 text-base text-ink';
 
-export function DashboardBoard({ orgSlug, initiatives, activeSponsors, readySigners, kybStatus, signatureMode = 'DOUBLE', canCloseEarly = false, forProfitSchool = false }: DashboardBoardProps) {
+export function DashboardBoard({ orgSlug, initiatives, activeSponsors, canCloseEarly = false, forProfitSchool = false }: DashboardBoardProps) {
   const t = useTranslations('panel.dashboard');
   const categoryLabel = useCategoryLabel();
   const format = useFormatter();
@@ -75,33 +70,9 @@ export function DashboardBoard({ orgSlug, initiatives, activeSponsors, readySign
   });
 
   if (initiatives.length === 0) {
-    const steps = firstCampaignSteps({ readySigners, kybStatus, signatureMode });
-    // Enviados y aún sin verificar: no «faltan», están en revisión (revisión de experiencia del 4.2c).
-    const inReview = (key: string) => key === 'documents' && kybStatus === 'SUBMITTED';
     return (
       <section aria-label={t(forProfitSchool ? 'empty.titleSchool' : 'empty.title')} className="flex flex-col gap-4">
         <EmptyState icon="🌱" title={t(forProfitSchool ? 'empty.titleSchool' : 'empty.title')} description={t(forProfitSchool ? 'empty.descriptionSchool' : 'empty.description')} playful className="korum-notebook-sheet" />
-        <ol aria-label={t(forProfitSchool ? 'empty.stepsLabelSchool' : 'empty.stepsLabel')} className="mobile-stack grid gap-3 md:grid-cols-3">
-          {steps.map((step) => (
-            <li key={step.key} className="korum-trust-vault flex flex-col gap-1 p-4">
-              <p className="font-corp text-sm font-extrabold text-varsity-navy">
-                <span aria-hidden="true">{step.done ? '✅ ' : inReview(step.key) ? '🔎 ' : '⏳ '}</span>
-                {t(`empty.steps.${step.key}.${forProfitSchool && step.key === 'studio' ? 'titleSchool' : 'title'}`)}
-              </p>
-              <p className="text-sm text-ink-soft">{inReview(step.key) ? t('empty.steps.documents.review') : t(`empty.steps.${step.key}.${step.done ? 'done' : step.key === 'signers' && signatureMode === 'SINGLE' ? 'todoSingle' : 'todo'}${forProfitSchool && step.key !== 'signers' ? 'School' : ''}`)}</p>
-              {step.key === 'documents' && !step.done && !inReview(step.key) ? (
-                <Link href={`/panel/${orgSlug}/ajustes#documentos`} className="inline-flex min-h-11 w-fit items-center text-sm font-bold text-varsity-navy underline underline-offset-4">
-                  {t('empty.steps.documents.cta')}
-                </Link>
-              ) : null}
-              {step.key === 'studio' ? (
-                <Link href={`/panel/${orgSlug}/estudio`} className="inline-flex min-h-11 w-fit items-center text-sm font-bold text-varsity-navy underline underline-offset-4" data-testid="empty-studio-cta">
-                  {t('empty.steps.studio.cta')}
-                </Link>
-              ) : null}
-            </li>
-          ))}
-        </ol>
       </section>
     );
   }

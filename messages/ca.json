@@ -3623,37 +3623,9 @@
       },
       "empty": {
         "title": "La vostra primera campanya comença aquí",
-        "description": "Quan les signatures i els documents de l’entitat estiguin a punt, creareu la primera campanya a l’Estudi. Mentrestant, això és el que falta.",
-        "stepsLabel": "Passos fins a la primera campanya",
-        "steps": {
-          "signers": {
-            "title": "Les persones signants",
-            "done": "Les persones signants estan a punt.",
-            "todo": "Falta que l’altra persona signant activi el compte i la verificació en dos passos.",
-            "todoSingle": "Falta activar la teva verificació en dos passos per poder signar."
-          },
-          "documents": {
-            "title": "Documents de l’entitat",
-            "done": "Verificats: podeu publicar campanyes amb cobrament.",
-            "todo": "Falten els documents de l’entitat (CIF, estatuts o acta, DNI de qui representa l’entitat i certificat de titularitat del compte) per publicar la primera campanya amb cobrament.",
-            "cta": "Anar als documents",
-            "review": "Enviats: estan en revisió i us avisarem per correu.",
-            "doneSchool": "Verificats: podeu publicar vendes amb cobrament.",
-            "todoSchool": "Falten els documents de l’entitat (CIF, estatuts o escriptures, DNI de qui representa l’entitat i certificat de titularitat del compte) per publicar la primera venda amb cobrament."
-          },
-          "studio": {
-            "title": "Crear la campanya",
-            "done": "La campanya està creada.",
-            "todo": "Des de l’Estudi d’edició dissenyareu la campanya, amb el seu pressupost quadrat al cèntim, i la publicareu quan els documents estiguin verificats.",
-            "cta": "Obrir l’Estudi d’edició",
-            "doneSchool": "La iniciativa està creada.",
-            "todoSchool": "Des de l’Estudi d’edició preparareu la vostra taquilla o venda de vals i la publicareu quan els documents estiguin verificats.",
-            "titleSchool": "Crear la iniciativa"
-          }
-        },
+        "description": "Quan les signatures i els documents de l’entitat estiguin a punt, creareu la primera campanya a l’Estudi.",
         "titleSchool": "La vostra primera iniciativa comença aquí",
-        "descriptionSchool": "Quan les signatures i els documents de l’entitat estiguin a punt, preparareu la primera iniciativa a l’Estudi. Mentrestant, això és el que falta.",
-        "stepsLabelSchool": "Passos fins a la primera iniciativa"
+        "descriptionSchool": "Quan les signatures i els documents de l’entitat estiguin a punt, preparareu la primera iniciativa a l’Estudi."
       },
       "newInitiative": "+ Nova campanya",
       "newTicketing": "+ Nou esdeveniment",
@@ -4871,6 +4843,22 @@
         "savedOn": "Desat: t’enviarem els recordatoris.",
         "savedOff": "Desat: no t’enviarem més recordatoris.",
         "failed": "No s’ha pogut desar. Torna-ho a provar."
+      },
+      "challenges": {
+        "stateOn": "Reptes per grups encesos",
+        "stateOff": "Reptes per grups apagats",
+        "descriptionOn": "Cada iniciativa amb repte mostra quantes aportacions suma cada curs, equip o grup, i el pagament demana triar-ne un. Podeu apagar-los per a tota l’entitat quan vulgueu.",
+        "descriptionOff": "Cap fitxa de l’entitat mostra el repte i el pagament no demana el grup. El que ja sumava cada grup es conserva i torna a veure’s si els enceneu.",
+        "turnOff": "Apagar els reptes de tota l’entitat",
+        "turnOn": "Encendre els reptes",
+        "savedOn": "Reptes encesos: tornen a veure’s a les fitxes i al pagament.",
+        "savedOff": "Reptes apagats: cap fitxa els mostra i el pagament ja no demana el grup.",
+        "errors": {
+          "FORBIDDEN": "Només pot canviar-ho una persona signant de l’entitat, amb el segon factor, i no amb l’entitat suspesa.",
+          "INVALID_INPUT": "No hem entès el canvi. Recarregueu la pàgina i torneu-ho a provar.",
+          "UNCHANGED": "Ja estava així: una altra persona ho acaba de canviar. Recarregueu la pàgina.",
+          "failed": "No s’ha pogut canviar. Torneu-ho a provar."
+        }
       }
     },
     "fund": {
@@ -5217,13 +5205,14 @@
         "rewardPreset": "Premi del repte",
         "rewardCustom": "Escriure un premi propi…",
         "rewardCustomLabel": "Premi del repte",
-        "targetFamilies": "Meta de famílies per grup",
+        "targetFamilies": "Meta d’aportacions per grup",
         "amountInvalid": "Escriviu un import vàlid, per exemple 1.250,50",
         "amountNegative": "L’import no pot ser negatiu",
         "amountTooBig": "L’import és massa gran",
         "publicTitle": "El que veuen les famílies",
         "closesOnHintExempt": "Com que la revisió pot trigar {review} dies, una campanya al 0 % ha de tancar com a mínim {days} dies després d’avui.",
-        "rewardOn": "Activat"
+        "rewardOn": "Activat",
+        "rewardEntityOff": "Els reptes estan apagats per a tota l’entitat (a Ajustos, «Grups»): aquesta campanya no mostrarà el seu repte mentre segueixin apagats, encara que el deixeu activat aquí."
       },
       "board": {
         "label": "Pissarra TCO de la campanya",
@@ -6892,6 +6881,74 @@
       "thanks": "Gràcies per explicar-nos-ho.",
       "skipped": "D’acord. No tornarem a preguntar per aquesta campanya.",
       "failed": "No hem pogut guardar la teva resposta. Torna-ho a provar d’aquí una estona."
+    },
+    "path": {
+      "title": "El vostre camí a KORUM",
+      "intro": "Set passos, de l’alta a la vostra primera liquidació. Cada un diu si està fet i el següent us porta on es fa.",
+      "stepsLabel": "Els set passos del vostre camí",
+      "state": {
+        "done": "Fet",
+        "review": "En revisió",
+        "next": "Pas següent",
+        "pending": "Més endavant"
+      },
+      "complete": {
+        "stamp": "Camí completat",
+        "text": "Heu recorregut els set passos, de l’alta a la primera liquidació. Enhorabona!",
+        "cta": "Pujar un Abans i Després"
+      },
+      "steps": {
+        "registered": {
+          "title": "Alta de l’entitat",
+          "done": "Primer pas fet: ja sou a KORUM."
+        },
+        "documents": {
+          "title": "Documents de l’entitat verificats",
+          "done": "Verificats: podeu publicar campanyes amb cobrament.",
+          "todo": "Falten els documents de l’entitat (CIF, estatuts o acta, DNI de qui representa l’entitat i certificat de titularitat del compte) per publicar la primera campanya amb cobrament.",
+          "review": "Enviats: estan en revisió i us avisarem per correu.",
+          "cta": "Anar als documents",
+          "doneSchool": "Verificats: podeu publicar vendes amb cobrament.",
+          "todoSchool": "Falten els documents de l’entitat (CIF, estatuts o escriptures, DNI de qui representa l’entitat i certificat de titularitat del compte) per publicar la primera venda amb cobrament."
+        },
+        "signers": {
+          "title": "Signants a punt",
+          "done": "Les persones signants estan a punt.",
+          "todo": "Falta que l’altra persona signant activi el compte i la verificació en dos passos.",
+          "todoSingle": "Falta activar la vostra verificació en dos passos per poder signar.",
+          "cta": "Anar a l’equip"
+        },
+        "published": {
+          "title": "Primera iniciativa publicada",
+          "titleSchool": "Primer esdeveniment o venda de vals publicat",
+          "done": "Ja heu publicat la vostra primera iniciativa.",
+          "doneSchool": "Ja heu publicat el vostre primer esdeveniment o venda de vals.",
+          "todo": "Des de l’Estudi d’edició dissenyareu la campanya, amb el seu pressupost quadrat al cèntim, i la publicareu quan els documents estiguin verificats.",
+          "todoSchool": "Des de l’Estudi d’edició preparareu la vostra taquilla o venda de vals i la publicareu quan els documents estiguin verificats.",
+          "cta": "Obrir l’Estudi d’edició"
+        },
+        "firstContribution": {
+          "title": "Primera aportació",
+          "done": "Ja heu rebut la vostra primera aportació. Gràcies a qui s’hi va sumar!",
+          "todo": "Compartiu la pàgina de l’entitat perquè les famílies trobin la vostra iniciativa.",
+          "cta": "Veure i compartir la vostra pàgina"
+        },
+        "goalReached": {
+          "title": "Primera meta assolida",
+          "titleSchool": "Primer esdeveniment celebrat o venda de vals tancada",
+          "done": "Primera meta assolida! És un bon moment per celebrar-ho amb la comunitat.",
+          "doneSchool": "Primera venda aconseguida! És un bon moment per celebrar-ho amb la comunitat.",
+          "todo": "Quan una iniciativa arribi a la seva meta, ho celebrarem aquí.",
+          "todoSchool": "Quan el vostre primer esdeveniment se celebri o la vostra venda de vals tanqui amb vendes, ho veureu aquí."
+        },
+        "payout": {
+          "title": "Primera liquidació",
+          "done": "Ja heu cobrat el que s’ha recaptat. Pugeu el vostre Abans i Després per celebrar el que heu aconseguit.",
+          "todo": "Amb la primera liquidació cobrareu el que s’ha recaptat i podreu pujar l’Abans i Després de la millora.",
+          "cta": "Anar a Liquidacions",
+          "ctaDone": "Pujar l’Abans i Després"
+        }
+      }
     }
   },
   "gate": {
@@ -10813,20 +10870,36 @@
         "heading": "Repte col·lectiu: desbloquegem «{reward}»",
         "headingClosed": "Repte col·lectiu: «{reward}»",
         "headingNoReward": "Repte col·lectiu",
-        "intro": "Quan un {unit} arriba a {target} famílies participants, desbloqueja el premi per a tot aquest {unit}.",
-        "introClosed": "Cada {unit} que arribava a {target} famílies participants desbloquejava el premi per a tot aquest {unit}.",
+        "intro": "Quan un {unit} arriba a {target, plural, one {# aportació} other {# aportacions}}, desbloqueja el premi per a tot aquest {unit}.",
+        "introClosed": "Cada {unit} que arribava a {target, plural, one {# aportació} other {# aportacions}} desbloquejava el premi per a tot aquest {unit}.",
         "unit": {
           "SCHOOL": "curs",
           "SPORTS_CLUB": "equip",
           "CULTURAL": "grup"
         },
-        "line": "{group} ja suma {count, plural, one {# família} other {# famílies}} · repte: {target}",
-        "lineClosed": "{group} va sumar {count, plural, one {# família} other {# famílies}}",
-        "missing": "{missing, plural, one {Només falta # família} other {Només falten # famílies}}",
+        "line": "{group} ja suma {count, plural, one {# aportació} other {# aportacions}} · repte: {target}",
+        "lineClosed": "{group} va sumar {count, plural, one {# aportació} other {# aportacions}}",
         "reached": "🎉 Repte aconseguit!",
         "progress": "Avenç de {group}",
-        "empty": "Encara cap grup ha començat el repte. La teva aportació pot ser la primera del teu grup.",
-        "emptyClosed": "El repte per grups ja ha acabat. Gràcies per seguir de prop aquesta iniciativa!"
+        "empty": "El repte acaba de començar! Tria el teu {unit} en aportar i seràs qui n’obri el marcador.",
+        "emptyClosed": "El repte per grups ja ha acabat. Gràcies per seguir de prop aquesta iniciativa!",
+        "unitPlural": {
+          "SCHOOL": "cursos",
+          "SPORTS_CLUB": "equips",
+          "CULTURAL": "grups"
+        },
+        "community": "{count, plural, one {Ja hi ha # aportació} other {Ja hi ha # aportacions}} de {groups, plural, one {# {unit}} other {# {unitPlural}}}",
+        "communityClosed": "{count, plural, one {S’ha sumat # aportació} other {S’han sumat # aportacions}} de {groups, plural, one {# {unit}} other {# {unitPlural}}}",
+        "communityNote": "Només compta les aportacions en què s’ha triat un {unit}.",
+        "reachedGroups": "{count, plural, one {🎉 # {unit} ja ha desbloquejat el seu premi} other {🎉 # {unitPlural} ja han desbloquejat el seu premi}}",
+        "reachedGroupsClosed": "{count, plural, one {🎉 # {unit} va desbloquejar el seu premi} other {🎉 # {unitPlural} van desbloquejar el seu premi}}",
+        "pickLabel": "Mira com va el teu {unit}",
+        "pickPlaceholder": "Tria el teu {unit}",
+        "missingReward": "{missing, plural, one {Falta # aportació} other {Falten # aportacions}} per a «{reward}»",
+        "missingNoReward": "{missing, plural, one {Falta # aportació} other {Falten # aportacions}} per assolir el repte",
+        "missingFinal": "{missing, plural, one {Només falta # aportació} other {Només falten # aportacions}}",
+        "groupEmpty": "Sigues qui obri el marcador de {group}: tria’l en aportar.",
+        "groupEmptyClosed": "A {group} no hi va haver aportacions en aquest repte."
       },
       "cta": {
         "contribute": "Aporta a aquesta iniciativa",
@@ -10894,8 +10967,8 @@
       "tickets": "{sold} de {max} entrades venudes",
       "daysLeft": "{count, plural, =0 {Tanca avui} one {Queda # dia} other {Queden # dies}}",
       "goalReached": "Meta aconseguida!",
-      "challengeMissing": "{missing, plural, one {Només falta # família} other {Només falten # famílies}} a {group} per a {reward}!",
-      "challengeMissingNoReward": "{missing, plural, one {Només falta # família} other {Només falten # famílies}} a {group} per assolir el repte!",
+      "challengeMissing": "{missing, plural, one {Només falta # aportació} other {Només falten # aportacions}} a {group} per a {reward}!",
+      "challengeMissingNoReward": "{missing, plural, one {Només falta # aportació} other {Només falten # aportacions}} a {group} per assolir el repte!",
       "challengeReached": "{group} ja ha aconseguit «{reward}»",
       "challengeReachedNoReward": "{group} ja ha aconseguit el repte",
       "forEntity": "amb {entity}",
@@ -11253,14 +11326,14 @@
         "soldOut": "Amb la teva compra s’ha completat l’aforament!",
         "count": "Ja sumen {count, plural, one {# aportació} other {# aportacions}}",
         "progressLabel": "Avanç de «{title}»",
-        "group": "{group} ja suma {count, plural, one {# família} other {# famílies}} · repte: {target}",
+        "group": "{group} ja suma {count, plural, one {# aportació} other {# aportacions}} · repte: {target}",
         "receipt": "T’hem enviat el rebut per correu.",
         "ticketsEmail": "També te l’hem enviat per correu, amb un enllaç per obrir-lo quan vulguis.",
         "viewPass": "Veure i imprimir la meva entrada",
         "serial": "Codi {serial}",
         "share": "Comparteix la iniciativa perquè s’hi sumin més famílies.",
         "pct": "{pct} % aconseguit",
-        "groupReached": "{group} ha aconseguit el seu repte amb {count, plural, one {# família} other {# famílies}}!",
+        "groupReached": "{group} ha aconseguit el seu repte amb {count, plural, one {# aportació} other {# aportacions}}!",
         "titleVouchers": "Fet! Els vals ja són teus",
         "titleNoProduct": "Gràcies! La teva aportació ja suma",
         "vouchersSoldOut": "Amb la teva compra s’han esgotat els vals!",
@@ -11276,8 +11349,8 @@
           "previewLabel": "Missatge que s’enviarà",
           "more": "Altres maneres de compartir",
           "donation": "He fet una aportació a «{title}», de {entity}. Ja va pel {pct} %. T’hi sumes?",
-          "course": "He fet una aportació a «{title}», de {entity}. Per al repte de {group} només {count, plural, one {falta # família} other {falten # famílies}}. T’hi sumes?",
-          "courseReward": "He fet una aportació a «{title}», de {entity}. Al repte de {group} només li {count, plural, one {falta # família} other {falten # famílies}} per aconseguir «{reward}». T’hi sumes?",
+          "course": "He fet una aportació a «{title}», de {entity}. Per al repte de {group} només {count, plural, one {falta # aportació} other {falten # aportacions}}. T’hi sumes?",
+          "courseReward": "He fet una aportació a «{title}», de {entity}. Al repte de {group} només li {count, plural, one {falta # aportació} other {falten # aportacions}} per aconseguir «{reward}». T’hi sumes?",
           "courseReached": "He fet una aportació a «{title}», de {entity}. El repte de {group} ja està aconseguit! T’hi sumes?",
           "tickets": "Ja tinc les meves entrades per a «{title}», de {entity}. Vens?",
           "vouchers": "He comprat vals de «{title}», de {entity}. T’hi sumes?"
@@ -13117,7 +13190,8 @@
         "debt_rules_updated": "Llindars propis de deute d’una entitat canviats",
         "image_removed_by_korum": "KORUM va retirar una imatge publicada",
         "course_report_downloaded": "Memòria del curs descarregada",
-        "referral_recorded": "Anotada l’entitat que va recomanar KORUM"
+        "referral_recorded": "Anotada l’entitat que va recomanar KORUM",
+        "challenges_updated": "Reptes per grups de tota l’entitat encesos o apagats"
       },
       "payment": {
         "chargeback": "Un cobrament va ser retornat a qui va pagar (retrocessió)",

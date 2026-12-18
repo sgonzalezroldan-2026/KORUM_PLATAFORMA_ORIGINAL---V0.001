@@ -318,7 +318,7 @@ export function toDetailData(row: InitiativeRow, context: DetailContext, now: Da
       enabled: row.rewardEnabled,
       rewardText: row.rewardText,
       target: row.targetFamiliesPerCourse,
-      lines: row.rewardEnabled ? buildCourseChallenge(row.courses, row.targetFamiliesPerCourse, order) : []
+      lines: row.rewardEnabled ? buildCourseChallenge(row.courses, row.targetFamiliesPerCourse, order, { includeEmpty: true }) : []
     }
   };
 }

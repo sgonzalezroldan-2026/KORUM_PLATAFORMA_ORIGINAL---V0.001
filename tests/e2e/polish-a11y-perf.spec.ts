@@ -256,8 +256,13 @@ test.describe('QA-X02 · teclado', () => {
   for (const path of ['/', '/cervantes', '/cervantes/iniciativas/1', '/login']) {
     test(`${path}: el primer Tab enseña «Saltar al contenido» y lleva al contenido principal`, async ({ page }) => {
       await page.goto(path);
-      await page.keyboard.press('Tab');
       const skip = page.locator('a[href="#contenido"]');
+      // N180 · Se espera a que React haya hidratado el enlace y el contenido antes del primer Tab: si el salto llega mientras el enrutador de Next aún arranca, este reescribe la URL
+      // (sin «#contenido») y el foco cae donde no toca; bajo carga (CI, muchas pruebas a la vez) pasaba a veces. La prueba sigue comprobando lo mismo, ya sin carreras.
+      const hydrated = (selector: string) => page.evaluate((css) => Object.keys(document.querySelector(css) ?? {}).some((key) => key.startsWith('__reactProps')), selector);
+      await expect.poll(() => hydrated('a[href="#contenido"]'), { timeout: 30_000 }).toBe(true);
+      await expect.poll(() => hydrated('#contenido'), { timeout: 30_000 }).toBe(true);
+      await page.keyboard.press('Tab');
       await expect(skip).toBeFocused();
       await expect(skip).toBeVisible();
       await page.keyboard.press('Enter');

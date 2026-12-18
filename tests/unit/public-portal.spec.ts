@@ -14,7 +14,8 @@ import {
   ticketsAvailable,
   type CardView
 } from '@/core/public/catalog';
-import { buildCourseChallenge, defaultGroupTemplate, findGroupBySlug, groupSlug, orderedGroupNames } from '@/core/public/course-challenge';
+import { buildCourseChallenge, defaultGroupTemplate, findGroupBySlug, groupSlug, isFinalStretch, orderedGroupNames, summarizeChallenge } from '@/core/public/course-challenge';
+import { effectiveRewardEnabled } from '@/core/public/challenge-switch';
 import { buildBreakdown, buildTicketInfo, localizeRow, toCardData, toDetailData, type InitiativeRow } from '@/core/public/view-model';
 import { OFFICIAL_SCHOOL_13_COURSES } from '@/types/korum.types';
 
@@ -202,6 +203,41 @@ describe('Regla 03 §6 · reto por curso solo en positivo', () => {
     expect(almost).toMatchObject({ reached: false, missing: 1, pct: 97 });
   });
 
+  it('con includeEmpty lleva todos los grupos en el orden de la entidad y los renombrados con aportaciones al final', () => {
+    const lines = buildCourseChallenge([{ groupName: '3º de Primaria', familiesCount: 28 }, { groupName: 'Curso antiguo', familiesCount: 3 }], 35, names, { includeEmpty: true });
+    expect(lines.map((line) => line.groupName)).toEqual([...names, 'Curso antiguo']);
+    expect(lines.find((line) => line.groupName === '1º de ESO')).toMatchObject({ familiesCount: 0, missing: 35, pct: 0, reached: false });
+    expect(lines.find((line) => line.groupName === 'Curso antiguo')).toMatchObject({ familiesCount: 3, slug: 'curso-antiguo' });
+    // Sin la opción, el comportamiento de siempre: solo los grupos que ya suman.
+    expect(buildCourseChallenge([{ groupName: '3º de Primaria', familiesCount: 28 }], 35, names)).toHaveLength(1);
+  });
+
+  it('resume la comunidad sin decir qué grupo ganó: aportaciones con grupo, grupos que suman y grupos con premio', () => {
+    const lines = buildCourseChallenge([{ groupName: '1º de ESO', familiesCount: 40 }, { groupName: '2º de ESO', familiesCount: 34 }, { groupName: '3º de ESO', familiesCount: 35 }], 35, names, { includeEmpty: true });
+    expect(summarizeChallenge(lines)).toEqual({ total: 109, groupsWithPoints: 3, reachedGroups: 2 });
+    expect(summarizeChallenge([])).toEqual({ total: 0, groupsWithPoints: 0, reachedGroups: 0 });
+  });
+
+  it('«Solo faltan…» es de la recta final: falta una cuarta parte del reto o menos, con enteros y sin decimales', () => {
+    expect(isFinalStretch(9, 35)).toBe(false);
+    expect(isFinalStretch(8, 35)).toBe(true);
+    expect(isFinalStretch(9, 36)).toBe(true);
+    expect(isFinalStretch(10, 36)).toBe(false);
+    expect(isFinalStretch(1, 4)).toBe(true);
+    expect(isFinalStretch(1, 3)).toBe(false);
+    expect(isFinalStretch(0, 35)).toBe(false);
+    expect(isFinalStretch(-1, 35)).toBe(false);
+    expect(isFinalStretch(5, 0)).toBe(false);
+    expect(isFinalStretch(Number.NaN, 35)).toBe(false);
+  });
+
+  it('el reto solo se enseña con el de la campaña y el de la entidad encendidos (interruptor de la entidad, decisión 266)', () => {
+    expect(effectiveRewardEnabled(true, true)).toBe(true);
+    expect(effectiveRewardEnabled(true, false)).toBe(false);
+    expect(effectiveRewardEnabled(false, true)).toBe(false);
+    expect(effectiveRewardEnabled(false, false)).toBe(false);
+  });
+
   it('un objetivo inválido no divide por cero', () => {
     for (const target of [0, -3, Number.NaN, 1.5]) {
       const [line] = buildCourseChallenge([{ groupName: '1º de ESO', familiesCount: 2 }], target, names);
@@ -342,7 +378,9 @@ describe('QA-F02 · datos de la tarjeta', () => {
     const detail = toDetailData(row({ courses: [{ groupName: '3º de Primaria', familiesCount: 28 }] }), { vertical: 'SCHOOL', participationGroupsJson: null, ticketFeeFixedCents: 45, ticketFeeBps: 200 }, NOW);
     expect(JSON.parse(JSON.stringify(detail))).toEqual(detail);
     expect(detail.closesAtIso).toBe(new Date(NOW.getTime() + 10 * DAY).toISOString());
-    expect(detail.challenge.lines).toHaveLength(1);
+    // Todos los grupos de la entidad (los 13 cursos y los 2 de comunidad): el desplegable «Mira cómo va tu curso» los lleva todos, aunque aún no sumen.
+    expect(detail.challenge.lines).toHaveLength(15);
+    expect(detail.challenge.lines.filter((line) => line.familiesCount > 0)).toHaveLength(1);
     expect(Object.keys(detail)).not.toEqual(expect.arrayContaining(['costMatCents', 'bracketFeeCents', 'guaranteeContributionCents']));
     expect(JSON.stringify(detail)).not.toMatch(/@|donorTaxId|guestEmail|iban/i);
   });

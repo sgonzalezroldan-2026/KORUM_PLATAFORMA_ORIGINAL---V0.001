@@ -3,6 +3,7 @@ import { paymentsOpen } from '@/core/checkout/payment-cutoff';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { CampaignFeedbackCard } from '@/components/panel/campaign-feedback-card';
 import { DashboardBoard } from '@/components/panel/dashboard-board';
+import { EntityPathCard } from '@/components/panel/entity-path-card';
 import { MedalKit } from '@/components/panel/medal-kit';
 import { MedalLevelUpCelebration } from '@/components/panel/medal-level-up-celebration';
 import { Model182Card } from '@/components/panel/model182-card';
@@ -12,6 +13,7 @@ import { WelcomeUrlCleanup } from '@/components/panel/welcome-url-cleanup';
 import { medalLevels } from '@/core/medals/medal-kit';
 import { isMedalCelebrationActive } from '@/core/medals/medal-progress';
 import { dashboardExemptReview, type DashboardInitiative } from '@/core/panel/dashboard';
+import { buildEntityPath } from '@/core/panel/entity-path';
 import { normalizeContactPhone } from '@/core/tax/contact-phone';
 import { model182Years } from '@/core/tax/model182-years';
 import { Link } from '@/i18n/navigation';
@@ -77,6 +79,9 @@ export default async function PanelHomePage({ params, searchParams }: { params: 
     exemptReview: dashboardExemptReview(item)
   }));
   const levels = medalLevels(tiers, org.medalRank, org.completedThisYear);
+  // «Vuestro camino en KORUM» (Sprint 5.27a, decisión 268): lo ven quienes firman por la entidad; el Super-Admin que entra al panel no.
+  const path = buildEntityPath({ kybStatus: org.kybStatus, readySigners: signers.filter((signer) => signer.status === 'ACTIVE').length, signatureMode: org.signatureMode, ...data.milestones });
+  const nextMedalLevel = org.hideBudgetSections ? undefined : levels.find((level) => level.state === 'NEXT');
   // Subida de nivel reciente (Sprint 5.18a): se celebra 30 días, dentro del mismo curso, con el nombre del nivel en el idioma de la persona.
   const reachedTier = isMedalCelebrationActive(org.medalRankReachedAt, org.medalRank, now, org.quotaPeriod) ? tiers.find((tier) => tier.rank === org.medalRank) : undefined;
   const { years, defaultYear } = model182Years(now);
@@ -123,13 +128,14 @@ export default async function PanelHomePage({ params, searchParams }: { params: 
         />
       ) : null}
 
+      {isSigner && !actor.isSuperadmin ? (
+        <EntityPathCard locale={locale} orgSlug={org.slug} path={path} signatureMode={org.signatureMode} forProfitSchool={org.forProfitSchool} nextMedal={nextMedalLevel ? { missing: nextMedalLevel.campaignsMissing, required: nextMedalLevel.campaignsRequired } : null} />
+      ) : null}
+
       <DashboardBoard
         orgSlug={org.slug}
         initiatives={initiatives}
         activeSponsors={data.activeSponsors}
-        readySigners={signers.filter((signer) => signer.status === 'ACTIVE').length}
-        kybStatus={org.kybStatus}
-        signatureMode={org.signatureMode}
         forProfitSchool={org.forProfitSchool}
         canCloseEarly={memberships.some((membership) => membership.role === 'DIRECTOR' || membership.role === 'COSIGNER')}
       />

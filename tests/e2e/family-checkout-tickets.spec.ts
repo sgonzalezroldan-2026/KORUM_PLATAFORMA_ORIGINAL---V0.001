@@ -116,7 +116,7 @@ test.describe('QA-F04 · checkout de invitado', () => {
     await expect(celebration).toContainText('Has pagado 10,00 €');
     await expect(celebration.getByRole('progressbar')).toBeVisible();
     await expect(celebration).toContainText(/Ya suman \d+ aportaciones/);
-    await expect(celebration).toContainText(/2º de ESO ya suma \d+ famil/);
+    await expect(celebration).toContainText(/2º de ESO ya suma \d+ aportaci/);
     // Tras pagar, WhatsApp es el botón principal, con el reto de su curso en positivo y el enlace del curso (Sprint 5.25a, R-05).
     const whatsapp = celebration.getByTestId('result-whatsapp');
     await expect(whatsapp).toHaveText(/Compartir por WhatsApp/);

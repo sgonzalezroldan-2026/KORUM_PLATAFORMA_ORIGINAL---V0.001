@@ -213,6 +213,11 @@ export function StudioFields({ draft, context, lock, rewardPresets, ticketFeeUni
         </summary>
       <fieldset disabled={allLocked} className="flex flex-col gap-3">
         <legend className="sr-only">{t('rewardTitle')}</legend>
+        {context.challengesEnabled === false ? (
+          <p className="rounded-xl bg-white p-3 text-sm font-semibold text-amber-950" data-testid="studio-challenges-off">
+            {t('rewardEntityOff')}
+          </p>
+        ) : null}
         <CheckboxField label={t('rewardEnabled')} hint={t('rewardHint')} checked={draft.rewardEnabled} onChange={(event) => onChange({ rewardEnabled: event.target.checked })} />
         <CheckboxField label={t('plaque')} checked={draft.plaqueEnabled} onChange={(event) => onChange({ plaqueEnabled: event.target.checked })} />
         {draft.rewardEnabled ? (

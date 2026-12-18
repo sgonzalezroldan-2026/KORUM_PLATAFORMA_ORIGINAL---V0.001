@@ -49,7 +49,8 @@ La landing y los textos legales versionados no cambian con esta regla. Una prueb
 | **Sello «Causa solidaria revisada por KORUM»** | Marca de la ficha, la tarjeta, el cartel y la tarjeta de WhatsApp de una campaña al 0 % que el Super-Admin aprobó de forma expresa. Dice que se revisó, nunca que se garantiza. |
 | **Condiciones económicas aceptadas** | Lo que la persona firmante que publica una campaña, un evento o una venta de vales acepta con su casilla: en euros, la comisión (o los Gastos de gestión digital), el mantenimiento, la pasarela y el total que retiene KORUM. Lo publicado las conserva hasta el final, aunque cambien las tarifas (Sprint 5.18). |
 | **Tarifas vigentes desde** | Fecha del último cambio de las tarifas generales, que la página de precios enseña. Un cambio vale al momento para lo que se publique desde entonces. |
-| **Reto colectivo** | Premio para un curso o equipo si suma un número de familias. Siempre en positivo. |
+| **Reto colectivo** | Premio para un curso, equipo o grupo si suma un número de aportaciones (una por pago con grupo; no cuenta familias distintas). Siempre en positivo: de entrada se ve una línea de toda la comunidad y las cifras de un solo grupo, el que elige la persona. La entidad puede apagarlo en cada campaña o para toda ella. |
+| **Vuestro camino en KORUM** | Los siete pasos que ven quienes firman por la entidad en su cuadro de mandos, del alta a la primera liquidación; completado, deja el sello «Camino completado». |
 | **Placa conmemorativa** | Reconocimiento físico opcional del logro, independiente del reto. |
 | **Quórum** | Número mínimo de firmas verificadas (`minVotes`) para que una idea pase a la doble firma. |
 | **Fase 0** | Moderación previa de una idea antes de hacerse pública. |

@@ -4,7 +4,8 @@ import { ImageRemovalLink } from './image-removal-link';
 import type { InitiativeDetailData } from '@/core/public/view-model';
 import { Link } from '@/i18n/navigation';
 import { checkoutPath, portalPath } from '@/lib/seo/portal-routes';
-import { CourseChallenge, HiddenBreakdownNotice, PublicBreakdown, TicketDetails } from './detail-sections';
+import { CourseChallengeCard } from './course-challenge-card';
+import { HiddenBreakdownNotice, PublicBreakdown, TicketDetails } from './detail-sections';
 import { canPay, ctaKey } from './initiative-card';
 import { CLOSING_FORMAT, CLOSING_TIME_FORMAT } from '@/lib/closing-format';
 import { PAYMENTS_CLOSE_MINUTES_BEFORE } from '@/core/checkout/payment-cutoff';
@@ -27,6 +28,8 @@ export interface InitiativeDetailProps {
   contentLang?: string;
   /** Si el Super-Admin decidió mostrar que la plataforma KORUM ayudó a conseguir la meta (Sprint 5.2); sin importe. */
   selfBoostShown?: boolean;
+  /** Grupo con el que se llegó (`?grupo=`), ya abierto en la tarjeta del reto; nunca texto de la URL. */
+  challengeGroup?: string | null;
 }
 
 /**
@@ -40,7 +43,7 @@ export interface InitiativeDetailProps {
  * Entradas y vales (Sprint 5.15, decisiones 83 y 105): sin frase de devolución (sus condiciones las acepta quien compra, con la casilla del pago), sin
  * «Independencia total de proveedores» y con «Venta hasta el…» en lugar de la fecha límite. La aportación «sin producto» conserva su aviso (decisión 64).
  */
-export function InitiativeDetail({ orgSlug, entityName, vertical, detail, shareUrl, groups, contentLang, selfBoostShown = false }: InitiativeDetailProps) {
+export function InitiativeDetail({ orgSlug, entityName, vertical, detail, shareUrl, groups, contentLang, selfBoostShown = false, challengeGroup = null }: InitiativeDetailProps) {
   const t = useTranslations('portal');
   const format = useFormatter();
   const money = useMoney();
@@ -193,7 +196,7 @@ export function InitiativeDetail({ orgSlug, entityName, vertical, detail, shareU
             )}
           </div>
 
-          {detail.challenge.enabled ? <CourseChallenge lines={detail.challenge.lines} rewardText={detail.challenge.rewardText} target={detail.challenge.target} vertical={vertical} closed={card.closed} /> : null}
+          {detail.challenge.enabled ? <CourseChallengeCard key={challengeGroup ?? ''} lines={detail.challenge.lines} rewardText={detail.challenge.rewardText} target={detail.challenge.target} vertical={vertical} closed={card.closed} initialGroup={challengeGroup} /> : null}
 
           <div className="korum-trust-vault space-y-2 px-5 py-3.5" data-testid="detail-vault">
             <p className="flex flex-wrap items-center gap-2 font-extrabold text-varsity-navy">

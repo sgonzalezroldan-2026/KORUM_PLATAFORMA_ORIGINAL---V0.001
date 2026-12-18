@@ -1175,6 +1175,9 @@ model Organization {
   /// alfabético y durante 12 meses desde cada donación. Lo cambia una persona firmante, con auditoría.
   sponsorThanksEnabled         Boolean              @default(false)
   participationGroupsJson      Json?
+  /// Retos por grupos de toda la entidad (Sprint 5.27a, decisión 266): apagado, ninguna ficha suya enseña el reto ni el pago pide el grupo, aunque la campaña
+  /// lo tenga activado en el Estudio. Lo cambia una persona firmante, con auditoría; los contadores ya guardados no se tocan.
+  challengesEnabled            Boolean              @default(true)
   minVotes                     Int                  @default(30)
   maxIdeaDays                  Int                  @default(45)
   brandPrimary                 String               @default("#FF5A43")

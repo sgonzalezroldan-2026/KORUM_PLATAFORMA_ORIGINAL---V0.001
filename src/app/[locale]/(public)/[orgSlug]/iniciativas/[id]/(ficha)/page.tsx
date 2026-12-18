@@ -102,6 +102,7 @@ export default async function InitiativePage({ params, searchParams }: PageProps
         groups={page.groups}
         contentLang={page.contentLang}
         selfBoostShown={page.selfBoostShown}
+        challengeGroup={page.challengeGroup}
       />
     </>
   );

@@ -166,7 +166,7 @@ describe('compartir por WhatsApp tras pagar (R-05)', () => {
   it('celebra el reto del curso en positivo, sin nombres ni comparaciones, y el enlace lleva el curso para su tarjeta', () => {
     renderWithIntl(<ResultShare {...base} course={{ name: '3º de Primaria', slug: '3-de-primaria', families: 28, target: 30, reward: 'una tarde de cine' }} />);
     const preview = screen.getByTestId('result-whatsapp-preview');
-    expect(preview).toHaveTextContent('Al reto de 3º de Primaria solo le faltan 2 familias para conseguir «una tarde de cine». ¿Te sumas?');
+    expect(preview).toHaveTextContent('Al reto de 3º de Primaria solo le faltan 2 aportaciones para conseguir «una tarde de cine». ¿Te sumas?');
     const href = screen.getByTestId('result-whatsapp').getAttribute('href')!;
     expect(href).toBe(whatsappShareUrl(preview.textContent!.replace('Mensaje que se enviará: ', ''), buildShareUrl(base.url, '3-de-primaria')));
     expect(screen.getByRole('button', { name: /Otras formas de compartir/ })).toBeInTheDocument();
@@ -180,9 +180,9 @@ describe('compartir por WhatsApp tras pagar (R-05)', () => {
     expect(screen.getByTestId('result-whatsapp-preview').textContent).toContain('Ya va el 75 %. ¿Te sumas?');
   });
 
-  it('un reto con objetivo 0 cuenta como una familia, como la pegatina de la página', () => {
+  it('un reto con objetivo 0 cuenta como una aportación, como la pegatina de la página', () => {
     const { unmount } = renderWithIntl(<ResultShare {...base} course={{ name: '3º de Primaria', slug: '3-de-primaria', families: 0, target: 0, reward: null }} />);
-    expect(screen.getByTestId('result-whatsapp-preview')).toHaveTextContent('Para el reto de 3º de Primaria solo falta 1 familia');
+    expect(screen.getByTestId('result-whatsapp-preview')).toHaveTextContent('Para el reto de 3º de Primaria solo falta 1 aportación');
     unmount();
     renderWithIntl(<ResultShare {...base} course={{ name: '3º de Primaria', slug: '3-de-primaria', families: 1, target: 0, reward: null }} />);
     expect(screen.getByTestId('result-whatsapp-preview')).toHaveTextContent('¡El reto de 3º de Primaria ya está conseguido!');

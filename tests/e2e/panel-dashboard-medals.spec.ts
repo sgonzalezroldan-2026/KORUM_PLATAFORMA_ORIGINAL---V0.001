@@ -69,9 +69,11 @@ test.describe('Panel de la entidad: cuadro de mandos, medallas y Modelo 182', ()
     await expect(page.getByText('Presidencia del AMPA/AFA · Marta Soler')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Cuadro de mandos' })).toHaveAttribute('aria-current', 'page');
     await expect(page.getByRole('heading', { name: 'Vuestra primera campaña empieza aquí' })).toBeVisible();
-    const steps = page.getByRole('list', { name: 'Pasos hasta la primera campaña' }).getByRole('listitem');
-    await expect(steps).toHaveCount(3);
-    await expect(steps.nth(0)).toContainText('Falta que la otra persona firmante');
+    // «Vuestro camino en KORUM» (Sprint 5.27a) sustituye a los tres pasos de antes: siete pasos, el alta hecha y la firma pendiente dicha con palabras.
+    const steps = page.getByRole('list', { name: 'Los siete pasos de vuestro camino' }).getByRole('listitem');
+    await expect(steps).toHaveCount(7);
+    await expect(steps.nth(0)).toContainText('Hecho');
+    await expect(page.getByTestId('entity-path').locator('[data-step="signers"]')).toContainText('Falta que la otra persona firmante');
     await expect(page.getByRole('button', { name: /Filtrar/ })).toHaveCount(0);
     // Medallas: aún ninguna conseguida, así que no hay kit y se explica en positivo qué falta. Van plegadas bajo el cuadro de mandos.
     await openFold(page, 'medals-fold');

@@ -3623,37 +3623,9 @@
       },
       "empty": {
         "title": "Your first campaign starts here",
-        "description": "Once the signatures and the organisation’s documents are ready, you’ll create your first campaign in the Studio. In the meantime, here’s what is missing.",
-        "stepsLabel": "Steps to your first campaign",
-        "steps": {
-          "signers": {
-            "title": "The signatories",
-            "done": "The signatories are ready.",
-            "todo": "The other signatory still needs to activate their account and two-step verification.",
-            "todoSingle": "You still need to activate your two-step verification to be able to sign."
-          },
-          "documents": {
-            "title": "Organisation documents",
-            "done": "Verified: you can publish campaigns with payments.",
-            "todo": "The organisation’s documents are still missing (tax ID, statutes or minutes, ID of the person representing the organisation and account ownership certificate) before you can publish the first campaign with payments.",
-            "cta": "Go to the documents",
-            "review": "Sent: they are under review and we’ll let you know by email.",
-            "doneSchool": "Verified: you can publish paid sales.",
-            "todoSchool": "The organisation’s documents are missing (tax ID, statutes or deeds, ID of the representative and account ownership certificate) to publish your first paid sale."
-          },
-          "studio": {
-            "title": "Create the campaign",
-            "done": "The campaign is created.",
-            "todo": "In the editing Studio you will design the campaign, with its budget balanced to the cent, and publish it once the documents are verified.",
-            "cta": "Open the editing Studio",
-            "doneSchool": "The initiative has been created.",
-            "todoSchool": "In the Editing Studio you’ll prepare your ticket or voucher sale and publish it once the documents are verified.",
-            "titleSchool": "Create the initiative"
-          }
-        },
+        "description": "Once the signatures and the organisation’s documents are ready, you’ll create your first campaign in the Studio.",
         "titleSchool": "Your first initiative starts here",
-        "descriptionSchool": "Once the signatures and the organisation’s documents are ready, you’ll prepare your first initiative in the Studio. In the meantime, here’s what is missing.",
-        "stepsLabelSchool": "Steps to your first initiative"
+        "descriptionSchool": "Once the signatures and the organisation’s documents are ready, you’ll prepare your first initiative in the Studio."
       },
       "newInitiative": "+ New campaign",
       "newTicketing": "+ New event",
@@ -4871,6 +4843,22 @@
         "savedOn": "Saved: we will send you the reminders.",
         "savedOff": "Saved: we will not send you more reminders.",
         "failed": "It could not be saved. Try again."
+      },
+      "challenges": {
+        "stateOn": "Group challenges are on",
+        "stateOff": "Group challenges are off",
+        "descriptionOn": "Each initiative with a challenge shows how many contributions each class, team or group has gathered, and the payment asks people to choose one. You can turn them off for the whole organisation whenever you like.",
+        "descriptionOff": "No page of the organisation shows the challenge and the payment does not ask for the group. What each group had already gathered is kept and shows again if you turn them back on.",
+        "turnOff": "Turn off challenges for the whole organisation",
+        "turnOn": "Turn challenges on",
+        "savedOn": "Challenges on: they show again on the pages and at payment.",
+        "savedOff": "Challenges off: no page shows them and the payment no longer asks for the group.",
+        "errors": {
+          "FORBIDDEN": "Only a signatory of the organisation can change this, with their second factor, and not while the organisation is suspended.",
+          "INVALID_INPUT": "We did not understand the change. Reload the page and try again.",
+          "UNCHANGED": "It was already like that: someone else has just changed it. Reload the page.",
+          "failed": "The change could not be made. Try again."
+        }
       }
     },
     "fund": {
@@ -5217,13 +5205,14 @@
         "rewardPreset": "Challenge prize",
         "rewardCustom": "Write your own prize…",
         "rewardCustomLabel": "Challenge prize",
-        "targetFamilies": "Target families per group",
+        "targetFamilies": "Target contributions per group",
         "amountInvalid": "Enter a valid amount, for example 1,250.50",
         "amountNegative": "The amount cannot be negative",
         "amountTooBig": "The amount is too large",
         "publicTitle": "What families see",
         "closesOnHintExempt": "As the review can take {review} days, a 0% campaign must close at least {days} days from today.",
-        "rewardOn": "On"
+        "rewardOn": "On",
+        "rewardEntityOff": "Challenges are off for the whole organisation (in Settings, “Groups”): this campaign will not show its challenge while they stay off, even if you leave it on here."
       },
       "board": {
         "label": "Campaign TCO board",
@@ -6892,6 +6881,74 @@
       "thanks": "Thank you for telling us.",
       "skipped": "Fine. We won’t ask about this campaign again.",
       "failed": "We could not save your answer. Please try again in a while."
+    },
+    "path": {
+      "title": "Your path with KORUM",
+      "intro": "Seven steps, from signing up to your first payout. Each one says whether it is done, and the next one takes you to where it is done.",
+      "stepsLabel": "The seven steps of your path",
+      "state": {
+        "done": "Done",
+        "review": "Under review",
+        "next": "Next step",
+        "pending": "Later"
+      },
+      "complete": {
+        "stamp": "Path completed",
+        "text": "You have been through all seven steps, from signing up to your first payout. Congratulations!",
+        "cta": "Upload a Before and After"
+      },
+      "steps": {
+        "registered": {
+          "title": "Organisation signed up",
+          "done": "First step done: you are already on KORUM."
+        },
+        "documents": {
+          "title": "Organisation documents verified",
+          "done": "Verified: you can publish campaigns with payments.",
+          "todo": "The organisation’s documents are still missing (tax ID, statutes or minutes, ID of the person representing the organisation and account ownership certificate) before you can publish the first campaign with payments.",
+          "review": "Sent: they are under review and we’ll let you know by email.",
+          "cta": "Go to the documents",
+          "doneSchool": "Verified: you can publish paid sales.",
+          "todoSchool": "The organisation’s documents are missing (tax ID, statutes or deeds, ID of the representative and account ownership certificate) to publish your first paid sale."
+        },
+        "signers": {
+          "title": "Signatories ready",
+          "done": "The signatories are ready.",
+          "todo": "The other signatory still needs to activate their account and two-step verification.",
+          "todoSingle": "You still need to activate your two-step verification to be able to sign.",
+          "cta": "Go to the team"
+        },
+        "published": {
+          "title": "First initiative published",
+          "titleSchool": "First event or voucher sale published",
+          "done": "You have published your first initiative.",
+          "doneSchool": "You have published your first event or voucher sale.",
+          "todo": "In the editing Studio you will design the campaign, with its budget balanced to the cent, and publish it once the documents are verified.",
+          "todoSchool": "In the Editing Studio you’ll prepare your ticket or voucher sale and publish it once the documents are verified.",
+          "cta": "Open the editing Studio"
+        },
+        "firstContribution": {
+          "title": "First contribution",
+          "done": "You have received your first contribution. Thank you to everyone who joined in!",
+          "todo": "Share the organisation’s page so families can find your initiative.",
+          "cta": "See and share your page"
+        },
+        "goalReached": {
+          "title": "First goal reached",
+          "titleSchool": "First event held or voucher sale closed",
+          "done": "First goal reached! A good moment to celebrate with the community.",
+          "doneSchool": "First sale achieved! A good moment to celebrate with the community.",
+          "todo": "When an initiative reaches its goal, we’ll celebrate it here.",
+          "todoSchool": "When your first event takes place or your voucher sale closes with sales, you’ll see it here."
+        },
+        "payout": {
+          "title": "First payout",
+          "done": "You have received what was raised. Upload your Before and After to celebrate what you achieved.",
+          "todo": "With the first payout you’ll receive what was raised and can upload the Before and After of the improvement.",
+          "cta": "Go to Payouts",
+          "ctaDone": "Upload the Before and After"
+        }
+      }
     }
   },
   "gate": {
@@ -10813,20 +10870,36 @@
         "heading": "Group challenge: let’s unlock “{reward}”",
         "headingClosed": "Group challenge: “{reward}”",
         "headingNoReward": "Group challenge",
-        "intro": "When a {unit} reaches {target} participating families, the reward is unlocked for that whole {unit}.",
-        "introClosed": "Each {unit} that reached {target} participating families unlocked the reward for that whole {unit}.",
+        "intro": "When a {unit} reaches {target, plural, one {# contribution} other {# contributions}}, the reward is unlocked for that whole {unit}.",
+        "introClosed": "Each {unit} that reached {target, plural, one {# contribution} other {# contributions}} unlocked the reward for that whole {unit}.",
         "unit": {
           "SCHOOL": "class",
           "SPORTS_CLUB": "team",
           "CULTURAL": "group"
         },
-        "line": "{group} has already gathered {count, plural, one {# family} other {# families}} · challenge: {target}",
-        "lineClosed": "{group} reached {count, plural, one {# family} other {# families}}",
-        "missing": "{missing, plural, one {Just # family to go} other {Just # families to go}}",
+        "line": "{group} has already gathered {count, plural, one {# contribution} other {# contributions}} · challenge: {target}",
+        "lineClosed": "{group} reached {count, plural, one {# contribution} other {# contributions}}",
         "reached": "🎉 Challenge achieved!",
         "progress": "Progress of {group}",
-        "empty": "No group has started the challenge yet. Your contribution could be the first for your group.",
-        "emptyClosed": "The group challenge has ended. Thanks for following this initiative!"
+        "empty": "The challenge has just started! Choose your {unit} when you contribute and you’ll be the one to open its scoreboard.",
+        "emptyClosed": "The group challenge has ended. Thanks for following this initiative!",
+        "unitPlural": {
+          "SCHOOL": "classes",
+          "SPORTS_CLUB": "teams",
+          "CULTURAL": "groups"
+        },
+        "community": "{count, plural, one {# contribution so far} other {# contributions so far}} from {groups, plural, one {# {unit}} other {# {unitPlural}}}",
+        "communityClosed": "{count, plural, one {# contribution was made} other {# contributions were made}} from {groups, plural, one {# {unit}} other {# {unitPlural}}}",
+        "communityNote": "It only counts contributions where a {unit} was chosen.",
+        "reachedGroups": "{count, plural, one {🎉 # {unit} has already unlocked its reward} other {🎉 # {unitPlural} have already unlocked their reward}}",
+        "reachedGroupsClosed": "{count, plural, one {🎉 # {unit} unlocked its reward} other {🎉 # {unitPlural} unlocked their reward}}",
+        "pickLabel": "See how your {unit} is doing",
+        "pickPlaceholder": "Choose your {unit}",
+        "missingReward": "{missing, plural, one {# more contribution} other {# more contributions}} to unlock “{reward}”",
+        "missingNoReward": "{missing, plural, one {# more contribution} other {# more contributions}} to reach the challenge",
+        "missingFinal": "{missing, plural, one {Just # contribution to go} other {Just # contributions to go}}",
+        "groupEmpty": "Be the one to open the scoreboard for {group}: choose it when you contribute.",
+        "groupEmptyClosed": "There were no contributions for {group} in this challenge."
       },
       "cta": {
         "contribute": "Contribute to this initiative",
@@ -10894,8 +10967,8 @@
       "tickets": "{sold} of {max} tickets sold",
       "daysLeft": "{count, plural, =0 {Closes today} one {# day left} other {# days left}}",
       "goalReached": "Goal reached!",
-      "challengeMissing": "{missing, plural, one {Just # family to go} other {Just # families to go}} for {group} to unlock {reward}!",
-      "challengeMissingNoReward": "{missing, plural, one {Just # family to go} other {Just # families to go}} for {group} to reach the challenge!",
+      "challengeMissing": "{missing, plural, one {Just # contribution to go} other {Just # contributions to go}} for {group} to unlock {reward}!",
+      "challengeMissingNoReward": "{missing, plural, one {Just # contribution to go} other {Just # contributions to go}} for {group} to reach the challenge!",
       "challengeReached": "{group} has already unlocked “{reward}”",
       "challengeReachedNoReward": "{group} has already reached the challenge",
       "forEntity": "with {entity}",
@@ -11253,14 +11326,14 @@
         "soldOut": "Your purchase has sold out the event!",
         "count": "{count, plural, one {# contribution so far} other {# contributions so far}}",
         "progressLabel": "Progress of “{title}”",
-        "group": "{group} already has {count, plural, one {# family} other {# families}} · challenge: {target}",
+        "group": "{group} already has {count, plural, one {# contribution} other {# contributions}} · challenge: {target}",
         "receipt": "We have emailed you the receipt.",
         "ticketsEmail": "We have also emailed it to you, with a link to open it whenever you like.",
         "viewPass": "View and print my ticket",
         "serial": "Code {serial}",
         "share": "Share the initiative so more families join in.",
         "pct": "{pct}% reached",
-        "groupReached": "{group} has reached its challenge with {count, plural, one {# family} other {# families}}!",
+        "groupReached": "{group} has reached its challenge with {count, plural, one {# contribution} other {# contributions}}!",
         "titleVouchers": "Done! Your vouchers are yours",
         "titleNoProduct": "Thank you! Your contribution already counts",
         "vouchersSoldOut": "Your purchase sold out the vouchers!",
@@ -11276,8 +11349,8 @@
           "previewLabel": "Message that will be sent",
           "more": "Other ways to share",
           "donation": "I’ve chipped in to “{title}” at {entity}. It’s already at {pct}%. Will you join in?",
-          "course": "I’ve chipped in to “{title}” at {entity}. The {group} challenge only {count, plural, one {needs # more family} other {needs # more families}}. Will you join in?",
-          "courseReward": "I’ve chipped in to “{title}” at {entity}. The {group} challenge only {count, plural, one {needs # more family} other {needs # more families}} to get “{reward}”. Will you join in?",
+          "course": "I’ve chipped in to “{title}” at {entity}. The {group} challenge only {count, plural, one {needs # more contribution} other {needs # more contributions}}. Will you join in?",
+          "courseReward": "I’ve chipped in to “{title}” at {entity}. The {group} challenge only {count, plural, one {needs # more contribution} other {needs # more contributions}} to get “{reward}”. Will you join in?",
           "courseReached": "I’ve chipped in to “{title}” at {entity}. The {group} challenge is already done! Will you join in?",
           "tickets": "I’ve got my tickets for “{title}” at {entity}. Are you coming?",
           "vouchers": "I’ve bought vouchers from “{title}” at {entity}. Will you join in?"
@@ -13117,7 +13190,8 @@
         "debt_rules_updated": "Own debt thresholds of an organisation changed",
         "image_removed_by_korum": "KORUM removed a published image",
         "course_report_downloaded": "Yearly report downloaded",
-        "referral_recorded": "Referring organisation recorded"
+        "referral_recorded": "Referring organisation recorded",
+        "challenges_updated": "Group challenges turned on or off for the whole organisation"
       },
       "payment": {
         "chargeback": "A charge was returned to the person who paid (chargeback)",

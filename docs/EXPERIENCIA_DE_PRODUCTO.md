@@ -228,6 +228,7 @@ Carga: siempre **esqueletos** con la forma del contenido; nunca pantallas en bla
 
 - **De tú, cálido, breve, concreto.** Una idea por frase. Verbos de acción en los botones (*Aportar 25 €*, *Firmar ahora*).
 - **Sí:** *"Con tu aportación, 3ºB está más cerca de su tarde de cine."* · *"Si no llegamos a la meta, te devolvemos el 100 %."*
+- **Sí, en el reto por grupos (Sprint 5.27a):** *"Ya van 103 aportaciones de 4 cursos"* de entrada y, solo si la persona elige su curso, *"3ºB ya suma 28 aportaciones · reto: 35"*; nunca dos cursos a la vez.
 - **No:** *"Faltan las aportaciones de 7 familias de 3ºB."* · *"Tu deuda"* · *"propina"* · jerga como *"split transfer"* o *"escrow"* en público.
 - Números siempre con su unidad y formato del idioma; fechas relativas cuando ayudan (*"quedan 5 días"*).
 

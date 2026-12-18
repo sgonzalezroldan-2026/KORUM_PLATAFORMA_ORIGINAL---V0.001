@@ -1,4 +1,5 @@
 import { liveExemptionLots } from '@/core/finance/exemption-lots';
+import { ENTITY_PAID_STATUSES, ENTITY_PUBLISHED_STATUSES, ENTITY_REACHED_STATUSES } from '@/core/measure/metrics-rules';
 import { isForProfitSchool } from '@/core/onboarding/for-profit-school';
 import { lastValidDayOf } from '@/core/finance/exemption-rules';
 import type { KorumPrismaClient } from '@/lib/prisma';
@@ -112,8 +113,22 @@ async function loadMenuContent(db: KorumPrismaClient, organizationId: string, no
 /** Cuadro de mandos: las iniciativas de la entidad (todas, sin PIN de portería) y los comercios activos. */
 export async function getDashboardData(db: KorumPrismaClient, actor: SessionActor, organizationId: string, now: Date) {
   const initiatives = await listInitiatives(db, actor, organizationId);
-  const activeSponsors = await countActiveSponsors(db, organizationId, now);
-  return { initiatives, activeSponsors };
+  const [activeSponsors, milestones] = await Promise.all([countActiveSponsors(db, organizationId, now), getEntityMilestones(db, organizationId)]);
+  return { initiatives, activeSponsors, milestones };
+}
+
+/**
+ * Los hitos de la entidad para «Vuestro camino en KORUM» (Sprint 5.27a, decisión 268): si ya publicó, cobró una aportación, consiguió una meta y recibió una liquidación, con las
+ * mismas definiciones que «Medición». Solo cuatro sí o no sobre lo suyo; se lee tras la guardia de `listInitiatives`. Sin tablas nuevas.
+ */
+async function getEntityMilestones(db: KorumPrismaClient, organizationId: string) {
+  const [published, paid, goalReached, paidOut] = await Promise.all([
+    db.initiative.findFirst({ where: { organizationId, status: { in: [...ENTITY_PUBLISHED_STATUSES] } }, select: { id: true } }),
+    db.contribution.findFirst({ where: { organizationId, status: { in: [...ENTITY_PAID_STATUSES] } }, select: { id: true } }),
+    db.initiative.findFirst({ where: { organizationId, OR: [{ goalReachedAt: { not: null } }, { status: { in: [...ENTITY_REACHED_STATUSES] } }] }, select: { id: true } }),
+    db.escrowPayout.findFirst({ where: { organizationId, status: 'EXECUTED' }, select: { id: true } })
+  ]);
+  return { published: published !== null, paid: paid !== null, goalReached: goalReached !== null, paidOut: paidOut !== null };
 }
 
 /** Comercios amigos activos: cobrados, aprobados por el centro y dentro de su vigencia. */

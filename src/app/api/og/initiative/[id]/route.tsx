@@ -18,7 +18,7 @@ import { ogEntityLogo } from '@/services/portal/og-entity-logo';
 /**
  * Tarjeta para WhatsApp y redes de una iniciativa (`/api/og/initiative/12?locale=es&grupo=3-primaria&v=1730000000000`), 1200×630. Diseño plano
  * (azul marino, oro y marfil, sin fotografías), así que pesa unos pocos KB, muy por debajo de los 300 KB que admite WhatsApp (QA-F02). Dibuja
- * el avance real, los días que quedan y, si `grupo` es un curso, equipo o grupo que ya suma familias, su reto **en positivo y sin nombres**.
+ * el avance real, los días que quedan y, si `grupo` es un curso, equipo o grupo que ya suma aportaciones, su reto **en positivo y sin nombres**.
  * El texto de la URL nunca se dibuja: `locale` y `grupo` solo se comparan con valores conocidos. `v` solo versiona la caché de WhatsApp. Si la entidad
  * tiene logotipo (Sprint 4.2e), va a la derecha, sobre marfil: la entidad lidera y KORUM pone la tecnología (co-branding de la skill de marca). Si la
  * campaña tiene imagen (Sprint 4.4c), entra como una miniatura cuadrada junto al título; como la salida es un PNG y una fotografía lo engorda, si con ella

@@ -1,7 +1,7 @@
 import { calendarDaysBetween } from '@/core/finance/entity-debt-rules';
 import { campaignReminderStage, type CampaignReminderKind } from '@/core/entity/reminder-rules';
 import type { CampaignRatingName } from '@/core/measure/funnel-rules';
-import { ATTENTION_LIST_MAX, bpsOf, entityFunnel, isInactive, median, type EntityFunnelStage, type EntityProgress } from '@/core/measure/metrics-rules';
+import { ATTENTION_LIST_MAX, bpsOf, ENTITY_PAID_STATUSES, ENTITY_PUBLISHED_STATUSES, ENTITY_REACHED_STATUSES, entityFunnel, isInactive, median, type EntityFunnelStage, type EntityProgress } from '@/core/measure/metrics-rules';
 import type { Db } from '@/lib/db';
 
 /**
@@ -50,11 +50,11 @@ export interface EntityMetrics {
   slow: SlowCampaignRow[];
 }
 
-/** Estados de una campaña publicada: lo que ya no es borrador ni se canceló antes de recaudar. */
-const PUBLISHED_STATUSES = ['FUNDRAISING', 'GOAL_REACHED', 'CLOSED', 'EXPIRED', 'RESIZE_VOTING', 'REFUNDING', 'REFUNDED'] as const;
+// Qué cuenta como publicada, conseguida y pagada se comparte con «Vuestro camino en KORUM» del panel (`metrics-rules.ts`).
+const PUBLISHED_STATUSES = ENTITY_PUBLISHED_STATUSES;
 const FINISHED_STATUSES = ['GOAL_REACHED', 'CLOSED', 'EXPIRED', 'REFUNDING', 'REFUNDED'] as const;
-const REACHED_STATUSES = ['GOAL_REACHED', 'CLOSED'] as const;
-const PAID_STATUSES = ['COMPLETED', 'REFUND_PENDING', 'REFUNDED', 'CHARGEBACK'] as const;
+const REACHED_STATUSES = ENTITY_REACHED_STATUSES;
+const PAID_STATUSES = ENTITY_PAID_STATUSES;
 const ACTIVE_WINDOW_DAYS = 30;
 
 export async function loadEntityMetrics(db: Db, since: Date | null, now: Date, listMax: number = ATTENTION_LIST_MAX): Promise<EntityMetrics> {

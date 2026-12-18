@@ -113,21 +113,3 @@ export function progressPercent(raisedCents: number, goalCents: number): number 
 export function hasPublicPage(status: DashboardStatus): boolean {
   return status === 'FUNDRAISING' || status === 'GOAL_REACHED' || status === 'CLOSED';
 }
-
-export type FirstCampaignStepKey = 'signers' | 'documents' | 'studio';
-export interface FirstCampaignStep {
-  key: FirstCampaignStepKey;
-  done: boolean;
-}
-
-/**
- * Pasos del estado vacío guiado: lo que falta antes de publicar la primera campaña. Las firmas listas (las dos, o solo la de Dirección con firma única), los documentos del titular
- * verificados y, por último, crear la campaña en el Estudio (siempre pendiente mientras no haya ninguna iniciativa).
- */
-export function firstCampaignSteps(input: { readySigners: number; kybStatus: string; signatureMode?: 'DOUBLE' | 'SINGLE' }): FirstCampaignStep[] {
-  return [
-    { key: 'signers', done: input.readySigners >= (input.signatureMode === 'SINGLE' ? 1 : 2) },
-    { key: 'documents', done: input.kybStatus === 'VERIFIED' },
-    { key: 'studio', done: false }
-  ];
-}

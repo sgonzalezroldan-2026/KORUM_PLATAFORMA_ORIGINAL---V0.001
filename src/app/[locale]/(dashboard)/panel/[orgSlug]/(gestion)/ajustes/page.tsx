@@ -11,6 +11,7 @@ import { exitNeedsAcknowledgement } from '@/core/entity/standing-rules';
 import { debtReference } from '@/core/finance/entity-debt-rules';
 import { isForProfitSchool } from '@/core/onboarding/for-profit-school';
 import { formatCents } from '@/core/finance/money';
+import { ChallengesSwitch } from '@/components/panel/challenges-switch';
 import { ParticipationGroupsForm } from '@/components/panel/participation-groups-form';
 import { RecommendSection } from '@/components/panel/recommend-section';
 import { ReferrerForm } from '@/components/panel/referrer-form';
@@ -208,7 +209,10 @@ export default async function EntitySettingsPage({ params }: { params: Promise<{
           <p className="max-w-3xl text-sm text-ink-soft">{t('groups.intro')}</p>
         </header>
         <ApprovalsNoticeProvider>
-          <ParticipationGroupsForm orgSlug={organization.slug} blocks={data.groups.blocks} template={data.groups.template} canEdit={settingsEditable} />
+          <div className="flex flex-col gap-4">
+            <ChallengesSwitch orgSlug={organization.slug} enabled={data.challengesEnabled} canEdit={settingsEditable} />
+            <ParticipationGroupsForm orgSlug={organization.slug} blocks={data.groups.blocks} template={data.groups.template} canEdit={settingsEditable} />
+          </div>
         </ApprovalsNoticeProvider>
       </section>
 

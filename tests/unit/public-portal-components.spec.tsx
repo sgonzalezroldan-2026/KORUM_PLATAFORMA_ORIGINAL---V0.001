@@ -2,7 +2,8 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { CourseChallenge, PublicBreakdown, TicketDetails } from '@/components/portal/detail-sections';
+import { CourseChallengeCard } from '@/components/portal/course-challenge-card';
+import { PublicBreakdown, TicketDetails } from '@/components/portal/detail-sections';
 import { InitiativeCard } from '@/components/portal/initiative-card';
 import { InitiativeCatalog } from '@/components/portal/initiative-catalog';
 import { buildShareUrl } from '@/core/public/whatsapp';
@@ -176,45 +177,134 @@ describe('QA-F02 · tarjeta de iniciativa', () => {
   });
 });
 
-describe('Regla 03 §6 · el reto se cuenta solo en positivo', () => {
-  const lines = buildCourseChallenge([{ groupName: '3º de Primaria', familiesCount: 28 }, { groupName: '1º de ESO', familiesCount: 40 }], 35, orderedGroupNames('SCHOOL', null));
+describe('Regla 03 §6 · el reto se cuenta solo en positivo y un grupo cada vez (decisiones 266 y 267)', () => {
+  const names = orderedGroupNames('SCHOOL', null);
+  const rows = [
+    { groupName: '1º de Primaria', familiesCount: 14 },
+    { groupName: '3º de Primaria', familiesCount: 28 },
+    { groupName: '1º de ESO', familiesCount: 40 }
+  ];
+  const lines = buildCourseChallenge(rows, 35, names, { includeEmpty: true });
+  const Card = (props: Partial<Parameters<typeof CourseChallengeCard>[0]> = {}) => <CourseChallengeCard lines={lines} rewardText="Tarde de cine" target={35} vertical="SCHOOL" {...props} />;
 
-  it('«3º de Primaria ya suma 28 familias · reto: 35» y «Solo faltan 7 familias»', () => {
-    renderWithIntl(<CourseChallenge lines={lines} rewardText="Tarde de cine" target={35} vertical="SCHOOL" />);
-    expect(screen.getByText('3º de Primaria ya suma 28 familias · reto: 35')).toBeInTheDocument();
-    expect(screen.getByText('Solo faltan 7 familias')).toBeInTheDocument();
-    expect(screen.getByText('🎉 ¡Reto conseguido!')).toBeInTheDocument();
+  it('de entrada, una sola línea de toda la comunidad y cuántos grupos ya ganaron su premio, sin cifras de ningún grupo', () => {
+    const { container } = renderWithIntl(<Card />);
+    expect(screen.getByText('Ya van 82 aportaciones de 3 cursos')).toBeInTheDocument();
+    expect(screen.getByText('🎉 1 curso ya ha desbloqueado su premio')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /Tarde de cine/ })).toBeInTheDocument();
-  });
-
-  it('nunca nombra importes, clasificaciones ni a quien no ha aportado', () => {
-    const { container } = renderWithIntl(<CourseChallenge lines={lines} rewardText="Tarde de cine" target={35} vertical="SCHOOL" />);
+    expect(container.querySelector('[data-group]')).toBeNull();
+    expect(container.textContent).not.toMatch(/ya suma|1º de ESO ya|28 aportaciones|14 aportaciones/);
     expect(container.textContent).not.toMatch(/€|ranking|último|peor|no han aportado|no ha aportado/i);
   });
 
-  it('sin grupos que hayan empezado invita a ser el primero, sin culpar a nadie', () => {
-    renderWithIntl(<CourseChallenge lines={[]} rewardText={null} target={35} vertical="SPORTS_CLUB" />);
-    expect(screen.getByText(/Tu aportación puede ser la primera de tu grupo/)).toBeInTheDocument();
-    expect(screen.getByText(/Cuando un equipo llega a 35 familias/)).toBeInTheDocument();
+  it('el desplegable lleva todos los grupos en el orden de la entidad y solo el elegido está en la página, nunca dos a la vez', async () => {
+    const { container } = renderWithIntl(<Card />);
+    const select = screen.getByRole('combobox', { name: 'Mira cómo va tu curso' });
+    const options = within(select).getAllByRole('option').map((option) => option.textContent);
+    expect(options).toEqual(['Elige tu curso', ...names]);
+    await userEvent.selectOptions(select, '3-primaria');
+    expect(screen.getByText('3º de Primaria ya suma 28 aportaciones · reto: 35')).toBeInTheDocument();
+    expect(container.querySelectorAll('[data-group]')).toHaveLength(1);
+    await userEvent.selectOptions(select, '1-primaria');
+    expect(container.querySelectorAll('[data-group]')).toHaveLength(1);
+    expect(screen.queryByText(/3º de Primaria ya suma/)).toBeNull();
+    expect(screen.getByText('1º de Primaria ya suma 14 aportaciones · reto: 35')).toBeInTheDocument();
+    await userEvent.selectOptions(select, '');
+    expect(container.querySelector('[data-group]')).toBeNull();
   });
 
-  it('N119 · con la iniciativa cerrada no invita a aportar: el reto terminó, cada grupo en pasado y sin «Solo faltan»', () => {
-    const { container, unmount } = renderWithIntl(<CourseChallenge lines={[]} rewardText={null} target={35} vertical="SCHOOL" closed />);
-    expect(screen.getByText('El reto por grupos ya ha terminado. ¡Gracias por seguir de cerca esta iniciativa!')).toBeInTheDocument();
-    expect(container.textContent).not.toMatch(/Tu aportación/);
-    unmount();
-    const closed = renderWithIntl(<CourseChallenge lines={lines} rewardText="Tarde de cine" target={35} vertical="SCHOOL" closed />);
-    expect(screen.getByRole('heading', { name: 'Reto colectivo: «Tarde de cine»' })).toBeInTheDocument();
-    expect(screen.getByText(/Cada curso que llegaba a 35 familias participantes desbloqueaba el premio/)).toBeInTheDocument();
-    expect(screen.getByText('3º de Primaria sumó 28 familias')).toBeInTheDocument();
+  it('lo que falta: «Faltan N… para «premio»» y «Solo faltan…» solo en la recta final; un grupo conseguido lo celebra', async () => {
+    renderWithIntl(<Card />);
+    const select = screen.getByRole('combobox');
+    await userEvent.selectOptions(select, '1-primaria');
+    expect(screen.getByText('Faltan 21 aportaciones para «Tarde de cine»')).toBeInTheDocument();
+    expect(screen.queryByText(/Solo falta/)).toBeNull();
+    await userEvent.selectOptions(select, '3-primaria');
+    expect(screen.getByText('Solo faltan 7 aportaciones')).toBeInTheDocument();
+    await userEvent.selectOptions(select, '1-eso');
     expect(screen.getByText('🎉 ¡Reto conseguido!')).toBeInTheDocument();
-    expect(closed.container.textContent).not.toMatch(/Solo falta|ya suma|desbloqueamos/);
-    // Del grupo que no llegó no se enseña cuánto le faltó, ni con su barra; el que llegó conserva la suya.
-    expect(closed.container.querySelector('[data-group="3-primaria"] [role="progressbar"]')).toBeNull();
-    expect(closed.container.querySelector('[data-group="1-eso"] [role="progressbar"]')).not.toBeNull();
+  });
+
+  it('sin premio, lo que falta se dice sin nombrarlo', async () => {
+    renderWithIntl(<Card rewardText={null} />);
+    await userEvent.selectOptions(screen.getByRole('combobox'), '1-primaria');
+    expect(screen.getByText('Faltan 21 aportaciones para conseguir el reto')).toBeInTheDocument();
+  });
+
+  it('un grupo sin nadie se dice en positivo, sin culpar a nadie', async () => {
+    const { container } = renderWithIntl(<Card />);
+    await userEvent.selectOptions(screen.getByRole('combobox'), '2-primaria');
+    expect(screen.getByText('Sé quien abra el marcador de 2º de Primaria: elígelo al aportar.')).toBeInTheDocument();
+    expect(container.querySelector('[role="progressbar"]')).toBeNull();
+    expect(container.textContent).not.toMatch(/nadie ha|ninguna|no ha/i);
+  });
+
+  it('quien llega con el enlace de su grupo lo ve ya abierto, también si aún no suma; un enlace que no existe no abre nada', () => {
+    const { container, unmount } = renderWithIntl(<Card initialGroup="3-primaria" />);
+    expect(screen.getByRole('combobox')).toHaveValue('3-primaria');
+    expect(container.querySelectorAll('[data-group]')).toHaveLength(1);
+    unmount();
+    const empty = renderWithIntl(<Card initialGroup="2-primaria" />);
+    expect(screen.getByText(/Sé quien abra el marcador de 2º de Primaria/)).toBeInTheDocument();
+    empty.unmount();
+    const unknown = renderWithIntl(<Card initialGroup="<script>" />);
+    expect(unknown.container.querySelector('[data-group]')).toBeNull();
+    expect(screen.getByRole('combobox')).toHaveValue('');
+  });
+
+  it('sin nadie aún, «el reto acaba de empezar» y ni el desplegable', () => {
+    renderWithIntl(<CourseChallengeCard lines={buildCourseChallenge([], 35, names, { includeEmpty: true })} rewardText={null} target={35} vertical="SPORTS_CLUB" />);
+    expect(screen.getByText('¡El reto acaba de empezar! Elige tu equipo al aportar y serás quien abra su marcador.')).toBeInTheDocument();
+    expect(screen.getByText(/Cuando un equipo llega a 35 aportaciones/)).toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).toBeNull();
+  });
+
+  it('el singular y la unidad del vertical se respetan', () => {
+    const clubNames = orderedGroupNames('SPORTS_CLUB', null);
+    renderWithIntl(<CourseChallengeCard lines={buildCourseChallenge([{ groupName: 'Alevín', familiesCount: 1 }], 35, clubNames, { includeEmpty: true })} rewardText={null} target={35} vertical="SPORTS_CLUB" />);
+    expect(screen.getByText('Ya va 1 aportación de 1 equipo')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Mira cómo va tu equipo' })).toBeInTheDocument();
+  });
+
+  it('N119 · con la iniciativa cerrada no invita a aportar: todo en pasado, sin «Faltan» ni «Solo faltan» y sin barra de quien no llegó', async () => {
+    const { container, unmount } = renderWithIntl(<CourseChallengeCard lines={[]} rewardText={null} target={35} vertical="SCHOOL" closed />);
+    expect(screen.getByText('El reto por grupos ya ha terminado. ¡Gracias por seguir de cerca esta iniciativa!')).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/Tu aportación|Elige tu|abra el marcador/);
+    unmount();
+    const closed = renderWithIntl(<Card closed />);
+    expect(screen.getByRole('heading', { name: 'Reto colectivo: «Tarde de cine»' })).toBeInTheDocument();
+    expect(screen.getByText(/Cada curso que llegaba a 35 aportaciones desbloqueaba el premio/)).toBeInTheDocument();
+    expect(screen.getByText('Se sumaron 82 aportaciones de 3 cursos')).toBeInTheDocument();
+    expect(screen.getByText('🎉 1 curso desbloqueó su premio')).toBeInTheDocument();
+    const select = screen.getByRole('combobox');
+    await userEvent.selectOptions(select, '3-primaria');
+    expect(screen.getByText('3º de Primaria sumó 28 aportaciones')).toBeInTheDocument();
+    expect(closed.container.querySelector('[data-group] [role="progressbar"]')).toBeNull();
+    await userEvent.selectOptions(select, '1-eso');
+    expect(closed.container.querySelector('[data-group] [role="progressbar"]')).not.toBeNull();
+    expect(screen.getByText('🎉 ¡Reto conseguido!')).toBeInTheDocument();
+    await userEvent.selectOptions(select, '2-primaria');
+    expect(screen.getByText('En 2º de Primaria no hubo aportaciones en este reto.')).toBeInTheDocument();
+    expect(closed.container.textContent).not.toMatch(/Faltan|Solo falt|ya suma|desbloqueamos|abra el marcador/);
     closed.unmount();
-    renderWithIntl(<CourseChallenge lines={[]} rewardText={null} target={35} vertical="SCHOOL" closed />, 'ca');
+    renderWithIntl(<CourseChallengeCard lines={[]} rewardText={null} target={35} vertical="SCHOOL" closed />, 'ca');
     expect(screen.getByText('El repte per grups ja ha acabat. Gràcies per seguir de prop aquesta iniciativa!')).toBeInTheDocument();
+  });
+
+  it('en catalán y en inglés dice «aportacions» y «contributions», nunca «famílies» ni «families»', async () => {
+    const ca = renderWithIntl(<Card />, 'ca');
+    expect(screen.getByText('Ja hi ha 82 aportacions de 3 cursos')).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByRole('combobox'), '3-primaria');
+    expect(screen.getByText('3º de Primaria ja suma 28 aportacions · repte: 35')).toBeInTheDocument();
+    // Los nombres de los grupos son de la entidad («Antiguo Alumno / Familiar»): se comprueban solo los textos del reto.
+    const own = () => [...document.querySelectorAll('[data-testid="course-challenge"] :is(h2, p, label)')].map((node) => node.textContent).join(' ');
+    expect(own()).not.toMatch(/fam[ií]li/i);
+    ca.unmount();
+    renderWithIntl(<Card />, 'en');
+    expect(screen.getByText('82 contributions so far from 3 classes')).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByRole('combobox'), '1-primaria');
+    expect(screen.getByText('21 more contributions to unlock “Tarde de cine”')).toBeInTheDocument();
+    expect(own()).not.toMatch(/famil/i);
   });
 
   it('el desglose público lista las 4 líneas y el total, con el pie oficial', () => {

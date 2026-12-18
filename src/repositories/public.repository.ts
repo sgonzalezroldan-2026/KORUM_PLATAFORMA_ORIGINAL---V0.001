@@ -1,4 +1,5 @@
 import { academicYearFor } from '@/core/finance/academic-year';
+import { effectiveRewardEnabled } from '@/core/public/challenge-switch';
 import { NOT_LEAVING_WHERE, PUBLIC_INITIATIVE_WHERE, PUBLIC_ORGANIZATION_WHERE, suspendedInitiativeIds } from './entity-standing';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { ResourceNotFoundError } from './tenant-guard';
@@ -85,7 +86,9 @@ const PUBLIC_INITIATIVE_VIEW = {
   coverFile: PUBLIC_FILE,
   /** Aprobada por KORUM tras su revisión (Sprint 5.18a3): el sello «Causa solidaria revisada por KORUM». Solo la fecha, nunca quién ni el motivo. */
   exemptApprovedAt: true,
-  courses: { select: { groupName: true, familiesCount: true } }
+  courses: { select: { groupName: true, familiesCount: true } },
+  /** El interruptor de los retos de toda la entidad (Sprint 5.27a): se combina con el de la campaña y sale ya resuelto en `rewardEnabled`. */
+  organization: { select: { challengesEnabled: true } }
 } as const;
 
 const PUBLIC_STATUSES = ['FUNDRAISING', 'GOAL_REACHED', 'CLOSED'] as const;
@@ -117,7 +120,10 @@ export async function listPublicInitiatives(db: KorumPrismaClient, slug: string)
     select: PUBLIC_INITIATIVE_VIEW,
     orderBy: [{ closesAt: 'asc' }, { id: 'asc' }]
   });
-  return withoutSuspendedSeal(db, rows.map(({ coverFile, ...row }) => ({ ...row, coverFileId: publicFileId(coverFile) })));
+  return withoutSuspendedSeal(
+    db,
+    rows.map(({ coverFile, organization, ...row }) => ({ ...row, rewardEnabled: effectiveRewardEnabled(row.rewardEnabled, organization.challengesEnabled), coverFileId: publicFileId(coverFile) }))
+  );
 }
 
 /**
@@ -130,12 +136,12 @@ export async function getPublicInitiative(db: KorumPrismaClient, slug: string, i
     where: { id: initiativeId, status: { in: [...PUBLIC_STATUSES] }, ...PUBLIC_INITIATIVE_WHERE, organization: { slug, ...PUBLIC_ORGANIZATION_WHERE } },
     select: {
       ...PUBLIC_INITIATIVE_VIEW,
-      organization: { select: { vertical: true, participationGroupsJson: true, ticketFeeFixedCents: true, ticketFeeBps: true, voucherFeeFixedCents: true, voucherFeeBps: true, legalForm: true } }
+      organization: { select: { vertical: true, participationGroupsJson: true, challengesEnabled: true, ticketFeeFixedCents: true, ticketFeeBps: true, voucherFeeFixedCents: true, voucherFeeBps: true, legalForm: true } }
     }
   });
   if (!initiative) throw new ResourceNotFoundError('Iniciativa');
-  const { coverFile, ...rest } = initiative;
-  const [shown] = await withoutSuspendedSeal(db, [{ ...rest, coverFileId: publicFileId(coverFile) }]);
+  const { coverFile, organization: { challengesEnabled, ...organization }, ...rest } = initiative;
+  const [shown] = await withoutSuspendedSeal(db, [{ ...rest, organization, rewardEnabled: effectiveRewardEnabled(rest.rewardEnabled, challengesEnabled), coverFileId: publicFileId(coverFile) }]);
   return shown!;
 }
 
@@ -167,13 +173,13 @@ export async function getPublicInitiativeCard(db: KorumPrismaClient, initiativeI
       updatedAt: true,
       courses: { select: { groupName: true, familiesCount: true } },
       coverFile: PUBLIC_FILE,
-      organization: { select: { name: true, brandPrimary: true, brandSecondary: true, logoFile: PUBLIC_FILE } }
+      organization: { select: { name: true, brandPrimary: true, brandSecondary: true, challengesEnabled: true, logoFile: PUBLIC_FILE } }
     }
   });
   if (!initiative) throw new ResourceNotFoundError('Iniciativa');
-  const { logoFile, ...organization } = initiative.organization;
+  const { logoFile, challengesEnabled, ...organization } = initiative.organization;
   const { coverFile, ...rest } = initiative;
-  const [shown] = await withoutSuspendedSeal(db, [{ ...rest, coverFileId: publicFileId(coverFile), organization: { ...organization, logoFileId: publicFileId(logoFile) } }]);
+  const [shown] = await withoutSuspendedSeal(db, [{ ...rest, rewardEnabled: effectiveRewardEnabled(rest.rewardEnabled, challengesEnabled), coverFileId: publicFileId(coverFile), organization: { ...organization, logoFileId: publicFileId(logoFile) } }]);
   return shown!;
 }
 

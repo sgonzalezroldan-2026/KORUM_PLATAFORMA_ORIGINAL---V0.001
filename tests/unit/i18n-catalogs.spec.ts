@@ -85,12 +85,14 @@ describe('QA-C05 · catálogos de traducción', () => {
     // En la exportación de datos (Sprint 2.5): «Sí», «No», «Idea», «Iniciativa», «NIF», «Completada» y «Fallida» son iguales en catalán.
     const VERIFACTU_LITERALS = ['portal.sponsorDocs.factura.qrTitle', 'portal.sponsorDocs.factura.verifactu', 'invoiceDocument.qrTitle', 'invoiceDocument.verifactu', 'email.invoice.qrTitle', 'email.invoice.verifactu'];
     const SAME_IN_CATALAN = new Set([
+      // Reto por grupos y camino de la entidad (Sprint 5.27a): «cursos» y «Primera iniciativa publicada» se escriben igual en catalán.
+      'panel.path.steps.published.title', 'portal.detail.challenge.unitPlural.SCHOOL',
       // Medición (Sprint 5.26): patrones sin texto traducible («{count} · {share}», «{hours} h») y «Alta» y «Regular», que se escriben igual en catalán.
       'admin.metrics.entities.hours', 'admin.metrics.entities.stageCount', 'admin.metrics.feedback.total', 'admin.metrics.motives.count',
       'admin.metrics.entities.stages.REGISTERED', 'admin.metrics.entities.stages.PUBLISHED', 'admin.metrics.feedback.table.ratings.OK', 'panel.feedback.ratings.OK',
       // Conversación e imágenes (Sprint 5.24a): patrones sin texto traducible y frases que se escriben igual en catalán.
       'account.support.messageBy', 'admin.org360.images.named', 'admin.org360.images.remove', 'admin.support.moderation.line', 'admin.support.moderation.question', 'panel.achievements.remove.done', 'portal.imageRemoval.about',
-      'admin.support.moderation.hiddenState', 'admin.support.moderation.visibleState', 'panel.dashboard.empty.steps.studio.titleSchool',
+      'admin.support.moderation.hiddenState', 'admin.support.moderation.visibleState',
       // Tarifas aceptadas (Sprint 5.18): «Meta» y el patrón «{from} → {to}» se escriben igual en catalán.
       'audit.dossier.terms.goal', 'email.tariff.facts.goal', 'email.tariff.changed.fromTo',
       // Umbrales de deuda (Sprint 5.20c2b): el mismo patrón.

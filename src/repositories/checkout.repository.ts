@@ -1,3 +1,4 @@
+import { effectiveRewardEnabled } from '@/core/public/challenge-switch';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { PUBLIC_INITIATIVE_WHERE, PUBLIC_ORGANIZATION_WHERE } from './entity-standing';
 import { ResourceNotFoundError } from './tenant-guard';
@@ -37,6 +38,8 @@ export async function getCheckoutContext(db: KorumPrismaClient, slug: string, in
             cif: true,
             vertical: true,
             participationGroupsJson: true,
+            /** El interruptor de los retos de toda la entidad (Sprint 5.27a): con él apagado el pago no pide el grupo. */
+            challengesEnabled: true,
             ley49: true,
             ley49VerifiedAt: true,
             fullIntegrityCheckCents: true,
@@ -49,7 +52,7 @@ export async function getCheckoutContext(db: KorumPrismaClient, slug: string, in
     db.globalConfig.findUniqueOrThrow({ where: { id: 'GLOBAL' }, select: { guaranteePresetsCents: true } })
   ]);
   if (!initiative) throw new ResourceNotFoundError('Iniciativa');
-  return { ...initiative, guaranteePresetsCents: config.guaranteePresetsCents };
+  return { ...initiative, rewardEnabled: effectiveRewardEnabled(initiative.rewardEnabled, initiative.organization.challengesEnabled), guaranteePresetsCents: config.guaranteePresetsCents };
 }
 
 export type CheckoutContext = Awaited<ReturnType<typeof getCheckoutContext>>;
@@ -67,7 +70,7 @@ export async function getSimulatedPayment(db: KorumPrismaClient, slug: string, i
  * de la iniciativa; nunca el email ni el NIF. El pase solo se identifica por su `uuid`: la página compone el enlace firmado de visualización.
  */
 export async function getCheckoutResult(db: KorumPrismaClient, slug: string, initiativeId: number, order: string) {
-  return db.contribution.findFirst({
+  const row = await db.contribution.findFirst({
     where: { paycometOrder: order, initiativeId, type: { in: ['DONATION', 'TICKET'] }, organization: { slug, archivedAt: null } },
     select: {
       type: true,
@@ -103,11 +106,12 @@ export async function getCheckoutResult(db: KorumPrismaClient, slug: string, ini
           rewardText: true,
           targetFamiliesPerCourse: true,
           courses: { select: { groupName: true, familiesCount: true } },
-          organization: { select: { name: true, contentLocale: true, vertical: true, participationGroupsJson: true } }
+          organization: { select: { name: true, contentLocale: true, vertical: true, participationGroupsJson: true, challengesEnabled: true } }
         }
       }
     }
   });
+  return row ? { ...row, initiative: { ...row.initiative, rewardEnabled: effectiveRewardEnabled(row.initiative.rewardEnabled, row.initiative.organization.challengesEnabled) } } : null;
 }
 
 export type CheckoutResultRow = NonNullable<Awaited<ReturnType<typeof getCheckoutResult>>>;

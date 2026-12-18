@@ -63,6 +63,15 @@ export function isInactive(entity: ActivityInput, now: Date): boolean {
   return calendarDaysBetween(entity.lastActivityAt ?? entity.createdAt, now) > INACTIVE_DAYS;
 }
 
+/**
+ * Qué cuenta como cada hito de una entidad. Los comparten el embudo de «Medición» (consola) y «Vuestro camino en KORUM» (panel, Sprint 5.27a, decisión 268), para que no
+ * se contradigan: publicada es toda iniciativa que salió de borrador y no se canceló antes de recaudar; pagada, toda aportación cobrada (aunque luego se devolviera); conseguida,
+ * la que llegó a su meta (o se cerró con ventas); y liquidada, una liquidación ya enviada.
+ */
+export const ENTITY_PUBLISHED_STATUSES = ['FUNDRAISING', 'GOAL_REACHED', 'CLOSED', 'EXPIRED', 'RESIZE_VOTING', 'REFUNDING', 'REFUNDED'] as const;
+export const ENTITY_REACHED_STATUSES = ['GOAL_REACHED', 'CLOSED'] as const;
+export const ENTITY_PAID_STATUSES = ['COMPLETED', 'REFUND_PENDING', 'REFUNDED', 'CHARGEBACK'] as const;
+
 /** Las siete etapas del embudo de las entidades, en el orden en que se recorren. */
 export const ENTITY_FUNNEL_STAGES = ['REGISTERED', 'DOCUMENTS_SENT', 'VERIFIED', 'PUBLISHED', 'FIRST_PAYMENT', 'FIRST_GOAL', 'FIRST_PAYOUT'] as const;
 export type EntityFunnelStage = (typeof ENTITY_FUNNEL_STAGES)[number];

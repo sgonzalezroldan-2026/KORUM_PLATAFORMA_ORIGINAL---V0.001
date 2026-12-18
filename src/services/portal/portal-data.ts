@@ -85,8 +85,10 @@ export interface InitiativePageData {
   contentLang: string | undefined;
   groups: { slug: string; name: string }[];
   updatedAt: Date;
-  /** Grupo pedido con `?grupo=` si existe y ya suma familias; nunca texto de la URL. */
+  /** Grupo pedido con `?grupo=` si existe y ya suma aportaciones (para la tarjeta social); nunca texto de la URL. */
   groupSlug: string | null;
+  /** Grupo pedido con `?grupo=` que existe en la entidad, aunque aún no sume (la tarjeta del reto lo abre); nunca texto de la URL. */
+  challengeGroup: string | null;
   rawDescription: string;
   title: string;
   /** ¿La ficha dice que la plataforma KORUM ayudó a conseguir la meta? Solo si se decidió mostrarlo; nunca lleva importe. */
@@ -112,6 +114,7 @@ export const loadInitiativePage = cache(async (slug: string, initiativeId: numbe
     groups: names.map((name) => ({ slug: groupSlug(name), name })),
     updatedAt: row.updatedAt,
     groupSlug: match ? groupSlug(match.groupName) : null,
+    challengeGroup: detail.challenge.lines.find((line) => line.slug === requestedGroup)?.slug ?? null,
     rawDescription: localized.row.description,
     title: localized.row.title,
     selfBoostShown

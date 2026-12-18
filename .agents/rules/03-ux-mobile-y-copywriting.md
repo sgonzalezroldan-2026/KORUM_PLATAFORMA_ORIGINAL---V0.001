@@ -69,10 +69,10 @@ Con el reto colectivo activo (`rewardEnabled: true`), el desplegable carga la pl
 
 ## 6. Retos por curso sin presión social
 
-- Se muestran **solo en positivo**: «3ºB ya suma 28 familias · reto: 35». Prohibido señalar a personas, mostrar quién no ha aportado, ordenar cursos de último a primero o mostrar importes por curso.
-- La tarjeta de WhatsApp de un curso celebra lo conseguido («¡Solo faltan 7 familias para la tarde de cine!») sin nombres ni comparaciones con otros cursos.
-- Cada entidad puede desactivar los retos por curso.
-- **Decidido el 2026-12-18 (decisiones 266 y 267), pendiente de construir en el Sprint 5.27a:** la tarjeta del reto enseñará de entrada una sola línea de toda la comunidad y las cifras de un grupo solo si la persona lo elige, nunca dos a la vez; el marcador dirá «aportaciones» en lugar de «familias» («3ºB ya suma 28 aportaciones · reto: 35»), porque cuenta pagos; y los retos se podrán apagar para toda la entidad desde sus ajustes. Hasta ese sprint, el código y los ejemplos de arriba siguen como están.
+- Se muestran **solo en positivo**: «3ºB ya suma 28 aportaciones · reto: 35» (cuenta pagos, no familias distintas). Prohibido señalar a personas, mostrar quién no ha aportado, ordenar cursos de último a primero o mostrar importes por curso.
+- La tarjeta de WhatsApp de un curso celebra lo conseguido («¡Solo faltan 7 aportaciones para la tarde de cine!») sin nombres ni comparaciones con otros cursos.
+- Cada entidad puede desactivar los retos por curso: en cada campaña, desde el Estudio, y para toda la entidad, desde sus ajustes (una persona firmante con su segundo factor, con auditoría; Sprint 5.27a).
+- **Construido en el Sprint 5.27a (decisiones 266 y 267, 2026-12-18):** la tarjeta del reto enseña de entrada **una sola línea de toda la comunidad** («Ya van 103 aportaciones de 4 cursos») y, si alguno lo ha logrado, cuántos grupos han desbloqueado su premio, **sin decir cuáles**; las cifras de un grupo solo se ven si la persona lo elige («Mira cómo va tu curso», con todos los grupos de la entidad en el orden de su plantilla) o llega con `?grupo=`, y **nunca dos a la vez**; la elección no se guarda ni se mide. «Faltan N aportaciones para «{premio}»» y «Solo faltan N…» solo cuando falta una cuarta parte del reto o menos (en la ficha; la tarjeta y el mensaje de WhatsApp conservan «¡Solo faltan…!»). Un grupo sin nadie dice «Sé quien abra el marcador de {grupo}: elígelo al aportar» y, con la iniciativa cerrada, no invita a aportar (N119). «Aportaciones» sustituye a «familias» en todos los textos del reto; la cuenta no cambia. **Las páginas de marketing** (colegios, clubes) siguen diciendo «familias»: los textos de la landing no cambian sin aprobación (§4).
 
 ## 7. Idiomas (castellano, catalán e inglés)
 

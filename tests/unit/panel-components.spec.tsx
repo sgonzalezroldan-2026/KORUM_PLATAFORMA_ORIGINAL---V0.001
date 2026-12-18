@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { DashboardBoard } from '@/components/panel/dashboard-board';
+import { EntityPathCard } from '@/components/panel/entity-path-card';
 import { MedalKit } from '@/components/panel/medal-kit';
 import { MedalLevelUpCelebration } from '@/components/panel/medal-level-up-celebration';
 import { Model182Card } from '@/components/panel/model182-card';
@@ -10,6 +11,7 @@ import { PanelManagementHeader } from '@/components/panel/panel-management-heade
 import { ToastProvider } from '@/components/ui/toast-provider';
 import { medalLevels } from '@/core/medals/medal-kit';
 import type { DashboardInitiative } from '@/core/panel/dashboard';
+import { buildEntityPath } from '@/core/panel/entity-path';
 import { renderWithIntl } from '../utils/render-with-intl';
 
 vi.mock('@/i18n/navigation', () => ({
@@ -61,7 +63,7 @@ const item = (overrides: Partial<DashboardInitiative> = {}): DashboardInitiative
 });
 
 const board = (initiatives: DashboardInitiative[], extra: Partial<Parameters<typeof DashboardBoard>[0]> = {}) =>
-  renderWithIntl(<DashboardBoard orgSlug="cervantes" initiatives={initiatives} activeSponsors={3} readySigners={2} kybStatus="VERIFIED" {...extra} />);
+  renderWithIntl(<DashboardBoard orgSlug="cervantes" initiatives={initiatives} activeSponsors={3} {...extra} />);
 
 describe('cuadro de mandos (QA-S02)', () => {
   it('los filtros están ocultos al cargar; se abren con «Filtrar» y el contador cuenta los activos', async () => {
@@ -122,32 +124,93 @@ describe('cuadro de mandos (QA-S02)', () => {
     expect(screen.getByText('Ventiladores para las aulas')).toBeInTheDocument();
   });
 
-  it('sin iniciativas, estado vacío guiado con lo que falta y sin filtros ni indicadores', () => {
-    board([], { readySigners: 1, kybStatus: 'PENDING' });
+  it('sin iniciativas, estado vacío guiado, sin filtros ni indicadores', () => {
+    board([]);
     expect(screen.getByRole('heading', { name: 'Vuestra primera campaña empieza aquí' })).toBeInTheDocument();
-    const steps = within(screen.getByRole('list', { name: 'Pasos hasta la primera campaña' })).getAllByRole('listitem');
-    expect(steps).toHaveLength(3);
-    expect(steps[0]).toHaveTextContent('Falta que la otra persona firmante active su cuenta');
-    expect(steps[1]).toHaveTextContent('Faltan los documentos de la entidad');
-    expect(steps[2]).toHaveTextContent('Desde el Estudio de edición diseñaréis la campaña');
+    expect(screen.queryByRole('list', { name: 'Pasos hasta la primera campaña' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Filtrar/ })).toBeNull();
   });
+});
 
-  it('con las firmas y los documentos listos, los dos primeros pasos salen hechos', () => {
-    board([], { readySigners: 2, kybStatus: 'VERIFIED' });
-    const steps = within(screen.getByRole('list', { name: 'Pasos hasta la primera campaña' })).getAllByRole('listitem');
-    expect(steps[0]).toHaveTextContent('Las personas firmantes están listas.');
-    expect(steps[1]).toHaveTextContent('Verificados: podéis publicar campañas con cobro.');
+const PATH_FACTS = { kybStatus: 'VERIFIED', readySigners: 2, signatureMode: 'DOUBLE' as 'DOUBLE' | 'SINGLE', published: false, paid: false, goalReached: false, paidOut: false };
+
+async function pathCard(facts: Partial<typeof PATH_FACTS>, extra: { forProfitSchool?: boolean; nextMedal?: { missing: number; required: number } | null } = {}) {
+  const all = { ...PATH_FACTS, ...facts };
+  const card = await EntityPathCard({
+    locale: 'es',
+    orgSlug: 'cervantes',
+    path: buildEntityPath(all),
+    signatureMode: all.signatureMode,
+    forProfitSchool: extra.forProfitSchool ?? false,
+    nextMedal: extra.nextMedal ?? null
+  });
+  return renderWithIntl(card);
+}
+
+describe('«Vuestro camino en KORUM» (Sprint 5.27a, decisión 268)', () => {
+  it('enseña los siete pasos, nunca empieza en cero y dice con palabras cuál está hecho', async () => {
+    await pathCard({ readySigners: 1, kybStatus: 'PENDING' });
+    const steps = within(screen.getByRole('list', { name: 'Los siete pasos de vuestro camino' })).getAllByRole('listitem');
+    expect(steps).toHaveLength(7);
+    expect(steps[0]).toHaveAttribute('data-state', 'done');
+    expect(steps[0]).toHaveTextContent('Hecho');
+    expect(steps[1]).toHaveAttribute('data-state', 'next');
+    expect(steps[1]).toHaveTextContent('Siguiente paso');
+    expect(steps[1]).toHaveTextContent('Faltan los documentos de la entidad');
+    expect(steps[2]).toHaveTextContent('Falta que la otra persona firmante active su cuenta');
+    expect(steps[3]).toHaveTextContent('Más adelante');
+    expect(screen.getByTestId('path-cta-documents')).toHaveAttribute('href', '/panel/cervantes/ajustes#documentos');
+    expect(screen.queryByRole('progressbar')).toBeNull();
   });
 
-  it('con firma única, una sola firma lista completa el paso; sin ella, el texto no habla de «la otra persona»', () => {
-    const { unmount } = board([], { readySigners: 1, kybStatus: 'PENDING', signatureMode: 'SINGLE' });
-    expect(within(screen.getByRole('list', { name: 'Pasos hasta la primera campaña' })).getAllByRole('listitem')[0]).toHaveTextContent('Las personas firmantes están listas.');
-    unmount();
-    board([], { readySigners: 0, kybStatus: 'PENDING', signatureMode: 'SINGLE' });
-    const first = within(screen.getByRole('list', { name: 'Pasos hasta la primera campaña' })).getAllByRole('listitem')[0]!;
-    expect(first).toHaveTextContent('Falta activar tu verificación en dos pasos para poder firmar.');
-    expect(first).not.toHaveTextContent('la otra persona');
+  it('con las firmas y los documentos listos, esos pasos salen hechos y el siguiente lleva al Estudio', async () => {
+    await pathCard({});
+    const steps = within(screen.getByRole('list', { name: 'Los siete pasos de vuestro camino' })).getAllByRole('listitem');
+    expect(steps[1]).toHaveTextContent('Verificados: podéis publicar campañas con cobro.');
+    expect(steps[2]).toHaveTextContent('Las personas firmantes están listas.');
+    expect(steps[3]).toHaveAttribute('data-state', 'next');
+    expect(screen.getByTestId('path-cta-published')).toHaveAttribute('href', '/panel/cervantes/estudio');
+  });
+
+  it('con documentos en revisión lo dice y no manda a subirlos; rechazados, sí', async () => {
+    const view = await pathCard({ kybStatus: 'SUBMITTED' });
+    expect(screen.getByText('Enviados: están en revisión y os avisaremos por email.')).toBeInTheDocument();
+    expect(screen.queryByTestId('path-cta-documents')).toBeNull();
+    view.unmount();
+    await pathCard({ kybStatus: 'REJECTED' });
+    expect(screen.getByTestId('path-cta-documents')).toBeInTheDocument();
+  });
+
+  it('con firma única, una sola firma lista completa el paso y el texto no habla de «la otra persona»', async () => {
+    const view = await pathCard({ readySigners: 1, signatureMode: 'SINGLE' });
+    expect(screen.getByRole('list', { name: 'Los siete pasos de vuestro camino' }).querySelector('[data-step="signers"]')).toHaveAttribute('data-state', 'done');
+    view.unmount();
+    await pathCard({ readySigners: 0, signatureMode: 'SINGLE' });
+    const signers = screen.getByRole('list', { name: 'Los siete pasos de vuestro camino' }).querySelector('[data-step="signers"]')!;
+    expect(signers).toHaveTextContent('Falta activar vuestra verificación en dos pasos para poder firmar.');
+    expect(signers).not.toHaveTextContent('la otra persona');
+  });
+
+  it('un colegio con ánimo de lucro lee eventos y ventas de vales, no campañas', async () => {
+    await pathCard({ kybStatus: 'PENDING' }, { forProfitSchool: true });
+    const list = screen.getByRole('list', { name: 'Los siete pasos de vuestro camino' });
+    expect(list).toHaveTextContent('Primer evento o venta de vales publicado');
+    expect(list).toHaveTextContent('para publicar la primera venta con cobro');
+  });
+
+  it('completado, deja el sello «Camino completado» y la frase de la siguiente medalla, sin barra ni cuenta atrás', async () => {
+    await pathCard({ published: true, paid: true, goalReached: true, paidOut: true }, { nextMedal: { missing: 2, required: 3 } });
+    expect(screen.getByTestId('entity-path')).toHaveAttribute('data-complete', 'true');
+    expect(screen.getByTestId('entity-path-stamp')).toHaveTextContent('Camino completado');
+    expect(screen.queryByRole('list', { name: 'Los siete pasos de vuestro camino' })).toBeNull();
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.getByText(/siguiente medalla|Siguiente/i)).toBeInTheDocument();
+  });
+
+  it('completado y sin medalla (colegio con ánimo de lucro), no inventa la frase de la medalla', async () => {
+    await pathCard({ published: true, paid: true, goalReached: true, paidOut: true }, { nextMedal: null, forProfitSchool: true });
+    expect(screen.getByTestId('entity-path-stamp')).toBeInTheDocument();
+    expect(screen.queryByText(/medalla/i)).toBeNull();
   });
 });
 
