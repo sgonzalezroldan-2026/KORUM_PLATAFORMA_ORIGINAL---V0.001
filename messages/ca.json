@@ -4859,6 +4859,22 @@
           "UNCHANGED": "Ja estava així: una altra persona ho acaba de canviar. Recarregueu la pàgina.",
           "failed": "No s’ha pogut canviar. Torneu-ho a provar."
         }
+      },
+      "milestones": {
+        "stateOn": "Fites de la comunitat enceses",
+        "stateOff": "Fites de la comunitat apagades",
+        "descriptionOn": "La portada de l’entitat mostra els segells del curs (millores aconseguides, aportacions, comerços amics…) i la memòria del curs els recull. Mai hi ha imports ni noms de persones. Podeu apagar-les per a tota l’entitat quan vulgueu.",
+        "descriptionOff": "La portada no mostra els segells del curs i la memòria no els recull. Allò aconseguit no es perd: torna a veure’s si les enceneu.",
+        "turnOff": "Apagar les fites de tota l’entitat",
+        "turnOn": "Encendre les fites",
+        "savedOn": "Fites enceses: tornen a veure’s a la portada i a la memòria del curs.",
+        "savedOff": "Fites apagades: ni la portada ni la memòria les mostren.",
+        "errors": {
+          "FORBIDDEN": "Només ho pot canviar una persona signant de l’entitat, amb el seu segon factor, i no amb l’entitat suspesa.",
+          "INVALID_INPUT": "No hem entès el canvi. Torneu a carregar la pàgina i proveu-ho de nou.",
+          "UNCHANGED": "Ja era així: una altra persona ho acaba de canviar. Torneu a carregar la pàgina.",
+          "failed": "No s’ha pogut canviar. Proveu-ho de nou."
+        }
       }
     },
     "fund": {
@@ -6861,10 +6877,18 @@
         "more": "i {count} més",
         "footerBrand": "Amb la tecnologia de KORUM. Els assoliments, a {url}",
         "footerDate": "Memòria preparada el {date}. Els cobraments els processa PAYCOMET.",
-        "fileName": "memoria-curs-{course}.pdf"
+        "fileName": "memoria-curs-{course}.pdf",
+        "sealsHeading": "Els segells d’aquest curs",
+        "sealsEmpty": "Encara sense segells aquest curs."
       },
       "send": "Envia el PDF",
-      "readyToSend": "El PDF és a punt. Premeu «Envia el PDF»."
+      "readyToSend": "El PDF és a punt. Premeu «Envia el PDF».",
+      "milestones": {
+        "heading": "Els segells d’aquest curs",
+        "off": "Les fites estan apagades per a l’entitat, així que la memòria no les recull.",
+        "offAction": "Encendre les fites a Ajustos",
+        "groups": "{count, plural, one {# grup} other {# grups}}"
+      }
     },
     "feedback": {
       "title": "Com ha anat?",
@@ -10566,7 +10590,9 @@
         "timeNotMet": "Per sobre de la meta del pilot (fins a {seconds} s).",
         "shares": "Vegades que s’ha compartit",
         "none": "Sense dades",
-        "noData": "Encara no hi ha dades en aquest període."
+        "noData": "Encara no hi ha dades en aquest període.",
+        "milestoneShares": "Assoliments compartits",
+        "milestoneSharesNote": "Vegades que es va prémer «Compartir aquest assoliment» en el període, sumades entre totes les entitats. Sense saber qui ni quin assoliment."
       },
       "motives": {
         "title": "Què els anima a aportar?",
@@ -10624,7 +10650,10 @@
         "active": "Entitats amb cobraments",
         "activeNote": "Amb algun pagament en els últims 30 dies.",
         "repeat": "Entitats que repeteixen",
-        "repeatNote": "Amb dues o més iniciatives publicades, de {total, plural, one {# que publica} other {# que publiquen}}."
+        "repeatNote": "Amb dues o més iniciatives publicades, de {total, plural, one {# que publica} other {# que publiquen}}.",
+        "merchantsRenew": "Comerços que renoven",
+        "merchantsRenewNone": "Encara no ha vençut cap any de comerços de publicitat en aquest període.",
+        "merchantsRenewNote": "{renewed} de {expired} anys de comerços de publicitat vençuts en el període s’han renovat."
       },
       "feedback": {
         "title": "Com ha anat? El que expliquen les entitats",
@@ -11521,7 +11550,8 @@
         "title": "Patrocina {name}",
         "open": "{name} rep el suport dels comerços del barri amb un patrocini amb publicitat, que arriba íntegre a les seves activitats. El revisa en 14 dies i, si no respon, quedes admès.",
         "closed": "Ara {name} no admet patrocinis. Torna aviat."
-      }
+      },
+      "tenure": "Comerç amic des de {year} · {courses, selectordinal, one {#r curs} two {#n curs} few {#t curs} other {#è curs}}"
     },
     "sponsorDocs": {
       "platform": "KORUM · plataforma tecnològica",
@@ -11590,7 +11620,8 @@
         "friendOf": "Comerç amic de {entity}",
         "promoWithCode": "{promo} · codi {code}",
         "scan": "Escaneja el codi per conèixer les iniciatives de {entity} i els seus comerços amics.",
-        "validUntil": "Distintiu vàlid fins al {date}."
+        "validUntil": "Distintiu vàlid fins al {date}.",
+        "tenure": "Comerç amic des de {year} · {courses, selectordinal, one {#r curs} two {#n curs} few {#t curs} other {#è curs}}"
       },
       "donation": {
         "certificateTitle": "Certificat de donació (Llei 49/2002)",
@@ -12276,6 +12307,17 @@
         "title": "Fet: no t’enviarem més recordatoris",
         "text": "Els avisos del servei continuaran arribant. Pots tornar a activar els recordatoris als ajustos del tauler."
       }
+    },
+    "milestones": {
+      "inProgress": "La primera millora del curs ja està en marxa",
+      "inProgressSchool": "El primer esdeveniment del curs ja està en marxa",
+      "inProgressHint": "Quan s’aconsegueixi, aquí apareixerà el primer segell del curs.",
+      "title": "L’últim que hem aconseguit junts",
+      "thanks": "Gràcies a totes les persones que heu sumat: allò aconseguit és de tota la comunitat.",
+      "thanksSchool": "Gràcies a qui ens acompanyeu: allò aconseguit és de tota la comunitat.",
+      "share": "Compartir aquest assoliment",
+      "shareMessage": "{headline} Ho estem aconseguint entre tots a {entity}:",
+      "sheetTitle": "Segells del curs {course}"
     }
   },
   "account": {
@@ -13191,7 +13233,8 @@
         "image_removed_by_korum": "KORUM va retirar una imatge publicada",
         "course_report_downloaded": "Memòria del curs descarregada",
         "referral_recorded": "Anotada l’entitat que va recomanar KORUM",
-        "challenges_updated": "Reptes per grups de tota l’entitat encesos o apagats"
+        "challenges_updated": "Reptes per grups de tota l’entitat encesos o apagats",
+        "milestones_updated": "Fites de la comunitat de tota l’entitat enceses o apagades"
       },
       "payment": {
         "chargeback": "Un cobrament va ser retornat a qui va pagar (retrocessió)",
@@ -14221,5 +14264,45 @@
       "korumService": "Aquesta factura recull un servei que la plataforma KORUM va demanar a l’entitat i que l’entitat va pagar des del seu tauler, amb l’IVA a sobre. No és un deute ni una comissió sobre el que s’ha recaptat."
     },
     "generated": "Document generat el {date}."
+  },
+  "milestones": {
+    "stamp": {
+      "IMPROVEMENTS_1": "Primera millora",
+      "IMPROVEMENTS_3": "3 millores",
+      "IMPROVEMENTS_5": "5 millores",
+      "IMPROVEMENTS_10": "10 millores",
+      "CONTRIBUTIONS_50": "50 aportacions",
+      "CONTRIBUTIONS_100": "100 aportacions",
+      "CONTRIBUTIONS_250": "250 aportacions",
+      "CONTRIBUTIONS_500": "500 aportacions",
+      "CONTRIBUTIONS_1000": "1.000 aportacions",
+      "EVENTS_1": "Primer esdeveniment",
+      "EVENTS_3": "3 esdeveniments",
+      "EVENTS_5": "5 esdeveniments",
+      "EVENTS_10": "10 esdeveniments",
+      "MERCHANTS_5": "5 comerços amics",
+      "MERCHANTS_10": "10 comerços amics",
+      "BEFORE_AFTER": "Abans i Després",
+      "GROUP_CHALLENGE": "Repte de grup desbloquejat"
+    },
+    "latest": {
+      "IMPROVEMENTS_1": "Primera millora aconseguida!",
+      "IMPROVEMENTS_3": "Tercera millora aconseguida!",
+      "IMPROVEMENTS_5": "Cinquena millora aconseguida!",
+      "IMPROVEMENTS_10": "Desena millora aconseguida!",
+      "CONTRIBUTIONS_50": "50 aportacions aquest curs!",
+      "CONTRIBUTIONS_100": "100 aportacions aquest curs!",
+      "CONTRIBUTIONS_250": "250 aportacions aquest curs!",
+      "CONTRIBUTIONS_500": "500 aportacions aquest curs!",
+      "CONTRIBUTIONS_1000": "1.000 aportacions aquest curs!",
+      "EVENTS_1": "Primer esdeveniment celebrat!",
+      "EVENTS_3": "Tercer esdeveniment celebrat!",
+      "EVENTS_5": "Cinquè esdeveniment celebrat!",
+      "EVENTS_10": "Desè esdeveniment celebrat!",
+      "MERCHANTS_5": "5 comerços amics!",
+      "MERCHANTS_10": "10 comerços amics!",
+      "BEFORE_AFTER": "Ja tenim el nostre primer Abans i Després!",
+      "GROUP_CHALLENGE": "Un repte de grup desbloquejat!"
+    }
   }
 }

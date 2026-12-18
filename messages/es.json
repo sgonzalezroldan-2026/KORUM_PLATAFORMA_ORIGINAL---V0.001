@@ -4859,6 +4859,22 @@
           "UNCHANGED": "Ya estaba así: otra persona lo acaba de cambiar. Recargad la página.",
           "failed": "No se ha podido cambiar. Probad de nuevo."
         }
+      },
+      "milestones": {
+        "stateOn": "Hitos de la comunidad encendidos",
+        "stateOff": "Hitos de la comunidad apagados",
+        "descriptionOn": "La portada de la entidad enseña los sellos del curso (mejoras conseguidas, aportaciones, comercios amigos…) y la memoria del curso los recoge. Nunca hay importes ni nombres de personas. Podéis apagarlos para toda la entidad cuando queráis.",
+        "descriptionOff": "La portada no enseña los sellos del curso y la memoria no los recoge. Lo conseguido no se pierde: vuelve a verse si los encendéis.",
+        "turnOff": "Apagar los hitos de toda la entidad",
+        "turnOn": "Encender los hitos",
+        "savedOn": "Hitos encendidos: vuelven a verse en la portada y en la memoria del curso.",
+        "savedOff": "Hitos apagados: ni la portada ni la memoria los enseñan.",
+        "errors": {
+          "FORBIDDEN": "Solo puede cambiarlo una persona firmante de la entidad, con su segundo factor, y no con la entidad suspendida.",
+          "INVALID_INPUT": "No hemos entendido el cambio. Recargad la página y probad de nuevo.",
+          "UNCHANGED": "Ya estaba así: otra persona lo acaba de cambiar. Recargad la página.",
+          "failed": "No se ha podido cambiar. Probad de nuevo."
+        }
       }
     },
     "fund": {
@@ -6861,10 +6877,18 @@
         "more": "y {count} más",
         "footerBrand": "Con la tecnología de KORUM. Los logros, en {url}",
         "footerDate": "Memoria preparada el {date}. Los cobros los procesa PAYCOMET.",
-        "fileName": "memoria-{course}.pdf"
+        "fileName": "memoria-{course}.pdf",
+        "sealsHeading": "Los sellos de este curso",
+        "sealsEmpty": "Aún sin sellos este curso."
       },
       "send": "Enviar el PDF",
-      "readyToSend": "El PDF está listo. Pulsad «Enviar el PDF»."
+      "readyToSend": "El PDF está listo. Pulsad «Enviar el PDF».",
+      "milestones": {
+        "heading": "Los sellos de este curso",
+        "off": "Los hitos están apagados para la entidad, así que la memoria no los recoge.",
+        "offAction": "Encender los hitos en Ajustes",
+        "groups": "{count, plural, one {# grupo} other {# grupos}}"
+      }
     },
     "feedback": {
       "title": "¿Cómo ha ido?",
@@ -10566,7 +10590,9 @@
         "timeNotMet": "Por encima de la meta del piloto (hasta {seconds} s).",
         "shares": "Veces que se compartió",
         "none": "Sin datos",
-        "noData": "Todavía no hay datos en este periodo."
+        "noData": "Todavía no hay datos en este periodo.",
+        "milestoneShares": "Logros compartidos",
+        "milestoneSharesNote": "Veces que se pulsó «Compartir este logro» en el periodo, sumadas entre todas las entidades. Sin saber quién ni qué logro."
       },
       "motives": {
         "title": "¿Qué les anima a aportar?",
@@ -10624,7 +10650,10 @@
         "active": "Entidades con cobros",
         "activeNote": "Con algún pago en los últimos 30 días.",
         "repeat": "Entidades que repiten",
-        "repeatNote": "Con dos o más iniciativas publicadas, de {total, plural, one {# que publica} other {# que publican}}."
+        "repeatNote": "Con dos o más iniciativas publicadas, de {total, plural, one {# que publica} other {# que publican}}.",
+        "merchantsRenew": "Comercios que renuevan",
+        "merchantsRenewNone": "Aún no ha vencido ningún año de comercios de publicidad en este periodo.",
+        "merchantsRenewNote": "{renewed} de {expired} años de comercios de publicidad vencidos en el periodo se han renovado."
       },
       "feedback": {
         "title": "¿Cómo ha ido? Lo que cuentan las entidades",
@@ -11521,7 +11550,8 @@
         "title": "Patrocina a {name}",
         "open": "{name} recibe el apoyo de los comercios del barrio con un patrocinio con publicidad, que llega íntegro a sus actividades. Lo revisa en 14 días y, si no responde, quedas admitido.",
         "closed": "Ahora {name} no admite patrocinios. Vuelve pronto."
-      }
+      },
+      "tenure": "Comercio amigo desde {year} · {courses, selectordinal, =1 {1.er curso} other {#.º curso}}"
     },
     "sponsorDocs": {
       "platform": "KORUM · plataforma tecnológica",
@@ -11590,7 +11620,8 @@
         "friendOf": "Comercio amigo de {entity}",
         "promoWithCode": "{promo} · código {code}",
         "scan": "Escanea el código para conocer las iniciativas de {entity} y sus comercios amigos.",
-        "validUntil": "Distintivo válido hasta el {date}."
+        "validUntil": "Distintivo válido hasta el {date}.",
+        "tenure": "Comercio amigo desde {year} · {courses, selectordinal, =1 {1.er curso} other {#.º curso}}"
       },
       "donation": {
         "certificateTitle": "Certificado de donación (Ley 49/2002)",
@@ -12276,6 +12307,17 @@
         "title": "Listo: no te enviaremos más recordatorios",
         "text": "Los avisos del servicio seguirán llegando. Puedes volver a activar los recordatorios en los ajustes del panel."
       }
+    },
+    "milestones": {
+      "inProgress": "La primera mejora del curso ya está en marcha",
+      "inProgressSchool": "El primer evento del curso ya está en marcha",
+      "inProgressHint": "Cuando se consiga, aquí aparecerá el primer sello del curso.",
+      "title": "Lo último que hemos conseguido juntos",
+      "thanks": "Gracias a todas las personas que habéis sumado: lo conseguido es de toda la comunidad.",
+      "thanksSchool": "Gracias a quienes nos acompañáis: lo conseguido es de toda la comunidad.",
+      "share": "Compartir este logro",
+      "shareMessage": "{headline} Lo estamos consiguiendo entre todos en {entity}:",
+      "sheetTitle": "Sellos del curso {course}"
     }
   },
   "account": {
@@ -13191,7 +13233,8 @@
         "image_removed_by_korum": "KORUM retiró una imagen publicada",
         "course_report_downloaded": "Memoria del curso descargada",
         "referral_recorded": "Anotada la entidad que recomendó KORUM",
-        "challenges_updated": "Retos por grupos de toda la entidad encendidos o apagados"
+        "challenges_updated": "Retos por grupos de toda la entidad encendidos o apagados",
+        "milestones_updated": "Hitos de la comunidad de toda la entidad encendidos o apagados"
       },
       "payment": {
         "chargeback": "Un cobro fue devuelto a quien pagó (contracargo)",
@@ -14221,5 +14264,45 @@
       "korumService": "Esta factura recoge un servicio que la plataforma KORUM pidió a la entidad y que la entidad pagó desde su panel, con el IVA encima. No es una deuda ni una comisión sobre lo recaudado."
     },
     "generated": "Documento generado el {date}."
+  },
+  "milestones": {
+    "stamp": {
+      "IMPROVEMENTS_1": "Primera mejora",
+      "IMPROVEMENTS_3": "3 mejoras",
+      "IMPROVEMENTS_5": "5 mejoras",
+      "IMPROVEMENTS_10": "10 mejoras",
+      "CONTRIBUTIONS_50": "50 aportaciones",
+      "CONTRIBUTIONS_100": "100 aportaciones",
+      "CONTRIBUTIONS_250": "250 aportaciones",
+      "CONTRIBUTIONS_500": "500 aportaciones",
+      "CONTRIBUTIONS_1000": "1.000 aportaciones",
+      "EVENTS_1": "Primer evento",
+      "EVENTS_3": "3 eventos",
+      "EVENTS_5": "5 eventos",
+      "EVENTS_10": "10 eventos",
+      "MERCHANTS_5": "5 comercios amigos",
+      "MERCHANTS_10": "10 comercios amigos",
+      "BEFORE_AFTER": "Antes y Después",
+      "GROUP_CHALLENGE": "Reto de grupo desbloqueado"
+    },
+    "latest": {
+      "IMPROVEMENTS_1": "¡Primera mejora conseguida!",
+      "IMPROVEMENTS_3": "¡Tercera mejora conseguida!",
+      "IMPROVEMENTS_5": "¡Quinta mejora conseguida!",
+      "IMPROVEMENTS_10": "¡Décima mejora conseguida!",
+      "CONTRIBUTIONS_50": "¡50 aportaciones este curso!",
+      "CONTRIBUTIONS_100": "¡100 aportaciones este curso!",
+      "CONTRIBUTIONS_250": "¡250 aportaciones este curso!",
+      "CONTRIBUTIONS_500": "¡500 aportaciones este curso!",
+      "CONTRIBUTIONS_1000": "¡1.000 aportaciones este curso!",
+      "EVENTS_1": "¡Primer evento celebrado!",
+      "EVENTS_3": "¡Tercer evento celebrado!",
+      "EVENTS_5": "¡Quinto evento celebrado!",
+      "EVENTS_10": "¡Décimo evento celebrado!",
+      "MERCHANTS_5": "¡5 comercios amigos!",
+      "MERCHANTS_10": "¡10 comercios amigos!",
+      "BEFORE_AFTER": "¡Ya tenemos nuestro primer Antes y Después!",
+      "GROUP_CHALLENGE": "¡Un reto de grupo desbloqueado!"
+    }
   }
 }

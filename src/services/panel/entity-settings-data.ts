@@ -59,6 +59,8 @@ export interface EntitySettingsData {
   groups: ParticipationGroupsData;
   /** Los retos por grupos de toda la entidad, encendidos o apagados (Sprint 5.27a, decisión 266). */
   challengesEnabled: boolean;
+  /** Los hitos de la comunidad y los sellos del curso de toda la entidad, encendidos o apagados (Sprint 5.27b, decisión 269). */
+  milestonesEnabled: boolean;
   brand: { name: string; accentHex: string; accent: EntityAccentId | null; logoFileId: string | null; bannerFileId: string | null };
 }
 
@@ -96,6 +98,7 @@ export async function loadEntitySettings(db: KorumPrismaClient, actor: SessionAc
         vertical: true,
         participationGroupsJson: true,
         challengesEnabled: true,
+        milestonesEnabled: true,
         brandPrimary: true,
         logoFile: { select: { id: true, visibility: true, deletedAt: true } },
         bannerFile: { select: { id: true, visibility: true, deletedAt: true } }
@@ -146,6 +149,7 @@ export async function loadEntitySettings(db: KorumPrismaClient, actor: SessionAc
     settings: settingsFromColumns(organization),
     groups: participationGroupsView(organization.vertical, organization.participationGroupsJson),
     challengesEnabled: organization.challengesEnabled,
+    milestonesEnabled: organization.milestonesEnabled,
     brand: {
       name: organization.name,
       accentHex: organization.brandPrimary,

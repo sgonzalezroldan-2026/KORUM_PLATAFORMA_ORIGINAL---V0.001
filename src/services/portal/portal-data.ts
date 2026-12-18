@@ -7,8 +7,10 @@ import { entitySponsorshipBlock, isForProfitSchool } from '@/core/onboarding/for
 import { getPrisma } from '@/lib/prisma';
 import { isIndexable } from '@/lib/seo/indexing';
 import { getIndexingFacts, getPublicImpact, getPublicInitiative, isSelfBoostShown, getPublicOrganization, getPublicReferralCode, listPricingFacts, listPublicInitiatives } from '@/repositories/public.repository';
-import { entitySponsorshipAnchor, getSponsorPageFacts, listFriendlySponsors, listSponsorableInitiatives, listThankedSponsors } from '@/repositories/sponsorship.repository';
+import { entitySponsorshipAnchor, getSponsorPageFacts, listFriendlySponsors, listSponsorableInitiatives, listThankedSponsors, loadSponsorTenures } from '@/repositories/sponsorship.repository';
 import { thankedSponsorNames } from '@/core/sponsors/sponsor-thanks';
+import type { MilestonesBlock } from '@/core/public/milestones';
+import { loadPublicMilestonesBlock } from '@/repositories/milestones.repository';
 import { hasPublicAchievements } from '@/repositories/achievements.repository';
 import { ResourceNotFoundError } from '@/repositories/tenant-guard';
 import { getSetting } from '@/services/settings/settings.service';
@@ -56,12 +58,14 @@ export interface PortalHomeData {
   groups: { slug: string; name: string }[];
   impact: { academicYear: string; raisedCents: number; achievementsCount: number };
   huchaMode: VisibleHuchaMode | null;
+  /** Los hitos de la comunidad del curso vigente (Sprint 5.27b): ya resueltos con el interruptor de la entidad; `null` si no hay nada que enseñar. */
+  milestones: MilestonesBlock;
 }
 
 export async function loadPortalHome(slug: string, locale: string, now: Date): Promise<PortalHomeData> {
   const db = getPrisma();
   const organization = await loadPortalOrganization(slug);
-  const [publicRows, impact, huchaMode] = await Promise.all([listPublicInitiatives(db, slug), getPublicImpact(db, slug, now), loadHuchaMode()]);
+  const [publicRows, impact, huchaMode, milestones] = await Promise.all([listPublicInitiatives(db, slug), getPublicImpact(db, slug, now), loadHuchaMode(), loadPublicMilestonesBlock(db, slug, now)]);
   const facts = new Map((await listPricingFacts(db, slug, publicRows.map((row) => row.id))).map((fact) => [fact.id, fact]));
   const rows = publicRows.map((row) => withPricingFacts(row, facts.get(row.id)));
   const cards = rows
@@ -76,7 +80,8 @@ export async function loadPortalHome(slug: string, locale: string, now: Date): P
     groups,
     impact,
     // Un colegio con ánimo de lucro no recibe aportaciones mensuales nuevas (decisión 245): sin el enlace a Mi Hucha.
-    huchaMode: isForProfitSchool(organization.legalForm) ? null : huchaMode
+    huchaMode: isForProfitSchool(organization.legalForm) ? null : huchaMode,
+    milestones
   };
 }
 
@@ -133,8 +138,10 @@ export async function loadSponsorDirectory(slug: string, now: Date) {
   // evento o una venta de vales y declaró que factura con IVA (Sprint 5.22b, decisiones 243 y 244).
   const forProfitSchool = facts !== null && isForProfitSchool(facts.legalForm);
   const anchorId = forProfitSchool ? await entitySponsorshipAnchor(db, facts.id) : null;
+  // «Comercio amigo desde…» (Sprint 5.27b, decisión 270): solo los comercios de publicidad, sin importes.
+  const tenures = facts ? await loadSponsorTenures(db, facts.id, sponsors.map((sponsor) => sponsor.id)) : new Map<number, { sinceYear: number; courses: number }>();
   return {
-    sponsors,
+    sponsors: sponsors.map((sponsor) => ({ ...sponsor, tenure: tenures.get(sponsor.id) ?? null })),
     thanked: thanked.rows,
     thankedHidden: thanked.hidden,
     sponsorable: forProfitSchool ? [] : sponsorable,

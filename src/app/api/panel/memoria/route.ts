@@ -49,13 +49,15 @@ export async function GET(request: Request) {
   try {
     const now = new Date();
     const data = await loadCourseReportData(db, actor, organizationId, curso, now);
-    const [t, format] = await Promise.all([getTranslations({ locale: lang, namespace: 'panel.courseReport.pdf' }), getFormatter({ locale: lang })]);
+    const [t, tStamps, format] = await Promise.all([getTranslations({ locale: lang, namespace: 'panel.courseReport.pdf' }), getTranslations({ locale: lang, namespace: 'milestones.stamp' }), getFormatter({ locale: lang })]);
     const content = await courseReportContent(data, (key, values) => t(key as never, values as never), {
       locale: lang,
       includeNames: nombres === '1',
       achievementsUrl: absoluteUrl(lang, achievementsPath(data.entity.slug)),
       generatedOn: format.dateTime(now, { dateStyle: 'long', timeZone: 'Europe/Madrid' }),
-      storage: getStorageProvider()
+      storage: getStorageProvider(),
+      stampLabel: (key) => tStamps(key as never),
+      shortDate: (date) => format.dateTime(date, { day: 'numeric', month: 'short', timeZone: 'Europe/Madrid' })
     });
     const bytes = renderCourseReportPdf(content);
     await recordAudit(db, actor, { action: 'organization.course_report_downloaded', organizationId, targetType: 'Organization', targetId: organizationId, metadata: { course: data.course, signerNames: nombres === '1' } }, { required: true });

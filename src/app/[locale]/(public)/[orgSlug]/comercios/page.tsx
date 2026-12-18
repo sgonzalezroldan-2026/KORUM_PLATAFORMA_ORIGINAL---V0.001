@@ -171,7 +171,7 @@ export default async function SponsorsPage({ params }: PageProps) {
           <ul className="mobile-stack grid gap-5 md:grid-cols-2 lg:grid-cols-3" aria-label={t('listLabel')}>
             {sponsors.map((sponsor) => (
               <li key={sponsor.id} className="flex">
-                <SponsorCard sponsor={{ id: sponsor.id, name: sponsor.name, sector: sponsor.sector, level: sponsor.categoryLevel as SponsorLevel, promo: sponsor.promo, code: sponsor.code, logoSrc: publicLogoSrc(sponsor.logoFile) }} entityName={organization.name} pageUrl={pageUrl} contentLang={contentLang} />
+                <SponsorCard sponsor={{ id: sponsor.id, name: sponsor.name, sector: sponsor.sector, level: sponsor.categoryLevel as SponsorLevel, promo: sponsor.promo, code: sponsor.code, logoSrc: publicLogoSrc(sponsor.logoFile), tenure: sponsor.tenure }} entityName={organization.name} pageUrl={pageUrl} contentLang={contentLang} />
               </li>
             ))}
           </ul>

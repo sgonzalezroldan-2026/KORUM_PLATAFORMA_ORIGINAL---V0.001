@@ -283,6 +283,8 @@ export const BY_CATEGORY: Record<AuditCategory, readonly string[]> = {
     'organization.groups_updated',
     // Retos por grupos de toda la entidad, encendidos o apagados (Sprint 5.27a, decisión 266).
     'organization.challenges_updated',
+    // Hitos de la comunidad y sellos del curso de toda la entidad, encendidos o apagados (Sprint 5.27b, decisión 269).
+    'organization.milestones_updated',
     'organization.image_published',
     'organization.image_removed', 'organization.image_removed_by_korum',
     'organization.settings_updated',

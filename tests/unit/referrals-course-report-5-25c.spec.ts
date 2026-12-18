@@ -64,6 +64,7 @@ const content = (photo: ReportJpeg | null, overrides: Partial<CourseReportPdfCon
   ideas: Array.from({ length: 30 }, (_, index) => `Idea ${index}: ${'MMMM '.repeat(40)}`),
   sponsorsHeading: 'Comercios amigos',
   sponsors: Array.from({ length: 80 }, (_, index) => `Ferretería y Droguería SOL ${index}`),
+  seals: { heading: 'Los sellos de este curso', items: Array.from({ length: 13 }, (_, index) => `Sello del curso número ${index} con un nombre largo (14 oct)`), empty: 'Aún sin sellos' },
   signersHeading: 'Quienes firman',
   signers: Array.from({ length: 12 }, (_, index) => `Persona ${index} · Presidencia`),
   emptyList: 'Ninguno este curso.',
@@ -107,12 +108,15 @@ describe('la memoria cabe en una hoja', () => {
     expect(bytes.every((byte) => byte < 128)).toBe(true);
   });
 
-  it('con pocos logros, las ideas van justo debajo y no al pie de la hoja', () => {
+  it('con pocos logros, los sellos y las ideas van justo debajo y no al pie de la hoja', () => {
     const texts = placedTexts(layoutCourseReport(content(null, { achievements: [{ title: 'Toldos', facts: 'Recaudado', before: null, after: null }], achievementsNotListed: 0 })).ops);
     const facts = texts.find((item) => item.text === 'Recaudado')!.y;
+    // Los sellos del curso (Sprint 5.27b) son lo primero que va debajo de los logros; las ideas, tras ellos.
+    const seals = texts.find((item) => item.text === 'Los sellos de este curso')!.y;
     const ideas = texts.find((item) => item.text === 'Ideas del buzón')!.y;
-    expect(facts - ideas).toBeGreaterThan(0);
-    expect(facts - ideas).toBeLessThan(60);
+    expect(facts - seals).toBeGreaterThan(0);
+    expect(facts - seals).toBeLessThan(60);
+    expect(seals - ideas).toBeGreaterThan(0);
   });
 
   it('sin nada conseguido, la hoja lo dice', () => {
@@ -146,13 +150,14 @@ const data = (): CourseReportData => ({
     ],
     hidden: [{ name: 'Bar Oculto', cifHmac: 'c' }]
   },
-  signers: [{ name: 'Lucia Perez', roleLabel: 'Presidencia', role: 'DIRECTOR' }]
+  signers: [{ name: 'Lucia Perez', roleLabel: 'Presidencia', role: 'DIRECTOR' }],
+  milestones: null
 });
 
 const t = (key: string, values?: Record<string, string | number>) => `${key}${values ? JSON.stringify(values) : ''}`;
 
 describe('contenido de la memoria', () => {
-  const options = { locale: 'es' as const, achievementsUrl: 'https://korum.example/ampa-sol/logros', generatedOn: 'hoy', storage: new MemoryStorage() };
+  const options = { locale: 'es' as const, achievementsUrl: 'https://korum.example/ampa-sol/logros', generatedOn: 'hoy', storage: new MemoryStorage(), stampLabel: (key: string) => key, shortDate: (date: Date) => date.toISOString().slice(0, 10) };
 
   it('con la casilla desmarcada no sale ningún nombre de quien firma, solo su cargo', async () => {
     const withNames = await courseReportContent(data(), t, { ...options, includeNames: true });

@@ -260,3 +260,9 @@ export const DOSSIER_RULE: RateLimitRule & PurgeRule = { prefix: 'dossier:user:'
  * afluencia. La clave lleva solo la mezcla (HMAC) de la IP y se purga con su ventana, como las demás.
  */
 export const MEASURE_RULE: RateLimitRule & PurgeRule = { prefix: 'measure:ip:', limit: 600, windowMs: 5 * 60_000 };
+
+/**
+ * Pulsaciones de «Compartir este logro» por entidad (Sprint 5.27b): cada una calcula los sellos de la entidad, así que se frena también por entidad (30 cada 5 minutos entre todas las
+ * redes) y no solo por red. Solo existe para entidades reales y visibles (la clave lleva su identificador interno, nunca lo que escribe quien llama), y se purga con su ventana.
+ */
+export const MILESTONE_SHARE_RULE: RateLimitRule & PurgeRule = { prefix: 'measure:hito:org:', limit: 30, windowMs: 5 * 60_000 };

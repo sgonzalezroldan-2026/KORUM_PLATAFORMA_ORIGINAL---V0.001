@@ -1382,7 +1382,7 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
   - **Gate QA:** `QA-X02`, `QA-X03`.
   - **Hecho (2026-12-18):** reto por grupos (línea de la comunidad, desplegable con un grupo cada vez, `?grupo=`, «aportaciones»), interruptor de los retos de toda la entidad (`Organization.challengesEnabled`, acción `organization.challenges_updated`), «Vuestro camino en KORUM» en el cuadro de mandos y N180 resuelta. Detalle y valores aplicados sin pregunta en la [bitácora](BITACORA_SPRINTS.md).
 
-- [ ] **SPRINT 5.27b — Gamificación: hitos de la comunidad, sellos del curso y «Comercio amigo desde…» (P13; decisiones 269 y 270):**
+- [x] **SPRINT 5.27b — Gamificación: hitos de la comunidad, sellos del curso y «Comercio amigo desde…» (P13; decisiones 269 y 270):**
   - 🤖 **IA recomendada:** **Claude Sonnet 5.5 · esfuerzo alto** · auditoría `ux-school-director-reviewer` + `qa-e2e-verifier`; `antifraud-legal-guardian` solo para el contador nuevo de «Medición».
   - ⏱️ **Duración estimada:** 4–6 h. Del promotor, lo justo para ver las pantallas al final.
   - **Maqueta de referencia:** la [página de la propuesta](https://claude.ai/artifact/38tNKCUi1sVGirKzyWPBK7), secciones «A» y «D».

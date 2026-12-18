@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
 import { CourseReportActions } from '@/components/panel/course-report-actions';
 import { formatCents, formatCount } from '@/core/finance/money';
 import { isForProfitSchool } from '@/core/onboarding/for-profit-school';
@@ -69,9 +69,11 @@ export default async function CourseReportPage({ params, searchParams }: { param
   setRequestLocale(locale);
   const { actor, organization } = await requirePanelAccess(locale, orgSlug);
   const requested = (await searchParams).curso;
-  const [data, t] = await Promise.all([
+  const [data, t, tStamps, format] = await Promise.all([
     loadCourseReportData(getPrisma(), actor, organization.id, typeof requested === 'string' ? requested : null, new Date()),
-    getTranslations({ locale, namespace: 'panel.courseReport' })
+    getTranslations({ locale, namespace: 'panel.courseReport' }),
+    getTranslations({ locale, namespace: 'milestones' }),
+    getFormatter({ locale })
   ]);
   const baseHref = `/api/panel/memoria?${new URLSearchParams({ org: organization.slug, lang: locale, curso: data.course }).toString()}`;
 
@@ -117,6 +119,34 @@ export default async function CourseReportPage({ params, searchParams }: { param
           ))}
         </dl>
         <CourseReportActions baseHref={baseHref} fileName={t('pdf.fileName', { course: data.course })} shareTitle={t('pdf.title', { course: data.course })} />
+      </section>
+
+      {/* Los sellos del curso con su fecha (Sprint 5.27b, decisión 269): de la entidad en conjunto, sin importes ni nombres, y solo si no apagó los hitos. */}
+      <section aria-labelledby="report-seals" className="flex flex-col gap-3" data-testid="report-seals">
+        <h2 id="report-seals" className="font-corp text-xl font-extrabold text-varsity-navy">
+          {t('milestones.heading')}
+        </h2>
+        {data.milestones === null ? (
+          <>
+            <p className="text-sm text-ink-soft">{t('milestones.off')}</p>
+            <Link href={`/panel/${organization.slug}/ajustes#grupos`} className="inline-flex min-h-11 w-fit items-center font-bold text-varsity-navy underline underline-offset-4">
+              {t('milestones.offAction')}
+            </Link>
+          </>
+        ) : data.milestones.stamps.length === 0 ? (
+          <p className="text-sm text-ink-soft">{t('pdf.sealsEmpty')}</p>
+        ) : (
+          <ul className="korum-notebook-sheet flex flex-col gap-3">
+            {data.milestones.stamps.map((stamp) => (
+              <li key={stamp.key} className="flex flex-col gap-1" data-milestone={stamp.key}>
+                <span className="korum-stamp-badge w-fit text-sm uppercase">{tStamps(`stamp.${stamp.key}`)}</span>
+                <span className="text-sm text-ink-soft">
+                  {[stamp.at ? format.dateTime(stamp.at, { dateStyle: 'long', timeZone: 'Europe/Madrid' }) : null, stamp.groups ? t('milestones.groups', { count: stamp.groups }) : null].filter(Boolean).join(' · ')}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section aria-labelledby="report-achievements" className="flex flex-col gap-3">

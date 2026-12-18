@@ -37,6 +37,8 @@ interface Props {
   posterQuery: string;
   /** URL pública absoluta del directorio de comercios de la entidad (el QR del cartel). */
   directoryUrl: string;
+  /** «Comercio amigo desde…» del cartel (decisión 270): solo en modo publicidad. */
+  tenure?: { sinceYear: number; courses: number } | null;
 }
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
@@ -104,7 +106,7 @@ async function InvoiceSheet({ invoice, locale, documents, taxId, issuerName }: {
   );
 }
 
-export async function SponsorDocument({ kind, locale, documents, taxId, issuerName, query, posterQuery, directoryUrl }: Props) {
+export async function SponsorDocument({ kind, locale, documents, taxId, issuerName, query, posterQuery, directoryUrl, tenure = null }: Props) {
   const t = await getTranslations({ locale, namespace: 'portal.sponsorDocs' });
   const format = await getFormatter({ locale });
   const { sponsor } = documents;
@@ -143,7 +145,7 @@ export async function SponsorDocument({ kind, locale, documents, taxId, issuerNa
       ) : null}
 
       {kind === 'cartel' ? (
-        <SponsorPoster locale={locale} documents={documents} directoryUrl={directoryUrl} />
+        <SponsorPoster locale={locale} documents={documents} directoryUrl={directoryUrl} tenure={tenure} />
       ) : kind === 'factura-entidad' ? (
         sponsor?.entityInvoiceAt && query !== null ? (
           <div className="space-y-3">

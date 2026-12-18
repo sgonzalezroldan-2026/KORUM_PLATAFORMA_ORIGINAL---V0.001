@@ -12,7 +12,7 @@ import { getPrisma } from '@/lib/prisma';
 import { firstParam as first } from '@/lib/search-params';
 import { absoluteUrl } from '@/lib/seo/marketing-routes';
 import { SPONSOR_DOCUMENTS, sponsorsPath, type SponsorDocumentKind } from '@/lib/seo/portal-routes';
-import { getSponsorshipDocuments } from '@/repositories/sponsorship.repository';
+import { getSponsorshipDocuments, loadSponsorTenures } from '@/repositories/sponsorship.repository';
 import { getSetting } from '@/services/settings/settings.service';
 
 interface PageProps {
@@ -56,6 +56,8 @@ export default async function SponsorDocumentPage({ params, searchParams }: Page
   const taxId = access === 'FULL' && cifEnc ? openSponsorTaxId(getKeyring(), { organizationId: documents.organizationId, cifEnc, cifKeyVersion }) : '';
   // Desde el Sprint 4.2b cada factura guarda su razón social; las anteriores enseñan la del ajuste de la consola.
   const issuerName = await getSetting(getPrisma(), 'invoicing.issuerName').catch(() => undefined);
+  // «Comercio amigo desde…» en el cartel (decisión 270, Sprint 5.27b): solo en modo publicidad, que es el único que tiene cartel.
+  const tenure = kind === 'cartel' ? ((await loadSponsorTenures(getPrisma(), documents.organizationId, [documents.sponsor.id])).get(documents.sponsor.id) ?? null) : null;
   const queryOf = (sig: string) => `?${new URLSearchParams({ pedido: order, sig }).toString()}`;
   return (
     <SponsorDocument
@@ -67,6 +69,7 @@ export default async function SponsorDocumentPage({ params, searchParams }: Page
       query={access === 'FULL' ? queryOf(signature) : null}
       posterQuery={queryOf(signSponsorPoster(secret, order))}
       directoryUrl={absoluteUrl(locale, sponsorsPath(documents.organization.slug))}
+      tenure={tenure}
     />
   );
 }

@@ -447,6 +447,7 @@ export function entityArguments(slug: string): Record<string, unknown[]> {
     saveParticipationGroupsAction: [slug, { groups: ['Grupo de la entidad A', 'Otro grupo de la entidad A'] }],
     // Sprint 5.27a: apagar los retos por grupos de toda una entidad ajena.
     setChallengesEnabledAction: [slug, { enabled: false }],
+    setMilestonesEnabledAction: [slug, { enabled: false }],
     changeSignatureModeAction: [slug, { mode: 'SINGLE' }],
     correctCosignerAction: [slug, { name: 'Persona de la entidad A', email: `intrusa-${randomUUID().slice(0, 8)}@familias.example`, roleLabel: 'Presidencia del AFA' }],
     proposeHandoverAction: [slug, { role: 'COSIGNER', name: 'Persona de la entidad A', email: `intrusa-${randomUUID().slice(0, 8)}@familias.example`, roleLabel: 'Presidencia del AFA' }],

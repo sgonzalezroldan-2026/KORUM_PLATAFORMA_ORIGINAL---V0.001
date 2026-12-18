@@ -1,4 +1,5 @@
 import { OPEN_EXIT_STATUSES } from '@/core/entity/standing-rules';
+import { merchantTenure, type MerchantTenure } from '@/core/sponsors/merchant-tenure';
 import type { Prisma } from '@/generated/prisma/client';
 import type { Db } from '@/lib/db';
 import { paymentsCloseAtFor } from '@/core/checkout/payment-cutoff';
@@ -231,4 +232,24 @@ export async function loadEntitySponsorshipResult(db: KorumPrismaClient, slug: s
     where: { paycometOrder: order, ...ENTITY_SPONSORSHIP_WHERE, organization: { slug, archivedAt: null } },
     select: { status: true, sponsor: { select: { name: true, status: true, expiresAt: true } } }
   });
+}
+
+/**
+ * «Comercio amigo desde {año} · {n}.º curso» (Sprint 5.27b, decisión 270): la antigüedad de cada comercio de publicidad de la entidad, contando la cadena de sus
+ * renovaciones y su NIF. Solo de comercios en modo publicidad (en donación no hay distintivo ni antigüedad) y sin importes. Devuelve, por id del año que se ve, el año
+ * del primer cobro y los cursos que lleva.
+ */
+export async function loadSponsorTenures(db: Db, organizationId: string, sponsorIds: readonly number[]): Promise<Map<number, MerchantTenure>> {
+  const tenures = new Map<number, MerchantTenure>();
+  if (sponsorIds.length === 0) return tenures;
+  const rows = await db.sponsor.findMany({
+    where: { organizationId, mode: 'ADVERTISING', status: { in: ['APPROVED', 'CREDIT_POOL'] }, amplifiesId: null, duplicateHeldUntil: null, paidAt: { not: null } },
+    select: { id: true, cifHmac: true, renewedFromId: true, paidAt: true, expiresAt: true }
+  });
+  for (const row of rows) {
+    if (!sponsorIds.includes(row.id)) continue;
+    const tenure = merchantTenure(rows, row);
+    if (tenure) tenures.set(row.id, tenure);
+  }
+  return tenures;
 }

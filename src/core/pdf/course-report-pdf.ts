@@ -38,6 +38,8 @@ export interface CourseReportPdfContent {
   sponsors: string[];
   signersHeading: string;
   signers: string[];
+  /** Los sellos del curso con su fecha (Sprint 5.27b, decisión 269), o `null` si la entidad apagó los hitos: entonces el bloque no sale en la hoja. */
+  seals: { heading: string; items: string[]; empty: string } | null;
   emptyList: string;
   /** «Ninguna este curso», en femenino, para las ideas. */
   emptyIdeas: string;
@@ -60,6 +62,7 @@ const LINE = 12;
 const BODY = 9;
 const MAX_IDEAS = 5;
 const MAX_SPONSOR_LINES = 3;
+const MAX_SEAL_LINES = 4;
 const MAX_SIGNERS = 6;
 const SECTION_GAP = 12;
 const FOOTER_Y = 24;
@@ -108,12 +111,12 @@ export function wrapToWidth(text: string, size: number, width: number, maxLines:
 }
 
 /** Los nombres que caben en esas líneas, con «y N más» al final si sobran. */
-export function fitNames(names: readonly string[], more: (count: number) => string): string[] {
+export function fitNames(names: readonly string[], more: (count: number) => string, maxLines: number = MAX_SPONSOR_LINES): string[] {
   for (let shown = names.length; shown >= 0; shown -= 1) {
     const rest = names.length - shown;
     const text = [names.slice(0, shown).join(' · '), rest > 0 ? more(rest) : ''].filter(Boolean).join(' · ');
     const lines = wrapToWidth(text, BODY, CONTENT_WIDTH, 99);
-    if (lines.length <= MAX_SPONSOR_LINES) return lines;
+    if (lines.length <= maxLines) return lines;
   }
   return [];
 }
@@ -211,7 +214,8 @@ function sanitized(content: CourseReportPdfContent): CourseReportPdfContent {
     achievements: content.achievements.map((achievement) => ({ ...achievement, title: pdfSafeText(achievement.title) })),
     ideas: list(content.ideas),
     sponsors: list(content.sponsors),
-    signers: list(content.signers)
+    signers: list(content.signers),
+    seals: content.seals ? { ...content.seals, items: list(content.seals.items) } : null
   };
 }
 
@@ -234,6 +238,8 @@ export function layoutCourseReport(source: CourseReportPdfContent): Canvas {
   y -= 30;
 
   const sections = [
+    // Los sellos del curso, justo debajo de los logros, con su fecha (Sprint 5.27b): como mucho 4 líneas; lo que no cabe se cuenta.
+    ...(content.seals ? [{ heading: content.seals.heading, lines: content.seals.items.length > 0 ? fitNames(content.seals.items, content.more, MAX_SEAL_LINES) : [content.seals.empty] }] : []),
     { heading: content.ideasHeading, lines: listLines(content.ideas, MAX_IDEAS, content.more, content.emptyIdeas) },
     { heading: content.sponsorsHeading, lines: content.sponsors.length > 0 ? fitNames(content.sponsors, content.more) : [content.emptyList] },
     { heading: content.signersHeading, lines: listLines(content.signers, MAX_SIGNERS, content.more, content.emptyList) }

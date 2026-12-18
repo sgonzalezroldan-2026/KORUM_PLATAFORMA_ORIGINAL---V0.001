@@ -1,6 +1,8 @@
-import { academicYearFor, ACADEMIC_YEAR_START } from '@/core/finance/academic-year';
+import { academicYearEnd, academicYearFor, academicYearStart } from '@/core/finance/academic-year';
 import type { KorumPrismaClient } from '@/lib/prisma';
 import { PUBLIC_INITIATIVE_WHERE } from './entity-standing';
+import type { CourseMilestones } from '@/core/public/milestones';
+import { readCourseMilestones } from './milestones.repository';
 import { listThankedSponsors } from './sponsorship.repository';
 import { authorizeTenant, type SessionActor } from './tenant-guard';
 
@@ -43,17 +45,8 @@ export interface CourseReportData {
   ideas: string[];
   sponsors: { advertising: string[]; thanked: Array<{ id: number; name: string; cifHmac: string | null; paidAt: Date | null }>; hidden: Array<{ name: string; cifHmac: string | null }> };
   signers: Array<{ name: string; roleLabel: string | null; role: 'DIRECTOR' | 'COSIGNER' }>;
-}
-
-/** El momento en que empieza el curso siguiente al que se enseña: lo que llegó después no es de ese curso. */
-function courseEnd(course: string): Date {
-  const endYear = Number(course.slice(5, 9));
-  return new Date(Date.UTC(endYear, ACADEMIC_YEAR_START.month - 1, ACADEMIC_YEAR_START.day));
-}
-
-/** El momento en que empieza el curso que se enseña. */
-function courseStart(course: string): Date {
-  return new Date(Date.UTC(Number(course.slice(0, 4)), ACADEMIC_YEAR_START.month - 1, ACADEMIC_YEAR_START.day));
+  /** Los sellos del curso que se enseña (Sprint 5.27b, decisión 269); `null` si la entidad apagó los hitos. */
+  milestones: CourseMilestones | null;
 }
 
 /**
@@ -105,8 +98,8 @@ export async function loadCourseReportData(db: KorumPrismaClient, actor: Session
     after: row.status === 'CLOSED' ? publicPhoto(row.afterFile) : null
   }));
 
-  const end = courseEnd(course);
-  const [ideaRows, visible, thanked, members, friendRows] = await Promise.all([
+  const end = academicYearEnd(course);
+  const [ideaRows, visible, thanked, members, friendRows, milestones] = await Promise.all([
     db.initiative.findMany({
       // Ideas que llegaron a publicarse como campaña en ese curso (un borrador no cuenta).
       where: { organizationId, sourceIdeaId: { not: null }, status: { not: 'BUDGETING' }, quotaReservedAt: { not: null }, ...PUBLIC_INITIATIVE_WHERE },
@@ -129,9 +122,10 @@ export async function loadCourseReportData(db: KorumPrismaClient, actor: Session
     db.sponsor.findMany({
       where: { organizationId, status: { in: ['APPROVED', 'CREDIT_POOL'] }, amplifiesId: null, duplicateHeldUntil: null, paidAt: { not: null } },
       select: { id: true, cifHmac: true, renewedFromId: true, paidAt: true, expiresAt: true }
-    })
+    }),
+    readCourseMilestones(db, organizationId, course)
   ]);
-  const wasFriend = friendsInCourse(friendRows, courseStart(course), end);
+  const wasFriend = friendsInCourse(friendRows, academicYearStart(course), end);
 
   return {
     entity,
@@ -149,6 +143,7 @@ export async function loadCourseReportData(db: KorumPrismaClient, actor: Session
       thanked: thanked.rows.filter(wasFriend),
       hidden: thanked.hidden
     },
-    signers: members.map((member) => ({ name: member.user.name, roleLabel: member.roleLabel, role: member.role as 'DIRECTOR' | 'COSIGNER' }))
+    signers: members.map((member) => ({ name: member.user.name, roleLabel: member.roleLabel, role: member.role as 'DIRECTOR' | 'COSIGNER' })),
+    milestones: milestones?.milestones ?? null
   };
 }

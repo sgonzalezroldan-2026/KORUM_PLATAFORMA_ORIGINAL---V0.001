@@ -25,7 +25,7 @@ const BADGE: Record<string, { icon: string; className: string }> = {
   }
 };
 
-export async function SponsorPoster({ locale, documents, directoryUrl }: { locale: Locale; documents: SponsorshipDocuments; directoryUrl: string }) {
+export async function SponsorPoster({ locale, documents, directoryUrl, tenure = null }: { locale: Locale; documents: SponsorshipDocuments; directoryUrl: string; tenure?: { sinceYear: number; courses: number } | null }) {
   const t = await getTranslations({
     locale,
     namespace: 'portal.sponsorDocs.cartel'
@@ -69,6 +69,11 @@ export async function SponsorPoster({ locale, documents, directoryUrl }: { local
         {sponsor.name}
       </p>
       <p className="font-corp text-xl font-extrabold text-varsity-emerald">{t('friendOf', { entity: documents.organization.name })}</p>
+      {tenure && sponsor.mode === 'ADVERTISING' ? (
+        <p className="font-corp text-base font-bold text-varsity-navy" data-testid="poster-tenure">
+          {t('tenure', { year: tenure.sinceYear, courses: tenure.courses })}
+        </p>
+      ) : null}
       {sponsor.promo ? (
         <p lang={contentLang} className="rounded-2xl bg-amber-50 px-4 py-3 text-lg font-bold text-amber-950 wrap-anywhere">
           {sponsor.code ? t('promoWithCode', { promo: sponsor.promo, code: sponsor.code }) : sponsor.promo}

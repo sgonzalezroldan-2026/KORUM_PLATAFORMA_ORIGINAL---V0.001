@@ -16,3 +16,13 @@ export function academicYearFor(date: Date): string {
 export function isLaterAcademicYear(candidate: string, current: string | null): boolean {
   return current === null || candidate > current;
 }
+
+/** El momento (UTC) en que empieza el curso `AAAA-AAAA`: su 22 de agosto. */
+export function academicYearStart(course: string): Date {
+  return new Date(Date.UTC(Number(course.slice(0, 4)), ACADEMIC_YEAR_START.month - 1, ACADEMIC_YEAR_START.day));
+}
+
+/** El momento (UTC) en que empieza el curso siguiente: lo que llegó desde entonces ya no es de `course`. */
+export function academicYearEnd(course: string): Date {
+  return new Date(Date.UTC(Number(course.slice(5, 9)), ACADEMIC_YEAR_START.month - 1, ACADEMIC_YEAR_START.day));
+}

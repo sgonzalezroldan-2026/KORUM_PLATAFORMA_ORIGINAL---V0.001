@@ -20,6 +20,8 @@ export interface SponsorCardData {
   code: string;
   /** Logotipo público del comercio (`/api/files/public/{id}`), si el centro lo ha subido. */
   logoSrc?: string | null;
+  /** «Comercio amigo desde…» (decisión 270, Sprint 5.27b): el año del primer cobro y los cursos que lleva; solo en modo publicidad. */
+  tenure?: { sinceYear: number; courses: number } | null;
 }
 
 const BADGE: Record<SponsorLevel, { icon: string; className: string }> = {
@@ -63,6 +65,12 @@ export function SponsorCard({ sponsor, entityName, pageUrl, contentLang }: { spo
         <p lang={sponsor.sector ? contentLang : undefined} className="text-sm text-ink-soft">
           {sponsor.sector || t('sectorFallback')}
         </p>
+        {sponsor.tenure ? (
+          <p className="text-sm font-bold text-varsity-navy" data-testid="sponsor-tenure">
+            <span aria-hidden="true">{'★ '}</span>
+            {t('tenure', { year: sponsor.tenure.sinceYear, courses: sponsor.tenure.courses })}
+          </p>
+        ) : null}
       </div>
       {sponsor.promo || sponsor.code ? (
         <div className="space-y-2 rounded-2xl border border-emerald-300 bg-emerald-50 p-3 text-sm">

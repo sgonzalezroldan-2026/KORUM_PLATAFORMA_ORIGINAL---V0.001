@@ -1178,6 +1178,10 @@ model Organization {
   /// Retos por grupos de toda la entidad (Sprint 5.27a, decisión 266): apagado, ninguna ficha suya enseña el reto ni el pago pide el grupo, aunque la campaña
   /// lo tenga activado en el Estudio. Lo cambia una persona firmante, con auditoría; los contadores ya guardados no se tocan.
   challengesEnabled            Boolean              @default(true)
+  /// Hitos de la comunidad y sellos del curso de toda la entidad (Sprint 5.27b, decisión 269): apagado, ni su portada, ni su memoria del curso ni su PDF los enseñan. Lo cambia una
+  /// persona firmante, con auditoría. Los hitos no se guardan: se calculan con lo que ya hay.
+  milestonesEnabled            Boolean              @default(true)
+  milestoneShareCounters       MilestoneShareCounter[]
   minVotes                     Int                  @default(30)
   maxIdeaDays                  Int                  @default(45)
   brandPrimary                 String               @default("#FF5A43")
@@ -3759,6 +3763,19 @@ model FunnelCounter {
   initiative     Initiative  @relation(fields: [initiativeId], references: [id], onDelete: Cascade)
 
   @@unique([day, initiativeId, event, bucket])
+  @@index([organizationId, day])
+}
+
+/// Cuántas veces se pulsó «Compartir este logro» en la portada de una entidad (Sprint 5.27b, decisión 269): un total por día (en España) y entidad, sin cookies, IP ni
+/// identificador de persona ni de navegador, y sin decir qué hito. Va aparte de `FunnelCounter` porque no es de ninguna iniciativa.
+model MilestoneShareCounter {
+  id             Int          @id @default(autoincrement())
+  day            DateTime     @db.Date
+  organizationId String
+  count          Int          @default(0)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([day, organizationId])
   @@index([organizationId, day])
 }
 

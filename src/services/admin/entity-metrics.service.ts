@@ -45,6 +45,8 @@ export interface EntityMetrics {
   repeatEntities: number;
   publishingEntities: number;
   feedbackTotals: Record<CampaignRatingName, number> & { skipped: number };
+  /** Comercios en publicidad cuyo año venció en el periodo y cuántos renovaron (Sprint 5.27b): sale de las filas de comercios, sin tocar nada de ellos. */
+  merchants: { expired: number; renewed: number; renewedBps: number | null };
   feedbackByEntity: FeedbackRow[];
   inactive: InactiveEntityRow[];
   slow: SlowCampaignRow[];
@@ -62,7 +64,10 @@ export async function loadEntityMetrics(db: Db, since: Date | null, now: Date, l
   const activeSince = new Date(now.getTime() - ACTIVE_WINDOW_DAYS * 86_400_000);
   const campaign = { ticketSubtype: null };
 
-  const [cohort, publishedBy, paidBy, goalBy, payoutBy, publishedCount, closed, reached, contributions, signatures, activePaid, feedback, fundraising] =
+  // Un comercio de publicidad cuyo año venció en el periodo: renovó si hay una fila pagada que apunta a la suya (una renovación es una fila nueva).
+  const expiredYears = { mode: 'ADVERTISING' as const, amplifiesId: null, duplicateHeldUntil: null, paidAt: { not: null }, status: { in: ['APPROVED' as const, 'CREDIT_POOL' as const] }, expiresAt: { lt: now, ...(since ? { gte: since } : {}) } };
+
+  const [cohort, publishedBy, paidBy, goalBy, payoutBy, publishedCount, closed, reached, contributions, signatures, activePaid, feedback, fundraising, expiredMerchants, renewedMerchants] =
     await Promise.all([
       db.organization.findMany({ where: { archivedAt: null, ...createdFilter }, select: { id: true, name: true, slug: true, createdAt: true, kybSubmittedAt: true, kybStatus: true } }),
       db.initiative.groupBy({ by: ['organizationId'], where: { status: { in: [...PUBLISHED_STATUSES] } }, _count: { _all: true }, _max: { createdAt: true } }),
@@ -79,7 +84,9 @@ export async function loadEntityMetrics(db: Db, since: Date | null, now: Date, l
       db.initiative.findMany({
         where: { ...campaign, status: 'FUNDRAISING' },
         select: { id: true, title: true, organizationId: true, closesAt: true, quotaReservedAt: true, createdAt: true, raisedCents: true, goalCents: true, totalContributions: true, organization: { select: { name: true } } }
-      })
+      }),
+      db.sponsor.count({ where: expiredYears }),
+      db.sponsor.count({ where: { ...expiredYears, renewals: { some: { paidAt: { not: null }, status: { in: ['APPROVED', 'CREDIT_POOL'] } } } } })
     ]);
 
   const has = <T extends { organizationId: string }>(rows: readonly T[]): Set<string> => new Set(rows.map((row) => row.organizationId));
@@ -176,6 +183,7 @@ export async function loadEntityMetrics(db: Db, since: Date | null, now: Date, l
     repeatEntities: repeat,
     publishingEntities: publishedBy.length,
     feedbackTotals,
+    merchants: { expired: expiredMerchants, renewed: renewedMerchants, renewedBps: bpsOf(renewedMerchants, expiredMerchants) },
     feedbackByEntity: [...feedbackByOrg.values()].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name)),
     inactive,
     slow

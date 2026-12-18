@@ -4859,6 +4859,22 @@
           "UNCHANGED": "It was already like that: someone else has just changed it. Reload the page.",
           "failed": "The change could not be made. Try again."
         }
+      },
+      "milestones": {
+        "stateOn": "Community milestones are on",
+        "stateOff": "Community milestones are off",
+        "descriptionOn": "The organisation’s home page shows the stamps of the year (improvements achieved, contributions, friendly businesses…) and the year report includes them. There are never amounts or people’s names. You can turn them off for the whole organisation whenever you like.",
+        "descriptionOff": "The home page does not show the stamps of the year and the report does not include them. Nothing achieved is lost: it shows again if you turn them on.",
+        "turnOff": "Turn off milestones for the whole organisation",
+        "turnOn": "Turn on milestones",
+        "savedOn": "Milestones are on: they show again on the home page and in the year report.",
+        "savedOff": "Milestones are off: neither the home page nor the report shows them.",
+        "errors": {
+          "FORBIDDEN": "Only a signatory of the organisation can change this, with their second factor, and not while the organisation is suspended.",
+          "INVALID_INPUT": "We did not understand the change. Reload the page and try again.",
+          "UNCHANGED": "It was already like that: someone else has just changed it. Reload the page.",
+          "failed": "The change could not be made. Try again."
+        }
       }
     },
     "fund": {
@@ -6861,10 +6877,18 @@
         "more": "and {count} more",
         "footerBrand": "Powered by KORUM. Achievements at {url}",
         "footerDate": "Report prepared on {date}. Payments are processed by PAYCOMET.",
-        "fileName": "yearly-report-{course}.pdf"
+        "fileName": "yearly-report-{course}.pdf",
+        "sealsHeading": "The stamps of this year",
+        "sealsEmpty": "No stamps yet this year."
       },
       "send": "Send the PDF",
-      "readyToSend": "The PDF is ready. Press “Send the PDF”."
+      "readyToSend": "The PDF is ready. Press “Send the PDF”.",
+      "milestones": {
+        "heading": "The stamps of this year",
+        "off": "Milestones are off for the organisation, so the report does not include them.",
+        "offAction": "Turn milestones on in Settings",
+        "groups": "{count, plural, one {# group} other {# groups}}"
+      }
     },
     "feedback": {
       "title": "How did it go?",
@@ -10566,7 +10590,9 @@
         "timeNotMet": "Above the pilot goal (up to {seconds} s).",
         "shares": "Times shared",
         "none": "No data",
-        "noData": "There is no data in this period yet."
+        "noData": "There is no data in this period yet.",
+        "milestoneShares": "Achievements shared",
+        "milestoneSharesNote": "Times “Share this achievement” was pressed in the period, added up across all organisations. Without knowing who or which achievement."
       },
       "motives": {
         "title": "What encourages them to contribute?",
@@ -10624,7 +10650,10 @@
         "active": "Organisations with payments",
         "activeNote": "With at least one payment in the last 30 days.",
         "repeat": "Organisations that come back",
-        "repeatNote": "With two or more initiatives published, out of {total, plural, one {# that publishes} other {# that publish}}."
+        "repeatNote": "With two or more initiatives published, out of {total, plural, one {# that publishes} other {# that publish}}.",
+        "merchantsRenew": "Businesses that renew",
+        "merchantsRenewNone": "No advertising-business year has expired in this period yet.",
+        "merchantsRenewNote": "{renewed} of {expired} advertising-business years that expired in the period were renewed."
       },
       "feedback": {
         "title": "How did it go? What organisations tell us",
@@ -11521,7 +11550,8 @@
         "title": "Sponsor {name}",
         "open": "{name} takes support from local businesses as an advertising sponsorship, which goes in full to its activities. It reviews it within 14 days and, if it does not reply, you are accepted.",
         "closed": "{name} is not taking sponsorships right now. Come back soon."
-      }
+      },
+      "tenure": "Friendly business since {year} · {courses, selectordinal, one {#st year} two {#nd year} few {#rd year} other {#th year}}"
     },
     "sponsorDocs": {
       "platform": "KORUM · technology platform",
@@ -11590,7 +11620,8 @@
         "friendOf": "Local partner of {entity}",
         "promoWithCode": "{promo} · code {code}",
         "scan": "Scan the code to see {entity}’s initiatives and its local partners.",
-        "validUntil": "Badge valid until {date}."
+        "validUntil": "Badge valid until {date}.",
+        "tenure": "Friendly business since {year} · {courses, selectordinal, one {#st year} two {#nd year} few {#rd year} other {#th year}}"
       },
       "donation": {
         "certificateTitle": "Donation certificate (Law 49/2002)",
@@ -12276,6 +12307,17 @@
         "title": "Done: we will not send you more reminders",
         "text": "Service notices will still arrive. You can turn reminders back on in the panel settings."
       }
+    },
+    "milestones": {
+      "inProgress": "The first improvement of the year is already under way",
+      "inProgressSchool": "The first event of the year is already under way",
+      "inProgressHint": "Once it is achieved, the first stamp of the year will appear here.",
+      "title": "The latest thing we achieved together",
+      "thanks": "Thank you to everyone who joined in: what we achieved belongs to the whole community.",
+      "thanksSchool": "Thank you to everyone who supports us: what we achieved belongs to the whole community.",
+      "share": "Share this achievement",
+      "shareMessage": "{headline} We are making it happen together at {entity}:",
+      "sheetTitle": "Stamps for {course}"
     }
   },
   "account": {
@@ -13191,7 +13233,8 @@
         "image_removed_by_korum": "KORUM removed a published image",
         "course_report_downloaded": "Yearly report downloaded",
         "referral_recorded": "Referring organisation recorded",
-        "challenges_updated": "Group challenges turned on or off for the whole organisation"
+        "challenges_updated": "Group challenges turned on or off for the whole organisation",
+        "milestones_updated": "Community milestones turned on or off for the whole organisation"
       },
       "payment": {
         "chargeback": "A charge was returned to the person who paid (chargeback)",
@@ -14221,5 +14264,45 @@
       "korumService": "This invoice covers a service that the KORUM platform requested from the organisation and that the organisation paid from its panel, with VAT on top. It is neither a debt nor a commission on funds raised."
     },
     "generated": "Document generated on {date}."
+  },
+  "milestones": {
+    "stamp": {
+      "IMPROVEMENTS_1": "First improvement",
+      "IMPROVEMENTS_3": "3 improvements",
+      "IMPROVEMENTS_5": "5 improvements",
+      "IMPROVEMENTS_10": "10 improvements",
+      "CONTRIBUTIONS_50": "50 contributions",
+      "CONTRIBUTIONS_100": "100 contributions",
+      "CONTRIBUTIONS_250": "250 contributions",
+      "CONTRIBUTIONS_500": "500 contributions",
+      "CONTRIBUTIONS_1000": "1,000 contributions",
+      "EVENTS_1": "First event",
+      "EVENTS_3": "3 events",
+      "EVENTS_5": "5 events",
+      "EVENTS_10": "10 events",
+      "MERCHANTS_5": "5 friendly businesses",
+      "MERCHANTS_10": "10 friendly businesses",
+      "BEFORE_AFTER": "Before and After",
+      "GROUP_CHALLENGE": "Group challenge unlocked"
+    },
+    "latest": {
+      "IMPROVEMENTS_1": "First improvement achieved!",
+      "IMPROVEMENTS_3": "Third improvement achieved!",
+      "IMPROVEMENTS_5": "Fifth improvement achieved!",
+      "IMPROVEMENTS_10": "Tenth improvement achieved!",
+      "CONTRIBUTIONS_50": "50 contributions this year!",
+      "CONTRIBUTIONS_100": "100 contributions this year!",
+      "CONTRIBUTIONS_250": "250 contributions this year!",
+      "CONTRIBUTIONS_500": "500 contributions this year!",
+      "CONTRIBUTIONS_1000": "1,000 contributions this year!",
+      "EVENTS_1": "First event held!",
+      "EVENTS_3": "Third event held!",
+      "EVENTS_5": "Fifth event held!",
+      "EVENTS_10": "Tenth event held!",
+      "MERCHANTS_5": "5 friendly businesses!",
+      "MERCHANTS_10": "10 friendly businesses!",
+      "BEFORE_AFTER": "We have our first Before and After!",
+      "GROUP_CHALLENGE": "A group challenge unlocked!"
+    }
   }
 }

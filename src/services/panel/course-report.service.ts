@@ -4,6 +4,7 @@ import type { CourseReportAchievementPdf, CourseReportPdfContent, ReportJpeg } f
 import { localizeRow } from '@/core/public/view-model';
 import { thankedSponsorNames } from '@/core/sponsors/sponsor-thanks';
 import { reportError } from '@/lib/error-reporting';
+import type { MilestoneKey } from '@/core/public/milestones';
 import type { CourseReportData, ReportPhoto } from '@/repositories/course-report.repository';
 import type { StorageProvider } from '@/services/storage/storage-provider';
 
@@ -79,6 +80,9 @@ export interface CourseReportOptions {
   achievementsUrl: string;
   generatedOn: string;
   storage: StorageProvider;
+  /** El nombre de un sello en el idioma de la persona (`milestones.stamp.*`) y su fecha corta («14 oct»). */
+  stampLabel: (key: MilestoneKey) => string;
+  shortDate: (date: Date) => string;
 }
 
 export async function courseReportContent(data: CourseReportData, t: ReportTranslator, options: CourseReportOptions): Promise<CourseReportPdfContent> {
@@ -101,6 +105,9 @@ export async function courseReportContent(data: CourseReportData, t: ReportTrans
     ideas: data.ideas,
     sponsorsHeading: t('sponsorsHeading'),
     sponsors: reportSponsorNames(data),
+    seals: data.milestones
+      ? { heading: t('sealsHeading'), empty: t('sealsEmpty'), items: data.milestones.stamps.map((stamp) => (stamp.at ? `${options.stampLabel(stamp.key)} (${options.shortDate(stamp.at)})` : options.stampLabel(stamp.key))) }
+      : null,
     signersHeading: t('signersHeading'),
     signers: data.signers.map((signer) => {
       const role = signer.roleLabel?.trim() || t(`roles.${signer.role}`);

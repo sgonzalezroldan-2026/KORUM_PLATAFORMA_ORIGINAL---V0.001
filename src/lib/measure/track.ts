@@ -8,14 +8,25 @@ import { sendPlausible, type PlausibleEventName } from './plausible';
  */
 export const MEASURE_ENDPOINT = '/api/medicion';
 
-export function trackFunnel(event: ClientEvent, initiativeId: number, elapsedMs?: number): void {
-  const body = JSON.stringify({ e: event, i: initiativeId, ...(elapsedMs === undefined ? {} : { ms: Math.round(elapsedMs) }) });
+/** Envía el aviso con `sendBeacon` y, si no se puede, con `fetch`; nunca lanza ni espera. */
+function sendMeasure(endpoint: string, body: string): void {
   try {
-    if (typeof navigator.sendBeacon === 'function' && navigator.sendBeacon(MEASURE_ENDPOINT, new Blob([body], { type: 'text/plain' }))) return;
+    if (typeof navigator.sendBeacon === 'function' && navigator.sendBeacon(endpoint, new Blob([body], { type: 'text/plain' }))) return;
   } catch {
     // Sin `sendBeacon` (o con la cola llena) se prueba con `fetch`.
   }
-  void fetch(MEASURE_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body, keepalive: true, credentials: 'omit' }).catch(() => undefined);
+  void fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body, keepalive: true, credentials: 'omit' }).catch(() => undefined);
+}
+
+export function trackFunnel(event: ClientEvent, initiativeId: number, elapsedMs?: number): void {
+  sendMeasure(MEASURE_ENDPOINT, JSON.stringify({ e: event, i: initiativeId, ...(elapsedMs === undefined ? {} : { ms: Math.round(elapsedMs) }) }));
+}
+
+/** Aviso de una pulsación de «Compartir este logro» en la portada de una entidad (Sprint 5.27b, decisión 269): solo su `slug`, sin decir qué hito. */
+export const MILESTONE_SHARE_ENDPOINT = '/api/medicion/hito';
+
+export function trackMilestoneShare(orgSlug: string): void {
+  sendMeasure(MILESTONE_SHARE_ENDPOINT, JSON.stringify({ o: orgSlug }));
 }
 
 /** Cuenta en el contador propio y, si Plausible está conectado, también allí (ficha de la iniciativa a la que se atribuye). */

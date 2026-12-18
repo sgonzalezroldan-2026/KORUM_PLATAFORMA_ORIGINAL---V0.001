@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { InitiativeCatalog } from '@/components/portal/initiative-catalog';
+import { MilestonesBlock } from '@/components/portal/milestones-block';
 import { PortalHero } from '@/components/portal/portal-hero';
 import { PortalNav } from '@/components/portal/portal-nav';
 import { JsonLd } from '@/components/seo/json-ld';
@@ -77,6 +78,8 @@ export default async function PortalPage({ params }: PageProps) {
       />
       <PortalNav orgSlug={orgSlug} current="initiatives" shown={shown} />
       <InitiativeCatalog orgSlug={orgSlug} entityName={organization.name} cards={home.cards} urls={urls} groups={home.groups} contentLang={home.contentLang} />
+      {/* Los hitos de la comunidad y los sellos del curso (Sprint 5.27b): debajo de las iniciativas, que son lo que se viene a hacer; llegan ya resueltos con el interruptor de la entidad. */}
+      {home.milestones ? <MilestonesBlock block={home.milestones} orgSlug={orgSlug} entityName={organization.name} locale={locale} /> : null}
       {/* Invitación discreta a otra comunidad (Sprint 5.25c, R-25): con el código de esta entidad, si se puede enseñar. */}
       <p className="border-t border-patio-rule pt-4 text-center text-sm text-ink-soft">
         <Link href={referralSignupPath(referralCode)} className="inline-flex min-h-11 items-center underline underline-offset-4" data-testid="recommend-line">

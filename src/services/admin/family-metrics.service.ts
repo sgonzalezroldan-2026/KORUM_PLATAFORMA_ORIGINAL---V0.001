@@ -13,6 +13,8 @@ export interface FamilyMetrics {
   opens: number;
   payClicks: number;
   shares: number;
+  /** Pulsaciones de «Compartir este logro» en las portadas de las entidades (Sprint 5.27b): un total, sin decir de qué entidad ni de qué hito. */
+  milestoneShares: number;
   /** Pagos completados de donaciones y entradas, sin Mi Hucha (cada mes de Mi Hucha no es una decisión nueva de pagar). */
   payments: number;
   /** Del pago abierto al pago hecho, en puntos básicos; `null` si no se abrió ninguno. */
@@ -50,7 +52,7 @@ export async function loadFamilyMetrics(db: Db, since: Date | null): Promise<{ f
   const comparedFrom = firstFullDay ? (since && since > firstFullDay ? since : firstFullDay) : null;
   const afterMeasuring = comparedFrom ? { createdAt: { gte: comparedFrom } } : null;
 
-  const [events, buckets, motiveRows, payments, donations, withGuarantee, donationsByEntity, guaranteeByEntity, paymentsMeasured, opensMeasured] = await Promise.all([
+  const [events, buckets, motiveRows, payments, donations, withGuarantee, donationsByEntity, guaranteeByEntity, paymentsMeasured, opensMeasured, milestoneShares] = await Promise.all([
     db.funnelCounter.groupBy({ by: ['event'], where: dayFilter, _sum: { count: true } }),
     db.funnelCounter.groupBy({ by: ['bucket'], where: { event: 'PAY_CLICK', ...dayFilter }, _sum: { count: true } }),
     db.motiveCounter.groupBy({ by: ['motive'], where: since ? { month: { gte: madridMonth(since) } } : {}, _sum: { count: true } }),
@@ -61,7 +63,8 @@ export async function loadFamilyMetrics(db: Db, since: Date | null): Promise<{ f
     db.contribution.groupBy({ by: ['organizationId'], where: { ...paid, type: 'DONATION', guaranteeContributionCents: { gt: 0 } }, _count: { _all: true } }),
     afterMeasuring ? db.contribution.count({ where: { ...paid, ...afterMeasuring, type: { in: ['DONATION', 'TICKET'] } } }) : Promise.resolve(0),
     // Las aperturas con el mismo límite que los pagos, para que la conversión compare lo mismo con lo mismo.
-    comparedFrom ? db.funnelCounter.aggregate({ where: { event: 'CHECKOUT_OPEN', day: { gte: madridDay(comparedFrom) } }, _sum: { count: true } }) : Promise.resolve(null)
+    comparedFrom ? db.funnelCounter.aggregate({ where: { event: 'CHECKOUT_OPEN', day: { gte: madridDay(comparedFrom) } }, _sum: { count: true } }) : Promise.resolve(null),
+    db.milestoneShareCounter.aggregate({ where: dayFilter, _sum: { count: true } })
   ]);
 
   const total = (event: string): number => events.find((row) => row.event === event)?._sum.count ?? 0;
@@ -93,6 +96,7 @@ export async function loadFamilyMetrics(db: Db, since: Date | null): Promise<{ f
       opens,
       payClicks: total('PAY_CLICK'),
       shares: total('SHARE_CLICK'),
+      milestoneShares: milestoneShares._sum.count ?? 0,
       payments,
       conversionBps: conversionBps(paymentsMeasured, opensMeasured?._sum.count ?? 0),
       payTimeMedianBucket: medianBucket(bucketCounts),

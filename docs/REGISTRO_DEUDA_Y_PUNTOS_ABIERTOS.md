@@ -54,7 +54,7 @@
 | **P10** | Sprint 5.9 | — | — | **Hecho** (2026-11-17) |
 | **P11** | Revisión de la landing, con el mensaje de valor | 🟡 | Promotor + Claude | Sprint 5.29 |
 | **P12** | Revisión crítica de producto | ✅ | Claude | SESIÓN R1: **informe hecho y decidido por el promotor (2026-11-21)**. **Hecho:** sprints 5.25a a 5.25f, el último el 2026-12-17; los matices, en las fichas de sus sprints |
-| **P13** | Gamificación | 🟡 | Claude + Promotor | Sprint 5.27: **propuesta hecha y elegida por el promotor (2026-12-18, decisiones 266 a 270)**. Se construye en los Sprints 5.27a y 5.27b. **Hecho el 5.27a (2026-12-18):** el reto por grupos ajustado (un grupo cada vez, «aportaciones», interruptor de toda la entidad) y «Vuestro camino en KORUM»; falta el 5.27b |
+| **P13** | Gamificación | ✅ | Claude + Promotor | Sprint 5.27: **propuesta hecha y elegida por el promotor (2026-12-18, decisiones 266 a 270)**. Se construye en los Sprints 5.27a y 5.27b. **Hecho el 5.27a (2026-12-18):** el reto por grupos ajustado (un grupo cada vez, «aportaciones», interruptor de toda la entidad) y «Vuestro camino en KORUM»; **Hecho el 5.27b (2026-12-18):** los hitos de la comunidad con sellos del curso (portada y memoria con su PDF), el interruptor de la entidad, «Comercio amigo desde…» y el contador de «Compartir este logro» en «Medición» |
 | **P14** | Dominio, datos de la empresa, cuentas de servicio y correo del dominio | 🔴 | Promotor | Gestión del promotor, antes del 6.1a |
 | **P15** | Entidades piloto y su acuerdo | 🟠 | Promotor | Gestión del promotor, desde ya; se usa en el 6.2 |
 | **P17** | Cumplimiento en el código | 🔴 | Claude | ✅ Sprints 5.10a, 5.10b, 5.10c y 5.10d (todos hechos, el último el 2026-11-27) |

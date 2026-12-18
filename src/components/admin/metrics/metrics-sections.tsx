@@ -53,6 +53,7 @@ export async function FamilySection({ view, locale }: { view: MetricsView; local
           testId="metrics-time"
         />
         <Stat label={t('shares')} value={String(family.shares)} testId="metrics-shares" />
+        <Stat label={t('milestoneShares')} value={String(family.milestoneShares)} note={t('milestoneSharesNote')} testId="metrics-milestone-shares" />
       </dl>
     </Block>
   );
@@ -124,6 +125,12 @@ export async function EntitiesSection({ view, locale }: { view: MetricsView; loc
         <Stat label={t('doubleSign')} value={entities.doubleSignMedianHours === null ? none : t('hours', { hours: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(entities.doubleSignMedianHours) })} note={t('doubleSignNote', { samples: entities.doubleSignSamples })} testId="metrics-double-sign" />
         <Stat label={t('active')} value={String(entities.activeEntities)} note={t('activeNote')} testId="metrics-active" />
         <Stat label={t('repeat')} value={String(entities.repeatEntities)} note={t('repeatNote', { total: entities.publishingEntities })} testId="metrics-repeat" />
+        <Stat
+          label={t('merchantsRenew')}
+          value={entities.merchants.renewedBps === null ? none : formatBps(entities.merchants.renewedBps, locale)}
+          note={entities.merchants.expired === 0 ? t('merchantsRenewNone') : t('merchantsRenewNote', { renewed: entities.merchants.renewed, expired: entities.merchants.expired })}
+          testId="metrics-merchants-renew"
+        />
       </dl>
     </Block>
   );

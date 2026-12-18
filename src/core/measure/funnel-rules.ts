@@ -63,6 +63,12 @@ export type ClientEventPayload = z.infer<typeof clientEventSchema>;
 /** Hasta cuándo se considera que alguien acaba de pagar: la pregunta de después de pagar y el aviso de pago a la estadística valen solo entonces (pantalla y servidor). */
 export const JUST_PAID_MS = 24 * 3_600_000;
 
+/**
+ * Lo que el navegador envía a `/api/medicion/hito` al pulsar «Compartir este logro» en la portada de una entidad (Sprint 5.27b, decisión 269): solo su `slug`, que ya es público. No dice
+ * qué hito, ni quién, ni desde dónde.
+ */
+export const milestoneShareSchema = z.object({ o: z.string().min(1).max(64) }).strict();
+
 /** Tamaño máximo del cuerpo que se acepta: el mensaje real mide menos de 60 bytes. */
 export const MAX_EVENT_BODY_BYTES = 512;
 
