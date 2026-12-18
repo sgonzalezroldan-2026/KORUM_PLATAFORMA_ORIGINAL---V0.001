@@ -20,6 +20,38 @@
 
 ## Entradas
 
+### Sprint 5.27 — Gamificación (P13; R-46): propuesta y elección del promotor · 2026-12-18 · terminado (se construye en el 5.27a y el 5.27b)
+
+- **Inicio y fin:** del 2026-12-18 a las 08:01 a las 11:05 (hora de España): unas 3 h de reloj, de las que unas 2 h 30 min fueron la espera de la elección del promotor; de trabajo, menos de media hora, frente a las 2–3 h de la ficha (freno al doble, a las 14:01, sin tocar).
+- **Consumo medido** (`node scripts/medir-consumo-sesion.mjs --desde 2026-12-18T08:01`, estimación a precio de la API, medido antes de cerrar): unos 18 $ en total; sesión principal 10,5 $ (60 %), asesor 1,6 $, `Explore` (el mapa de lo que ya existe) 4,9 $ y `korum-community-target-psychologist` 0,6 $. Ningún resumen automático de la conversación.
+- **Modelo y esfuerzo:** Claude Fable 5.2 · alto (el recomendado para la propuesta), con `korum-community-target-psychologist`. La construcción, con Claude Sonnet 5.5 · alto.
+- **Esta sesión no escribe código de la aplicación:** prepara la propuesta de 2–3 mecánicas con su maqueta y sus métricas, y el promotor elige.
+- **Comprobado antes de proponer:**
+  - el reto por grupos enseña **todos** los grupos con al menos una aportación, sin tope y en el orden de la plantilla de la entidad (`buildCourseChallenge`), así que un curso ve a los demás (`R-46`);
+  - el contador del reto sube 1 por **cada pago** con grupo, no por familia distinta (`payment-events.service.ts`), y el texto dice «familias»: se plantea al promotor como decisión propia;
+  - los retos solo se apagan campaña a campaña, en el Estudio; no hay interruptor para toda la entidad;
+  - las medallas solo se ven en el panel; la memoria del curso no lleva medallas, sellos ni retos; no hay hitos de la entidad por umbral; *Mi cuenta* es una lista plana; los comercios no enseñan su antigüedad.
+- **Propuesta entregada (2026-12-18):** [maqueta con las pantallas de cada mecánica](https://claude.ai/artifact/38tNKCUi1sVGirKzyWPBK7), página privada del promotor en claude.ai; se genera fuera del repositorio y la página es la entrega, como en la SESIÓN M1. Contiene:
+  - **Base, que entra seguro (`R-46`):** el reto por grupos enseña de entrada una sola línea de toda la comunidad («Ya participan 103 familias de 4 cursos») y las cifras de un grupo solo si la persona lo elige, nunca dos a la vez; el estado vacío pasa a «¡El reto acaba de empezar! Elige tu curso al aportar y serás quien abra su marcador.»; «Solo faltan…» queda para cuando falta una cuarta parte o menos; interruptor de los retos para toda la entidad. No cambian la tarjeta de WhatsApp por grupo, la pegatina tras pagar, el orden ni las variantes en pasado (N119).
+  - **Decisión aparte, «familias» o «aportaciones»:** contar personas distintas por grupo (recomendada, con «personas» en clubes y entidades culturales), cambiar la palabra o dejarlo.
+  - **A · Hitos de la comunidad y sellos del curso** (portada pública y memoria del curso con su PDF; lista cerrada, sin euros). **B · El camino de la entidad** (del alta a la primera liquidación con fotos, en el panel; la medalla siguiente en una frase, sin barra). **C · El cuaderno de la familia** (*Mi cuenta*: cómo acabó cada iniciativa apoyada; sin importes ni contador de sellos). **D · «Comercio amigo desde…»** (solo en modo publicidad).
+  - **Recomendación de la sesión:** base + A + B + D; la C, después del piloto (llega a pocas personas y añade revisiones de seguridad y de datos personales). `korum-community-target-psychologist` pondría la C por delante de la A; lo dice la propia página.
+  - **Fuera, con su motivo:** rachas, clasificaciones, insignias personales públicas, niveles por importe, sorpresas, la medalla en el portal público, el sello de «entidad al día» y la constancia en Mi Hucha.
+  - **Métricas:** solo con lo del Sprint 5.26 (compartir y «Pagar» por visita, el motivo «El reto de mi curso o equipo», la valoración de la entidad, el embudo de entidades y el % de campañas conseguidas); antes y después del piloto, no A/B. La A y la C necesitarían un contador pequeño nuevo.
+- **Elección del promotor (2026-12-18), escrita como las decisiones 266 a 270** (CUMPLIMIENTO §8; AGENTS.md y la Regla 02 ya dicen «21 a 270»):
+  - se construyen la **base**, la **A**, la **B** y la **D**; la **C** no, y se le vuelve a plantear al cerrar el piloto;
+  - **el marcador dirá «aportaciones»** (decisión 267): eligió cambiar la palabra frente a contar personas distintas, que era la recomendada. La cuenta no cambia, así que la entrega no toca el cobro;
+  - la construcción, **en sesión nueva con Claude Sonnet 5.5 · alto**.
+- **Qué se ha cambiado (solo documentación):** la ficha del 5.27 en el plan, marcada como hecha, y las fichas nuevas **5.27a** (reto por grupos ajustado y camino de la entidad) y **5.27b** (hitos de la comunidad, sellos del curso y «Comercio amigo desde…»), con sus textos; las decisiones 266 a 270; P13 en el registro; AGENTS.md, la Regla 02 (rango de decisiones) y la Regla 03 §6 (nota de lo decidido y aún sin construir: los ejemplos con «familias» siguen hasta el 5.27a). `.claude/` regenerado.
+- **Aviso para quien construya:** la maqueta dice «familias» porque se hizo antes de la elección; mandan los textos de las fichas.
+- **Lo que la sesión recomendó dejar fuera** (rachas, clasificaciones, insignias personales públicas, niveles por importe, sorpresas, la medalla en el portal público, el sello de «entidad al día» y la constancia en Mi Hucha) **no es una decisión del promotor:** lo vio en la maqueta con su motivo y puede cambiarlo; queda así en P13. El cuaderno de la familia, no elegido, es **N181** (6.2).
+- **Para abrir el 5.27a, dos cosas que el promotor no ha visto:** el texto de un grupo sin nadie («Sé quien abra el marcador de {grupo}: elígelo al aportar.») y que «Solo faltan…» en la recta final vale para la ficha, mientras la tarjeta de WhatsApp y el mensaje de después de pagar siguen como hoy.
+- **Puertas:** no hay código. Puerta 1 (escáner de invariantes y coherencia de la documentación) en verde: 0 violaciones; unitarias, 3.167 en verde (1 omitida). Las demás no aplican a esta sesión; las 5 puertas se pasan en el 5.27a y el 5.27b.
+- **Pasadas finales:** ninguna (sin código ni auditores; `korum-community-target-psychologist` participó en la propuesta, no como auditora).
+- **Revisión del CI de los commits anteriores:** `main` (`afdd193`, el 5.26) pasa. La única ejecución en rojo es de una propuesta de Dependabot, por la prueba inestable de «Saltar al contenido» de `polish-a11y-perf.spec.ts`, la misma que salió inestable en el 5.26: anotada como **N180**, con destino el 5.27a.
+- **Pendiente / deuda:** N180 (5.27a) y N181 (6.2).
+- **Siguiente:** el **Sprint 5.27a · Gamificación: el reto por grupos ajustado y el camino de la entidad**, con Claude Sonnet 5.5 · alto, 4–6 h, en sesión nueva. El plan queda con **119 entradas: 107 hechas y 12 por hacer**. La próxima pasada de pulido toca tras el 5.28.
+
 ### Sprint 5.26 — Medición del negocio (P19; R-28, R-34, R-36) · 2026-12-18 · terminado
 
 - **Inicio y fin:** del 2026-12-17 a las 21:09 al 2026-12-18 a las 00:50 (hora de España): unas 3 h 40 min, dentro de las 4–6 h de la ficha (freno al doble, a las 09:09 del 18, sin tocar).

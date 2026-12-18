@@ -40,7 +40,7 @@ Sustituye a cualquier orden anterior. Las fichas están en «FASE 5 (continuaci�
 | 18 | 5.24 · Cambios pequeños y deuda menor | N19, P26, P24, P8, P9 | 2 | 3–6 h |
 | 19 | 5.25 · Mejoras de la revisión crítica y exención por recomendación | P12 | 6 | 4–6 h (la sexta, 3–4 h) |
 | 20 | 5.26 · Medición del negocio | P19 | 1 | 4–6 h |
-| 21 | 5.27 · Gamificación | P13 | 2–3 | 2–6 h |
+| 21 | 5.27 (propuesta, hecha), 5.27a y 5.27b · Gamificación | P13 | 3 | 2–3 h, 4–6 h y 4–6 h |
 | 22 | SESIÓN V1 (después de la M1) y, solo si se decide que sí, 5.28 · Rediseño visual | P5 | 1 (+4–6) | 3–6 h |
 | 23 | 5.29 · Landing y mensaje de valor, con páginas por tipo de entidad y guías | P11 | por lotes | 3–4 h |
 | 24 | SESIÓN I1 · Revisión de nativo de catalán e inglés | P20 | 1 | 1–2 h + 3–4 h |
@@ -1349,12 +1349,52 @@ Salen de una conversación con el promotor tras el 5.8b. Ninguno está decidido:
     - la pregunta a las familias tras pagar («¿Qué te ha animado a aportar?», saltable, solo un total por mes de toda la plataforma: `MotiveCounter`; el pago solo anota que se preguntó, sin hora) y la pregunta a la entidad al terminar una campaña («¿Cómo ha ido?», una por campaña: `CampaignFeedback`) (`R-28`);
     - la pantalla `/admin/medicion` de la consola con el embudo, los motivos, la activación de la aportación voluntaria por entidad (`R-36`), el embudo de entidades, las valoraciones y las listas de entidades sin actividad en 60 días y campañas por debajo del ritmo (`R-34`).
 
-- [ ] **SPRINT 5.27 — Gamificación (P13):**
+- [x] **SPRINT 5.27 — Gamificación (P13): propuesta y elección del promotor:**
   - 🤖 **IA recomendada:** propuesta con **Claude Fable 5.2 · esfuerzo alto** y `korum-community-target-psychologist`; construcción con **Claude Sonnet 5.5 · esfuerzo alto** · auditoría `ux-school-director-reviewer` + `qa-e2e-verifier`.
   - ⏱️ **Duración estimada:** propuesta de 2–3 h y 1–2 entregas de 4–6 h.
+  - **Hecho (2026-12-18; decisiones 266 a 270):** propuesta con [maqueta](https://claude.ai/artifact/38tNKCUi1sVGirKzyWPBK7) (página privada del promotor en claude.ai), métricas y lo que se queda fuera. **El promotor eligió** el arreglo del reto por grupos (`R-46`), con el marcador en «aportaciones», el camino de la entidad, los hitos de la comunidad con sellos del curso y «Comercio amigo desde…»; el cuaderno de la familia no se construye ahora y se vuelve a plantear al cerrar el piloto. Se construye en dos entregas, **5.27a** y **5.27b**.
   - **De la SESIÓN R1 (2026-11-21), matiz para este sprint** ([informe de la SESIÓN R1](INFORME_REVISION_CRITICA_R1.md) §4): `R-46`: los retos enseñan cuatro cursos a la vez (uno con 14 familias ve a otro con 33) y, sin nadie aún, «ningún grupo ha empezado» desanima; ideas de la especialista en psicología (hitos de la entidad, sellos en la memoria del curso; siempre de grupo, nunca de persona).
   - **Alcance:** propuesta de 2–3 mecánicas con maqueta y métricas de éxito, dentro de las reglas de la casa (sin presión social, sin ranking de personas, sin importes por curso, nada que parezca un juego de azar o un incentivo económico); el promotor elige y se construye. Parte de lo que ya existe: medallas, retos por curso, sellos, celebraciones y galería Antes/Después.
   - **Skills:** `korum-brand-design-system`, `korum-nextjs-multitenant-ui`.
+  - **Gate QA:** `QA-X02`, `QA-X03`.
+
+- [ ] **SPRINT 5.27a — Gamificación: el reto por grupos ajustado y el camino de la entidad (P13; `R-46`; decisiones 266 a 268):**
+  - 🤖 **IA recomendada:** **Claude Sonnet 5.5 · esfuerzo alto** · auditoría `ux-school-director-reviewer` + `qa-e2e-verifier`; `antifraud-legal-guardian` solo para el interruptor nuevo de la entidad (lo firma una persona y cambia si el pago pide el grupo).
+  - ⏱️ **Duración estimada:** 4–6 h. Del promotor, lo justo para ver las pantallas al final.
+  - **Maqueta de referencia:** la [página de la propuesta](https://claude.ai/artifact/38tNKCUi1sVGirKzyWPBK7), secciones «Base» y «B». La maqueta dice «familias»: el promotor eligió después «aportaciones» (decisión 267) y mandan los textos de esta ficha.
+  - **Alcance, el reto por grupos (decisiones 266 y 267):**
+    - de entrada, la tarjeta del reto de la ficha enseña una sola línea de toda la comunidad («Ya van {n} aportaciones de {m} cursos»; la unidad sigue al vertical: curso, equipo o grupo) y, si alguno lo ha logrado, «🎉 {k} cursos ya han desbloqueado su premio», sin decir cuáles;
+    - debajo, «Mira cómo va tu curso» con un desplegable de **todos** los grupos de la entidad, en el orden de su plantilla; al elegir uno se ve solo ese («{grupo} ya suma {n} aportaciones · reto: {objetivo}», su barra y lo que falta), nunca dos a la vez; de un grupo sin nadie se dice en positivo, como el estado vacío («Sé quien abra el marcador de {grupo}: elígelo al aportar.»; texto nuevo, que el promotor no ha visto: lo valida `ux-school-director-reviewer` y se le enseña al cerrar); quien llega con `?grupo=` lo ve ya abierto. La elección no se guarda ni se envía a ningún sitio;
+    - lo que falta: «Faltan {n} aportaciones para «{premio}»» y, solo cuando falta una cuarta parte del objetivo o menos, «Solo faltan {n} aportaciones»; esta regla es de la tarjeta del reto de la ficha: la tarjeta de WhatsApp de un grupo y el mensaje de después de pagar siguen como hoy (con «¡Solo faltan…!»), salvo que el promotor diga otra cosa al abrir el sprint;
+    - sin nadie aún: «¡El reto acaba de empezar! Elige tu curso al aportar y serás quien abra su marcador.»;
+    - «familias» pasa a «aportaciones» en todos los textos del reto (ficha, explicación, pantalla tras pagar, mensaje y tarjeta de WhatsApp, Estudio y expediente, si lo nombra), en es, ca y en; **la cuenta no cambia** (uno por pago con grupo) y los nombres internos (`familiesCount`, `targetFamiliesPerCourse`) se quedan. Ojo: la ficha tendrá dos cifras con la misma palabra, «💛 X aportaciones» (todos los pagos) y «Ya van N aportaciones de M cursos» (solo los pagos con grupo), que pueden no coincidir: que no se lean como una contradicción (lo mira `ux-school-director-reviewer`);
+    - con la iniciativa cerrada se mantienen las reglas de N119 (en pasado, sin decir cuánto faltó), también en la línea de la comunidad;
+    - interruptor de los retos para toda la entidad, en sus ajustes, con una firma y auditoría (hoy solo se apagan campaña a campaña, en el Estudio); apagado, ninguna ficha suya enseña el reto ni el pago pide el grupo por él. Necesita una columna nueva en la entidad y su migración (la maqueta decía «sin cambios en la base de datos»: es el único).
+  - **Alcance, el camino de la entidad (decisión 268):**
+    - en el cuadro de mandos de quienes firman, «Vuestro camino en KORUM» con siete pasos, los mismos del embudo de entidades de «Medición»: alta, documentos de la entidad verificados, firmantes listos (hecho de entrada con firma única), primera iniciativa publicada, primera aportación, primera meta conseguida y primera liquidación, que invita a subir su Antes y Después; cada paso dice si está hecho, y el siguiente lleva a la pantalla donde se hace;
+    - sustituye a los tres primeros pasos de hoy (`firstCampaignSteps`) sin perder ninguno; «Hoy toca» no cambia; «iniciativa» vale aquí como nombre común de campaña, evento y venta de vales (comprobarlo con el [glosario](GLOSARIO.md) y `vocabulary-5-25b.spec.ts`);
+    - en un colegio con ánimo de lucro los pasos hablan de su evento o venta de vales;
+    - nunca empieza en cero («Primer paso hecho: ya estáis en KORUM»); completado, queda el sello «Camino completado» y la frase de la siguiente medalla que ya existe (`state.NEXT`), **sin barra ni cuenta atrás**;
+    - se calcula con lo que ya hay; sin tablas nuevas.
+  - **Además:** la [Regla 03](../.agents/rules/03-ux-mobile-y-copywriting.md) §6, [EXPERIENCIA](EXPERIENCIA_DE_PRODUCTO.md) §10 y el glosario pasan a decir «aportaciones» en sus ejemplos del reto, y se regenera `.claude/`. **N180:** dejar estable la prueba de «Saltar al contenido» de `polish-a11y-perf.spec.ts`, que falla a veces en la integración continua.
+  - **Cómo se medirá** (antes y después del piloto, con lo del Sprint 5.26): pulsaciones de compartir y de «Pagar» por visita en las campañas con reto, el motivo «El reto de mi curso o equipo» y el % de campañas conseguidas; para el camino, el embudo de entidades.
+  - **Skills:** `korum-brand-design-system`, `korum-nextjs-multitenant-ui`.
+  - **Gate QA:** `QA-X02`, `QA-X03`.
+
+- [ ] **SPRINT 5.27b — Gamificación: hitos de la comunidad, sellos del curso y «Comercio amigo desde…» (P13; decisiones 269 y 270):**
+  - 🤖 **IA recomendada:** **Claude Sonnet 5.5 · esfuerzo alto** · auditoría `ux-school-director-reviewer` + `qa-e2e-verifier`; `antifraud-legal-guardian` solo para el contador nuevo de «Medición».
+  - ⏱️ **Duración estimada:** 4–6 h. Del promotor, lo justo para ver las pantallas al final.
+  - **Maqueta de referencia:** la [página de la propuesta](https://claude.ai/artifact/38tNKCUi1sVGirKzyWPBK7), secciones «A» y «D».
+  - **Alcance, hitos y sellos (decisión 269):**
+    - lista cerrada por curso escolar, **nunca por importes**: mejoras conseguidas (la primera, 3, 5 y 10), aportaciones del curso (50, 100, 250, 500 y 1.000), el primer Antes y Después publicado, un reto de grupo desbloqueado (sin decir qué grupo) y comercios amigos (5 y 10); en un colegio con ánimo de lucro, eventos celebrados (el primero, 3, 5 y 10) y comercios;
+    - en la portada pública de la entidad, el último hito como sello («★ ¡Tercera mejora conseguida!») con una frase de agradecimiento y «Compartir este logro» (mensaje ya escrito), y la hoja «Sellos del curso»; sin ningún hito aún y con una iniciativa abierta, «La primera mejora del curso ya está en marcha»; si no, el bloque no aparece;
+    - en la memoria del curso y en su PDF, el bloque «Los sellos de este curso» con la fecha de cada uno; el PDF sigue cabiendo en una hoja;
+    - se calculan con lo que ya hay (sin guardar estado); solo se añade el interruptor de la entidad en sus ajustes, con una firma y auditoría (una columna nueva y su migración);
+    - sin emails nuevos, sin comparar entidades y sin lista de las que no los tienen.
+  - **Alcance, «Comercio amigo desde…» (decisión 270):** en la ficha y en el cartel de un comercio en modo publicidad, «Comercio amigo desde {año} · {n}.º curso», contando su cadena de renovaciones; nunca en modo donación; las categorías siguen en su orden y sin importes.
+  - **Medición:** un contador de «compartir un hito», por día y entidad y sin datos de nadie, visible en «Medición» de la consola (el contador de hoy, `FunnelCounter`, es por iniciativa: hace falta una tabla pequeña o ampliarlo, con su migración); además, la valoración de la entidad, cuántas publican una segunda iniciativa y cuántos comercios renuevan, que ya salen de la base.
+  - **Además:** la [Regla 03](../.agents/rules/03-ux-mobile-y-copywriting.md) §2 y §6, [EXPERIENCIA](EXPERIENCIA_DE_PRODUCTO.md) y el glosario recogen los hitos, los sellos y la antigüedad de los comercios, y se regenera `.claude/`.
+  - **Skills:** `korum-brand-design-system`, `korum-nextjs-multitenant-ui`, `korum-seo-discoverability` (la portada es pública).
   - **Gate QA:** `QA-X02`, `QA-X03`.
 
 - [ ] **SESIÓN V1 — Rediseño visual: decidir sí o no (P5):**

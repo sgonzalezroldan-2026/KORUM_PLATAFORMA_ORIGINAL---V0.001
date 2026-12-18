@@ -72,6 +72,7 @@ Con el reto colectivo activo (`rewardEnabled: true`), el desplegable carga la pl
 - Se muestran **solo en positivo**: «3ºB ya suma 28 familias · reto: 35». Prohibido señalar a personas, mostrar quién no ha aportado, ordenar cursos de último a primero o mostrar importes por curso.
 - La tarjeta de WhatsApp de un curso celebra lo conseguido («¡Solo faltan 7 familias para la tarde de cine!») sin nombres ni comparaciones con otros cursos.
 - Cada entidad puede desactivar los retos por curso.
+- **Decidido el 2026-12-18 (decisiones 266 y 267), pendiente de construir en el Sprint 5.27a:** la tarjeta del reto enseñará de entrada una sola línea de toda la comunidad y las cifras de un grupo solo si la persona lo elige, nunca dos a la vez; el marcador dirá «aportaciones» en lugar de «familias» («3ºB ya suma 28 aportaciones · reto: 35»), porque cuenta pagos; y los retos se podrán apagar para toda la entidad desde sus ajustes. Hasta ese sprint, el código y los ejemplos de arriba siguen como están.
 
 ## 7. Idiomas (castellano, catalán e inglés)
 
