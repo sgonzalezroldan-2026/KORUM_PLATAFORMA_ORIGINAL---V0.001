@@ -46,7 +46,7 @@
 | **P2d** | Asesoría fiscal | — | Promotor | **Cerrado:** decidido por el promotor; quedan 3 consultas que no bloquean (N20) |
 | **P3** | Presupuesto de producción, con seguros | 🟠 | Promotor | Gestión del promotor, antes del 6.1 |
 | **P4** | Rendimiento y escalabilidad | 🟡 | Claude | Sprint 6.1d |
-| **P5** | Rediseño visual profundo: decidir sí o no | 🟡 | Mixto | SESIÓN V1; si es que sí, Sprint 5.28 |
+| **P5** | Rediseño visual profundo: decidido que sí, con la propuesta C (SESIÓN V1, 2026-12-18) | 🟡 | Mixto | Sprint 5.28 |
 | **P6** | Revisión crítica externa | 🟠 | Externo | Tras el 6.1c; lo que se elija, en el Sprint 6.1e |
 | **P7** | Prueba de intrusión y de carga | 🔴 | Externo | Tras el 6.1c; sus hallazgos, en el Sprint 6.1e |
 | **P8** | Documentación sin Gemini | 🟢 | Claude | ✅ **Hecho en el 5.24b:** guía de IA, Regla 04, `CLAUDE.md`, skill de marca y agentes; construir con Gemini sigue siendo posible |
@@ -409,7 +409,8 @@ Mejorar la experiencia de familias, comercios y entidades con mecánicas de jueg
 
 ### P5 · Rediseño visual profundo · 🟡 · XL · Mixto
 Entre el 5.9 y el 6.1: tres propuestas en maqueta interactiva de 3 pantallas (portada de entidad, ficha con checkout, panel de la entidad); eliges o mezclas; se aplica primero por tokens (`globals.css`) y luego pantalla a pantalla. Si cambia la marca: actualizar `korum-brand-design-system` y la Regla 03 en `.agents/` y ejecutar `node scripts/sync-ai-context.mjs`; los E2E de estructura se rehacen. **Recomendación:** decidir **sí o no** después de P12 y P13, porque ambos pueden mover pantallas, y antes de P11 (tus microajustes de la landing se perderían si luego se rediseña). Aviso: la portada de la entidad está a 1,8 KB del tope de JavaScript.
-- **Destino:** SESIÓN V1 (decidir sí o no) y, solo si es que sí, Sprint 5.28.
+- **Decidido en la SESIÓN V1 (2026-12-18; decisiones 271 y 272): sí, con la propuesta C · «Varsity»** (orden nuevo e identidad colegial al frente; la capa de «cuaderno de patio» se reduce a los sellos y a los titulares de celebración, aprobado expresamente). Maquetas: <https://claude.ai/artifact/YY9MBorMHhmZvMBxgE52Sb> y [docs/brand/rediseno-v1/](brand/rediseno-v1/). El matiz `R-47` (emojis de los botones del panel y cabecera del móvil) se resuelve con ella.
+- **Destino:** Sprint 5.28 (su ficha del plan recoge lo decidido y lo que hay que dibujar antes de construir).
 
 ### P11 · Revisión de la landing por el promotor · 🟡 · S–M · Promotor + Claude *(punto pedido por el promotor)*
 Tu revisión y ajuste de **textos y mensajes** de la landing y de **microcorrecciones de diseño y visualización**. Método: me pasas lotes («dónde → qué»); los textos van a `messages/{es,ca,en}.json`; los **textos oficiales de la Regla 03 §3 no se tocan sin tu aprobación expresa**; cada lote con capturas a 1440 y 430 px y las puertas por niveles. Puedo preparar una hoja con todos los textos de la landing extraídos de los catálogos para que los repases de una vez. **Va después de decidir P5.** Tras él, los textos nuevos entran en la revisión de nativo (P20).

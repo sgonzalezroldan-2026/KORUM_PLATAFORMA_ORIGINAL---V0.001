@@ -140,7 +140,7 @@ Están en la [Regla 03](../.agents/rules/03-ux-mobile-y-copywriting.md) §2; el 
   - enviar las tres páginas a 5–10 personas de AMPA/AFA o de clubes, **cambiando a cada persona la versión que ve primero** (la prueba de los 5 segundos solo vale en la primera);
   - pedirles que contesten las preguntas del pie y le peguen las respuestas por WhatsApp;
   - avisar cuando las tenga.
-- **Al llegar las opiniones,** al abrir la SESIÓN V1 (o en un rato aparte antes, si llegan pronto), como decidió el promotor el 2026-12-11:
+- **Al llegar las opiniones,** al abrir el Sprint 5.29 (decisión del promotor del 2026-12-18: al abrir la SESIÓN V1 aún no habían llegado y las maquetas se hicieron con los textos de hoy):
   - se resumen aquí (§7);
   - se elige el mensaje;
   - se anota en la bitácora.
