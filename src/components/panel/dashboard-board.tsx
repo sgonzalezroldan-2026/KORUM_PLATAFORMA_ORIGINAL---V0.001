@@ -2,10 +2,11 @@
 
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { ProgressBar } from '@/components/portal/progress-bar';
 import { useCategoryLabel } from '@/components/portal/use-category-label';
 import { CurrencyText } from '@/components/ui/currency-text';
-import { DelayedTooltip } from '@/components/ui/delayed-tooltip';
 import { EmptyState } from '@/components/ui/empty-state';
+import { StepTrack } from '@/components/ui/step-track';
 import { StatusBadge } from '@/components/ui/status-badge';
 import {
   DASHBOARD_STATUSES,
@@ -209,7 +210,7 @@ export function DashboardBoard({ orgSlug, initiatives, activeSponsors, canCloseE
                   <p className="font-corp text-sm font-bold tabular-nums text-varsity-navy">
                     {t('card.raised', { raised: money(item.raisedCents), goal: money(item.goalCents) })}
                   </p>
-                  <progress className="h-2 w-full overflow-hidden rounded-full accent-varsity-emerald" max={100} value={percent} aria-label={t('card.progress', { title: item.title, percent })} />
+                  <ProgressBar pct={percent} label={t('card.progress', { title: item.title, percent })} />
                   <p className="flex flex-wrap gap-x-4 text-sm text-ink-soft">
                     <span>{t('card.contributions', { count: item.totalContributions })}</span>
                     {item.status === 'FUNDRAISING' && !item.paymentsClosed ? <span>{t('card.closes', { date: format.dateTime(new Date(item.closesAt), CLOSING_FORMAT) })}</span> : null}
@@ -234,22 +235,16 @@ export function DashboardBoard({ orgSlug, initiatives, activeSponsors, canCloseE
                   ) : null}
                 </div>
 
-                <ol aria-label={t('timeline.stepsLabel', { title: item.title })} className="grid grid-cols-2 gap-1.5 sm:grid-cols-6">
-                  {TIMELINE_STEPS.map((step, index) => (
-                    <li
-                      key={step}
-                      aria-current={states[index] === 'current' ? 'step' : undefined}
-                      className={`rounded-lg px-2 py-1.5 text-center text-xs font-bold ${states[index] === 'current' ? 'bg-varsity-navy text-varsity-ivory' : states[index] === 'done' ? 'bg-emerald-100 text-emerald-950' : 'bg-white text-ink-soft ring-1 ring-varsity-navy/15'}`}
-                    >
-                      <DelayedTooltip content={t(`stepTip.${step}`)} className="block">
-                        <span tabIndex={0} className="block rounded-md">
-                          {t(`steps.${step}`)}
-                          <span className="sr-only">{` (${t(`stepState.${states[index]!}`)})`}</span>
-                        </span>
-                      </DelayedTooltip>
-                    </li>
-                  ))}
-                </ol>
+                <StepTrack
+                  label={t('timeline.stepsLabel', { title: item.title })}
+                  steps={TIMELINE_STEPS.map((step, index) => ({
+                    key: step,
+                    name: t(`stepName.${step}`),
+                    spoken: `${t(`steps.${step}`)} (${t(`stepState.${states[index]!}`)})`,
+                    tip: t(`stepTip.${step}`),
+                    state: states[index]!
+                  }))}
+                />
                 <p className="text-sm text-ink-soft">{t('timeline.now', { step: t(`steps.${currentStep}`), hint: surpassed ? t('stepTip.surpassed') : t(`stepTip.${currentStep}`) })}</p>
 
                 <div className="flex flex-wrap gap-x-5">

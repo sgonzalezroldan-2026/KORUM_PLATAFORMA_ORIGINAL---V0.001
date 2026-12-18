@@ -3603,6 +3603,14 @@
         "fundraising": "5. Recaptant",
         "achievement": "6. Fita"
       },
+      "stepName": {
+        "moderation": "Moderació",
+        "signatures": "Signatures",
+        "doubleCheck": "Signatura de l’entitat",
+        "budget": "Pressupost",
+        "fundraising": "Recaptant",
+        "achievement": "Fita"
+      },
       "stepTip": {
         "moderation": "Revisió inicial per part de l’entitat.",
         "signatures": "Recollida de signatures de la comunitat, amb auditoria antifrau.",

@@ -2,12 +2,16 @@
 
 import { KorumLogo } from '@/components/brand/korum-logo';
 import { KorumMark } from '@/components/brand/korum-mark';
+import { ProgressBar } from '@/components/portal/progress-bar';
 import { CurrencyText } from '@/components/ui/currency-text';
 import { DelayedTooltip } from '@/components/ui/delayed-tooltip';
 import { EmptyState } from '@/components/ui/empty-state';
+import { Icon } from '@/components/ui/icon';
+import { ICONS, type IconName } from '@/components/ui/icon-paths';
 import { SortableTh } from '@/components/ui/sortable-th';
 import { LoadingRegion, Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { StatusBadge } from '@/components/ui/status-badge';
+import { StepTrack, type StepState } from '@/components/ui/step-track';
 import { useToast } from '@/components/ui/toast-provider';
 import { TrustBadge } from '@/components/ui/trust-badge';
 import { useSortableRows } from '@/lib/use-sortable-rows';
@@ -24,6 +28,18 @@ const STATUSES: InitiativeStatus[] = [
   'REFUNDED',
   'CANCELLED'
 ];
+
+const ICON_NAMES = Object.keys(ICONS) as IconName[];
+
+const STEPS: { name: string; state: StepState }[] = [
+  { name: 'Moderación', state: 'done' },
+  { name: 'Firmas', state: 'done' },
+  { name: 'Firma de la entidad', state: 'done' },
+  { name: 'Presupuesto', state: 'done' },
+  { name: 'Recaudando', state: 'current' },
+  { name: 'Logro', state: 'pending' }
+];
+const STATE_NAMES: Record<StepState, string> = { done: 'hecho', current: 'fase actual', pending: 'pendiente' };
 
 const ROWS = [
   { name: '18 ventiladores para las aulas', contributions: 41, raisedCents: 187_400 },
@@ -64,6 +80,53 @@ export function UiGallery() {
           <div className="rounded-xl bg-varsity-navy p-4">
             <KorumLogo size={44} tone="dark" />
           </div>
+        </div>
+      </Section>
+
+      <Section title="Piezas de la propuesta C (Sprint 5.28)">
+        <ul aria-label="Iconos de línea" className="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-2 text-sm text-varsity-navy">
+          {ICON_NAMES.map((name) => (
+            <li key={name} className="flex items-center gap-2 rounded-lg border border-varsity-line px-2 py-1.5">
+              <Icon name={name} size={20} />
+              <span className="truncate">{name}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="space-y-2">
+          <p className="font-corp text-sm font-bold text-varsity-navy">Barra de progreso (oro)</p>
+          <ProgressBar pct={35} label="Progreso de ejemplo" />
+          <ProgressBar pct={97} label="Progreso de ejemplo grande" size="lg" />
+        </div>
+        <StepTrack
+          label="Pasos de una campaña de ejemplo"
+          steps={STEPS.map((step, index) => ({
+            key: String(index),
+            name: step.name,
+            spoken: `${index + 1}. ${step.name} (${STATE_NAMES[step.state]})`,
+            tip: `Paso ${index + 1}: ${step.name}`,
+            state: step.state
+          }))}
+        />
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="korum-flag">Infraestructura y confort</span>
+          <span className="korum-flag korum-flag-navy">Taquilla</span>
+          <button type="button" className="tactile-btn">
+            <Icon name="heart" />
+            Aportar ahora
+          </button>
+          <button type="button" className="korum-btn-navy">
+            Botón marino
+          </button>
+          <button type="button" className="korum-btn-outline">
+            Botón con borde
+          </button>
+        </div>
+        <div className="korum-card korum-card-accent">
+          <p className="korum-section-title">Hoy toca</p>
+          <p>Tarjeta clara con el filo superior en oro.</p>
+        </div>
+        <div className="korum-navy-block p-4">
+          <p className="font-corp font-extrabold">Bloque marino con el doble filete dorado</p>
         </div>
       </Section>
 

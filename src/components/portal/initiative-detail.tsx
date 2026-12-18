@@ -149,7 +149,7 @@ export function InitiativeDetail({ orgSlug, entityName, vertical, detail, shareU
                 {t('detail.surpassedNote')}
               </p>
             ) : null}
-            <ProgressBar pct={card.pct} label={t('card.progress', { title: card.title })} size="lg" tone={card.achieved ? 'emerald' : 'brand'} />
+            <ProgressBar pct={card.pct} label={t('card.progress', { title: card.title })} size="lg" />
             {selfBoostShown ? (
               <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-950" data-testid="self-boost-note">
                 <span aria-hidden="true">{'💎 '}</span>

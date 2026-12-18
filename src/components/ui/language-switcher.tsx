@@ -17,8 +17,9 @@ export function LanguageSwitcher({ className, label, tone = 'light' }: { classNa
 
   return (
     <nav aria-label={label ?? t('label')} className={className}>
-      <ul className="flex items-center gap-1">
-        {LOCALES.map((code) => {
+      {/* Botones juntos en una caja (propuesta C, Sprint 5.28): el idioma actual, relleno. */}
+      <ul className={clsx('flex items-center rounded-[var(--radius-control)] border-[1.5px]', tone === 'dark' ? 'border-varsity-ivory/45' : 'border-varsity-navy')}>
+        {LOCALES.map((code, index) => {
           const active = code === current;
           return (
             <li key={code}>
@@ -34,14 +35,17 @@ export function LanguageSwitcher({ className, label, tone = 'light' }: { classNa
                 hrefLang={code}
                 aria-current={active ? 'true' : undefined}
                 className={clsx(
-                  'inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-2 text-sm font-bold uppercase tracking-wide',
+                  // Sin `overflow-hidden` en la caja, que recortaría el anillo de foco: las esquinas se redondean en el primero y el último.
+                  'inline-flex min-h-11 min-w-11 items-center justify-center px-2.5 text-sm font-extrabold uppercase tracking-wide',
+                  index === 0 && 'rounded-s-[0.5rem]',
+                  index === LOCALES.length - 1 && 'rounded-e-[0.5rem]',
                   tone === 'dark'
                     ? active
                       ? 'bg-varsity-ivory text-varsity-navy'
                       : 'text-varsity-ivory hover:bg-varsity-ivory/10'
                     : active
                       ? 'bg-varsity-navy text-varsity-ivory'
-                      : 'text-varsity-navy hover:bg-varsity-navy/10'
+                      : 'bg-white text-varsity-navy hover:bg-varsity-sand'
                 )}
               >
                 <span aria-hidden="true">{code}</span>

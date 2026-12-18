@@ -3603,6 +3603,14 @@
         "fundraising": "5. Fundraising",
         "achievement": "6. Achievement"
       },
+      "stepName": {
+        "moderation": "Moderation",
+        "signatures": "Signatures",
+        "doubleCheck": "Organisation sign-off",
+        "budget": "Budget",
+        "fundraising": "Fundraising",
+        "achievement": "Achievement"
+      },
       "stepTip": {
         "moderation": "First review by the organisation.",
         "signatures": "Signatures collected from the community, with anti-fraud auditing.",

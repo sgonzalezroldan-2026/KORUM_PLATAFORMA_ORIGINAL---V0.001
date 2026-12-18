@@ -1,13 +1,14 @@
 ---
 name: korum-brand-design-system
 description: >-
-  Sistema de Identidad Corporativa y Arquitectura Visual Híbrida de KORUM ("Varsity Heritage Colegial +
-  Cuaderno Vivo de Patio"). Define el logotipo de referencia (parche colegial redondo con la K, laureles y
-  cinta, lámina docs/brand/korum-logo.jpg), sus componentes SVG en el código, sellos de mérito escolar,
-  y la interacción nostálgica de libreta de anillas, pósits y sellos de goma para familias y colegios.
+  Sistema de Identidad Corporativa y Arquitectura Visual de KORUM (propuesta C «Varsity», Sprint 5.28: identidad
+  colegial al frente). Define el logotipo de referencia (parche colegial redondo con la K, laureles y cinta, lámina
+  docs/brand/korum-logo.jpg), sus componentes SVG en el código, los tokens, las piezas compartidas (iconos de línea,
+  barra de progreso, pista de pasos, banderines, tarjetas y botones) y lo que queda del cuaderno de patio: los
+  sellos de mérito y los titulares de celebración.
 ---
 
-# Skill · Identidad Colegial y Sistema Visual Híbrido de KORUM (`v8.5 Hybrid Varsity & Notebook`)
+# Skill · Identidad Colegial y Sistema Visual de KORUM (propuesta C · «Varsity», Sprint 5.28)
 
 > **Decisiones del promotor desde el 2026-11-17, pendientes de construir salvo las que ya dicen que están construidas.** **Las rifas se retiraron** (papeletas, sorteo, acta y ronda extra) en los Sprints 5.12a y 5.12b, y los **vales** llegaron en los Sprints 5.14a a 5.14c. El pase y el cartel de rifa se retiraron con ellas y se diseña el **pase de vales** (un QR con su saldo). En el **modo donación** de comercios (5.16b) no hay distintivo, categoría ni cartel: solo el nombre del comercio como agradecimiento. A PAYCOMET se le menciona solo por su nombre, **nunca con su logotipo** (Regla 03 §4). Hasta el sprint indicado, lo que sigue describe lo que el código hace hoy y **no se adelanta la regla nueva**. Lista completa en [CUMPLIMIENTO §8](../../../docs/CUMPLIMIENTO_LEGAL_Y_PRIVACIDAD.md) (todas, desde la 21: la lista crece con cada validación del promotor y manda sobre este resumen); orden y fichas en el [plan](../../../docs/PLAN_IMPLEMENTACION_ATOMICO.md).
 
@@ -17,7 +18,9 @@ KORUM resuelve una tensión psicológica clave en comunidades escolares y deport
 
 > **Límite de la inspiración:** las referencias a universidades y colegios reales describen un **estilo** (escudo bordado, sudadera *varsity*, cuaderno escolar). Está prohibido reproducir escudos, nombres, lemas, mascotas o combinaciones de color distintivas de instituciones o marcas reales, tanto en activos como en imágenes generadas.
 
-Opera bajo la **Solución Híbrida Oficial**:
+> **Propuesta C · «Varsity» (decisiones 271 y 272, SESIÓN V1 del 2026-12-18; construida por entregas en el Sprint 5.28):** la identidad colegial pasa al frente en toda la aplicación y la capa de «cuaderno de patio» se reduce, con la aprobación expresa del promotor, **a los sellos y a los titulares de celebración** (sin papel punteado, pósits ni pegatinas). Láminas de referencia en `docs/brand/rediseno-v1/` (las cinco de la C y las dos de lo que las maquetas no enseñaban: `c-extra-movil.html` y `c-consola.html`). Manda la [Regla 03](../../rules/03-ux-mobile-y-copywriting.md) §0.
+
+Opera así:
 
 ### Capa 1 · Identidad Institucional y Solidez Colegial ("Varsity Heritage")
 Inspirada en el orgullo de las sudaderas y chaquetas universitarias de Stanford, Yale y colegios de referencia en España (*Reial Monestir de Santa Isabel*, *Pare Manyanet*):
@@ -29,15 +32,19 @@ Inspirada en el orgullo de las sudaderas y chaquetas universitarias de Stanford,
   - La lámina incluye un año (*EST. 2023*) y un subtítulo (*SCHOOL PLATFORM*) que **no se llevan a la aplicación**: KORUM sirve también a clubes y entidades culturales, y el logotipo no puede decir «escolar». Si el promotor quiere un lema, lo indica.
   - Proyecta solvencia, prestigio y respeto institucional sin un solo ápice de frialdad bancaria.
 
-### Capa 2 · Experiencia Comunitaria y Emocional ("Cuaderno Vivo de Patio y Sellos de Mérito")
-La experiencia de proponer ideas, sumar al curso de los niños y celebrar logros se vive a través de la memoria afectiva escolar:
-- **Dónde aplica:** Portada comunitaria, Retos por Curso, **Buzón de Ideas** y **Galería Antes y Después**.
-- **Elementos Clave:**
-  - **Lienzo de Libreta Escolar:** Fondo crema cálido (`#FFFDF8`) con pauta rayada de cuaderno (`.korum-notebook-sheet`) y margen vertical.
-  - **Buzón de Ideas:** Diseñado como un cuaderno escolar de anillas con notas adhesivas (pósits) sujetadas con washi tape y clips metálicos.
-  - **Sellos de Mérito Entintados (`.korum-stamp-badge`):** Tampones de goma en tinta roja coral inclinada: *"¡CONSEGUIDO!"*, *"★ APROBADO EN PATIO · QUÓRUM LOGRADO"*.
-  - **Pegatinas Troqueladas (`.die-cut-sticker`):** Borde blanco nítido (`3px`) con micro-giro táctil para las categorías y retos.
-  - **Retos por Curso:** Tipografía de dorsal universitario (*"3ºB Primaria"*, *"Alevín A"*).
+### Capa 2 · Lo que queda del cuaderno: sellos y celebraciones (decisión 272)
+La emoción de la comunidad ya no viene del papel sino del orgullo colegial y de los momentos de celebración:
+- **Sellos de mérito entintados (`.korum-stamp-badge`):** tampones de goma en tinta roja coral inclinada (*«¡CONSEGUIDO!»*, *«Firmado»*, los sellos del curso).
+- **Titulares de celebración en `Fredoka` (`.font-joy`):** el nombre de la entidad en su portada, los saludos («Hola, CEIP Cervantes») y las celebraciones (meta conseguida, sellos del curso, reto desbloqueado). Los títulos de las iniciativas, las tablas y las cifras van en `Plus Jakarta Sans`.
+- **Fuera:** el fondo punteado, la hoja pautada con margen, los pósits con washi tape y las pegatinas giradas. Sus clases se conservan para no tocar cada pantalla, pero ya pintan la versión «Varsity»: `.korum-paper-dots` y `.korum-court-grid`, el fondo marfil liso; `.korum-notebook-sheet`, la tarjeta blanca (`.korum-card`); `.die-cut-sticker`, una placa plana con borde dorado.
+
+### Piezas compartidas de la propuesta C (Sprint 5.28)
+- **Fondo y tarjetas:** fondo marfil `#FDFBF7`; tarjeta blanca con la línea cálida `#E5DECD`, radio de 16 px y sombra suave (`.korum-card`); con el filo superior en oro para «lo que toca» (`.korum-card-accent`); bloque marino con texto marfil (`.korum-navy-block`) y el doble filete dorado (`.korum-gold-rule`); superficies de dinero y firmas en `.korum-trust-vault` (blanca, filo superior marino, `tabular-nums`).
+- **Títulos de sección** con la barra dorada a la izquierda (`.korum-section-title`) y **banderines** de categoría en oro o marino con la punta recortada (`.korum-flag`, `.korum-flag-navy`).
+- **Botones:** principal en oro con texto marino (`.tactile-btn`), secundario con borde marino (`.korum-btn-outline`) y marino relleno (`.korum-btn-navy`); todos de 44 px como mínimo y radio de 10 px.
+- **Iconos de línea** de un solo juego (`Icon`, `src/components/ui/icon.tsx`; trazos en `icon-paths.ts`): decorativos, siempre junto a su texto, con el color del texto. Sustituyen a los emojis de botones, menús y avisos, salvo los de los textos oficiales (Regla 03 §0 y §3).
+- **Barra de progreso** (`ProgressBar`): un solo color, oro sobre el carril arena `#EFE9DA`, en toda la aplicación (elección del promotor, 2026-12-18). **Pista de pasos** (`StepTrack`, `src/components/ui/step-track.tsx`): círculos verdes los hechos, marino con anillo de oro el actual y blancos los pendientes, con los nombres alternos encima y debajo en el móvil.
+- **Pie claro** (arena `#F6F1E4` con una raya marino arriba) y **foco** con el anillo de 3 px en oro oscuro `#D97706` separado 2 px (contraste de 3:1 o más sobre marfil, blanco y marino).
 
 ---
 

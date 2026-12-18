@@ -1,5 +1,7 @@
 /*
- * KORUM · Sistema visual híbrido "Varsity Heritage Colegial + Cuaderno Vivo de Patio".
+ * KORUM · Sistema visual «Varsity» (Sprint 5.28, propuesta C de la SESIÓN V1; decisiones 271 y 272).
+ * Identidad colegial al frente (azul marino, oro y esmeralda, bloques marino, banderines y marcador de cifras) sobre un fondo marfil limpio; de la
+ * capa de «cuaderno de patio» quedan solo los sellos y los titulares de celebración (sin papel punteado, pósits ni pegatinas).
  * Tokens y capas según .agents/skills/korum-brand-design-system. Tailwind 4 con configuración en CSS (@theme).
  * Solo se escanea src/: el prototipo y la documentación no deben generar utilidades.
  */
@@ -7,7 +9,7 @@
 @source "../";
 
 @theme {
-  /* Capa 1 · Sudadera colegial */
+  /* Identidad colegial */
   --color-varsity-navy: #101f38;
   --color-varsity-navy-deep: #0a1424;
   --color-varsity-gold: #f59e0b;
@@ -15,27 +17,37 @@
   --color-varsity-ivory: #fdfbf7;
   --color-varsity-emerald: #047857;
   --color-varsity-emerald-bright: #10b981;
+  /* Superficies claras: la línea de las tarjetas, la arena de cabeceras de tarjeta y el pie, y el carril de la barra de progreso */
+  --color-varsity-line: #e5decd;
+  --color-varsity-sand: #f6f1e4;
+  --color-varsity-track: #efe9da;
 
-  /* Capa 2 · Cuaderno vivo de patio */
-  --color-patio-cream: #fffdf8;
+  /*
+   * Nombres heredados de la capa de patio (decisión 272): se conservan para no tocar cada pantalla, pero ya pintan la paleta «Varsity».
+   * `patio-cream` es el fondo marfil; `patio-rule` y `patio-rule-strong`, las líneas cálidas; el rojo de los sellos sigue igual.
+   */
+  --color-patio-cream: #fdfbf7;
   --color-patio-stamp: #dc2626;
   --color-patio-stamp-soft: #ff5a43;
-  --color-patio-rule: #e2e8f0;
-  --color-patio-rule-strong: #cbd5e1;
+  --color-patio-rule: #e5decd;
+  --color-patio-rule-strong: #d9d0bb;
   --color-patio-tape: #fde047;
-  --color-patio-sun: #ffb800;
+  --color-patio-sun: #f59e0b;
 
-  /* Texto: contraste AA sobre el papel crema y sobre blanco */
+  /* Texto: contraste AA sobre el marfil, la arena y el blanco */
   --color-ink: #1e293b;
-  --color-ink-soft: #475569;
+  --color-ink-soft: #4b5873;
 
   --font-corp: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-joy: var(--font-fredoka), ui-rounded, "Nunito", system-ui, sans-serif;
   --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
 
-  --radius-patch: 1.25rem;
-  --shadow-notebook: 0 1px 0 rgb(16 31 56 / 0.04), 0 10px 24px -12px rgb(16 31 56 / 0.25);
-  --shadow-vault: 0 0 0 1px rgb(16 31 56 / 0.08), 0 8px 20px -10px rgb(16 31 56 / 0.35);
+  --radius-patch: 1rem;
+  --radius-card: 1rem;
+  --radius-control: 0.625rem;
+  --shadow-card: 0 12px 28px -20px rgb(16 31 56 / 0.45);
+  --shadow-notebook: 0 12px 28px -20px rgb(16 31 56 / 0.45);
+  --shadow-vault: 0 12px 28px -20px rgb(16 31 56 / 0.5);
 
   --animate-skeleton: korum-skeleton 1.4s ease-in-out infinite;
   --animate-toast-in: korum-toast-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -127,38 +139,263 @@
 }
 
 @layer components {
-  /* Capa 2 · fondos de comunidad */
-  .korum-paper-dots {
-    background-color: var(--color-patio-cream);
-    background-image: radial-gradient(circle, rgb(16 31 56 / 0.07) 1px, transparent 1.5px);
-    background-size: 22px 22px;
-  }
-
+  /*
+   * Fondos de la comunidad (decisión 272): el papel punteado y la pista de juego se retiran. Las clases se conservan con el fondo marfil liso para no
+   * tocar cada pantalla; las pantallas que se rehacen dejan de usarlas.
+   */
+  .korum-paper-dots,
   .korum-court-grid {
-    background-color: #f4f7fb;
-    background-image:
-      linear-gradient(rgb(4 120 87 / 0.07) 1px, transparent 1px),
-      linear-gradient(90deg, rgb(4 120 87 / 0.07) 1px, transparent 1px);
-    background-size: 28px 28px;
+    background-color: var(--color-varsity-ivory);
   }
 
-  /* Hoja de cuaderno pautada con margen vertical coral */
-  .korum-notebook-sheet {
+  /*
+   * Tarjeta clara (antes, hoja de cuaderno pautada): blanca, línea cálida y sombra suave. Es la tarjeta de los listados largos, que en la propuesta C
+   * se aclaran para que el azul marino quede en las cabeceras, las barras de navegación y las cifras.
+   */
+  .korum-notebook-sheet,
+  .korum-card {
     position: relative;
-    border-radius: 0.75rem;
-    padding: 1.25rem 1.25rem 1.25rem 3rem;
+    border: 1px solid var(--color-varsity-line);
+    border-radius: var(--radius-card);
+    padding: 1.25rem;
     background-color: #ffffff;
-    background-image: repeating-linear-gradient(transparent, transparent 27px, var(--color-patio-rule) 28px);
-    box-shadow: var(--shadow-notebook);
+    box-shadow: var(--shadow-card);
   }
-  .korum-notebook-sheet::before {
-    content: "";
-    position: absolute;
-    inset-block: 0;
-    inset-inline-start: 2.25rem;
-    width: 2px;
-    background-color: var(--color-patio-stamp-soft);
+
+  /* Tarjeta de «lo que toca»: la misma tarjeta con el filo superior en oro (Hoy toca, Requiere tu atención). */
+  .korum-card-accent {
+    border-top: 5px solid var(--color-varsity-gold);
+  }
+
+  /* Bloque colegial marino (cabecera de la entidad, marcador de cifras, hucha): texto marfil sobre marino, contraste 16:1. */
+  .korum-navy-block {
+    border-radius: var(--radius-card);
+    background-color: var(--color-varsity-navy);
+    color: var(--color-varsity-ivory);
+  }
+
+  /* Doble filete dorado bajo un titular colegial (la cinta de la sudadera); decorativo. */
+  .korum-gold-rule {
+    height: 7px;
+    border-block: 2px solid var(--color-varsity-gold);
+  }
+
+  /* Título de sección con la barra dorada a la izquierda (decorativa: el título es el `h2` y se lee igual sin ella). */
+  .korum-section-title {
+    border-inline-start: 5px solid var(--color-varsity-gold);
+    padding-inline-start: 0.625rem;
+    color: var(--color-varsity-navy);
+    font-family: var(--font-corp);
+    font-weight: 800;
+    line-height: 1.25;
+  }
+
+  /*
+   * Banderín de categoría: oro con la punta recortada, texto marino en mayúsculas pequeñas (contraste 8:1). La forma es decorativa; en alto
+   * contraste el recorte desaparece y queda un borde.
+   */
+  .korum-flag {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.625rem;
+    padding: 0.125rem 0.875rem 0.125rem 0.625rem;
+    background-color: var(--color-varsity-gold);
+    color: var(--color-varsity-navy);
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%);
+  }
+  .korum-flag-navy {
+    background-color: var(--color-varsity-navy);
+    color: #ffffff;
+  }
+  @media (forced-colors: active) {
+    .korum-flag {
+      clip-path: none;
+      border: 1px solid CanvasText;
+    }
+  }
+
+  /* Botón secundario: borde marino sobre blanco. Mismo tamaño táctil que el principal. */
+  .korum-btn-outline {
+    display: inline-flex;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 1.5px solid var(--color-varsity-navy);
+    border-radius: var(--radius-control);
+    padding: 0.5rem 0.875rem;
+    background-color: #ffffff;
+    color: var(--color-varsity-navy);
+    font-weight: 800;
+    line-height: 1.25;
+    cursor: pointer;
+  }
+  .korum-btn-outline:hover {
+    background-color: var(--color-varsity-sand);
+  }
+  .korum-btn-outline:disabled {
+    cursor: not-allowed;
     opacity: 0.55;
+  }
+
+  /* Botón marino (acción principal dentro del panel cuando el oro ya está en uso en la misma fila). */
+  .korum-btn-navy {
+    display: inline-flex;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 1.5px solid var(--color-varsity-navy);
+    border-radius: var(--radius-control);
+    padding: 0.5rem 0.875rem;
+    background-color: var(--color-varsity-navy);
+    color: #ffffff;
+    font-weight: 800;
+    line-height: 1.25;
+    cursor: pointer;
+  }
+  .korum-btn-navy:hover {
+    background-color: var(--color-varsity-navy-deep);
+  }
+  .korum-btn-navy:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+  @media (forced-colors: active) {
+    .korum-btn-outline,
+    .korum-btn-navy {
+      border-color: ButtonText;
+    }
+  }
+
+  /*
+   * Pista de pasos (`StepTrack`). En el móvil los nombres van alternos (impares debajo, pares encima), cada uno con el doble de ancho que su
+   * columna; el primero y el último se pegan a su borde para no salirse (su texto va alineado a ese borde y el de su vecino, centrado, así que no chocan). Desde 640 px, todos debajo.
+   */
+  .korum-steps {
+    display: grid;
+    grid-template-columns: repeat(var(--steps, 6), minmax(0, 1fr));
+    min-height: 7.5rem;
+  }
+  .korum-steps > li {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .korum-steps > li::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 100%;
+    height: 3px;
+    transform: translateY(-50%);
+    background-color: var(--color-varsity-emerald);
+  }
+  .korum-steps > li:is([data-state='current'], [data-state='pending'])::after {
+    background-color: var(--color-patio-rule-strong);
+  }
+  .korum-steps > li:last-child::after {
+    display: none;
+  }
+  .korum-steps-dot {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    width: 1.75rem;
+    height: 1.75rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .korum-steps-dot-done {
+    background-color: var(--color-varsity-emerald);
+    color: #ffffff;
+  }
+  .korum-steps-dot-current {
+    background-color: var(--color-varsity-navy);
+    color: var(--color-varsity-gold);
+    box-shadow: 0 0 0 3px var(--color-varsity-gold);
+  }
+  .korum-steps-dot-pending {
+    border: 2px solid var(--color-patio-rule-strong);
+    background-color: #ffffff;
+    color: var(--color-ink-soft);
+  }
+  .korum-steps-label {
+    position: absolute;
+    left: 50%;
+    width: calc(200% - 6px);
+    transform: translateX(-50%);
+    color: var(--color-ink-soft);
+    font-size: 0.75rem;
+    line-height: 1.25;
+    text-align: center;
+    hyphens: auto;
+  }
+  @media (max-width: 399px) {
+    .korum-steps-label {
+      font-size: 0.6875rem;
+    }
+  }
+  .korum-steps > li:nth-child(odd) > .korum-steps-label {
+    top: calc(50% + 1.25rem);
+  }
+  .korum-steps > li:nth-child(even) > .korum-steps-label {
+    bottom: calc(50% + 1.25rem);
+  }
+  .korum-steps > li:first-child > .korum-steps-label {
+    left: 0;
+    width: calc(200% - 6px);
+    transform: none;
+    text-align: start;
+  }
+  .korum-steps > li:last-child > .korum-steps-label {
+    left: auto;
+    right: 0;
+    width: calc(200% - 6px);
+    transform: none;
+    text-align: end;
+  }
+  .korum-steps > li[data-state='current'] > .korum-steps-label {
+    color: var(--color-varsity-navy);
+    font-weight: 800;
+  }
+  @media (min-width: 640px) {
+    .korum-steps {
+      min-height: 0;
+    }
+    .korum-steps > li {
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 0.5rem;
+    }
+    .korum-steps > li::after {
+      top: 0.875rem;
+    }
+    .korum-steps > li > .korum-steps-label,
+    .korum-steps > li:is(:first-child, :last-child) > .korum-steps-label {
+      position: static;
+      width: auto;
+      transform: none;
+      text-align: center;
+    }
+  }
+  @media (forced-colors: active) {
+    .korum-steps-dot {
+      border: 2px solid CanvasText;
+    }
   }
 
   /* Sello de goma entintado (decorativo: el texto sigue siendo legible sin la rotación) */
@@ -174,31 +411,21 @@
     transform: rotate(-2deg);
   }
 
-  /* Parche bordado con pespunte discontinuo */
-  .varsity-patch {
-    border: 1.5px dashed var(--color-varsity-gold-deep);
-    border-radius: 0.75rem;
-    background-color: var(--color-varsity-ivory);
-    box-shadow: 0 6px 16px -10px rgb(16 31 56 / 0.4);
-  }
-
-  /* Pegatina troquelada para retos, medallas y Matching 2x */
+  /*
+   * Distintivo de retos, medallas y Matching 2x. Antes era una pegatina troquelada girada; con la decisión 272 pasa a una placa plana con borde
+   * dorado (sin giro, sin borde blanco ni sombra de pegatina). El nombre de la clase se conserva para no tocar cada pantalla.
+   */
   .die-cut-sticker {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    border: 3px solid #ffffff;
-    border-radius: 999px;
-    padding: 0.25rem 0.9rem;
-    background-color: var(--color-patio-tape);
+    gap: 0.375rem;
+    border: 1.5px solid var(--color-varsity-gold-deep);
+    border-radius: 0.375rem;
+    padding: 0.125rem 0.625rem;
+    background-color: #fffbeb;
     color: var(--color-varsity-navy);
-    font-weight: 700;
-    box-shadow: 0 4px 10px -4px rgb(16 31 56 / 0.45);
-    transform: rotate(-1.5deg);
-    transition: transform 180ms ease-out;
-  }
-  .die-cut-sticker:hover {
-    transform: rotate(1deg) scale(1.03);
+    font-weight: 800;
+    line-height: 1.4;
   }
 
   /*
@@ -274,7 +501,7 @@
     }
   }
 
-  /* Botón de conversión con relieve y respuesta amortiguada al pulsar */
+  /* Botón principal: oro con texto marino (contraste 8:1) y un relieve corto que cede al pulsar. */
   .tactile-btn {
     display: inline-flex;
     min-height: 2.75rem;
@@ -283,21 +510,22 @@
     justify-content: center;
     gap: 0.5rem;
     border: 0;
-    border-radius: 0.75rem;
-    padding: 0.65rem 1.25rem;
+    border-radius: var(--radius-control);
+    padding: 0.625rem 1.25rem;
     background-color: var(--color-varsity-gold);
     color: var(--color-varsity-navy);
     font-weight: 800;
+    line-height: 1.25;
     cursor: pointer;
-    box-shadow: 0 4px 0 var(--color-varsity-gold-deep), 0 10px 18px -10px rgb(16 31 56 / 0.5);
+    box-shadow: 0 3px 0 var(--color-varsity-gold-deep);
     transition: transform 120ms ease-out, box-shadow 120ms ease-out;
   }
   .tactile-btn:hover {
-    transform: translateY(-1px);
+    background-color: #fbbf24;
   }
   .tactile-btn:active {
-    transform: translateY(3px);
-    box-shadow: 0 1px 0 var(--color-varsity-gold-deep), 0 4px 8px -6px rgb(16 31 56 / 0.5);
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--color-varsity-gold-deep);
   }
   .tactile-btn:disabled {
     cursor: not-allowed;
@@ -310,10 +538,14 @@
     }
   }
 
-  /* Capa 1 · superficies de dinero y gobierno: limpias, borde marino, sin frialdad bancaria */
+  /*
+   * Superficies de dinero y gobierno (hucha, desglose, pago, firmas, liquidaciones): blancas, con la línea cálida y el filo superior marino que las
+   * distingue de una tarjeta corriente; cifras en columnas (`tabular-nums`). Solidez colegial sin frialdad bancaria.
+   */
   .korum-trust-vault {
-    border: 2px solid var(--color-varsity-navy);
-    border-radius: var(--radius-patch);
+    border: 1px solid var(--color-varsity-line);
+    border-top: 4px solid var(--color-varsity-navy);
+    border-radius: var(--radius-card);
     background-color: #ffffff;
     box-shadow: var(--shadow-vault);
     font-family: var(--font-corp);
@@ -343,7 +575,7 @@
 
 /*
  * Sello de tampón al registrar una firma y pegatina que salta al conseguir un reto (EXPERIENCIA_DE_PRODUCTO §6, Sprint 5.5): 300 ms, una sola vez.
- * Terminan en el mismo giro que su clase de reposo (`.korum-stamp-badge`, `.die-cut-sticker`), así que no hay salto al acabar. Con
+ * Terminan en la misma postura que su clase de reposo (el sello girado, `.korum-stamp-badge`; el distintivo recto, `.die-cut-sticker`), así que no hay salto. Con
  * `prefers-reduced-motion` la regla general de arriba las deja en 0,01 ms: el sello y la pegatina aparecen ya en su sitio, sin desplazarse.
  */
 @keyframes korum-stamp-in {
@@ -356,9 +588,9 @@
 }
 
 @keyframes korum-sticker-pop {
-  0% { opacity: 0; transform: rotate(-6deg) scale(0.6); }
-  60% { opacity: 1; transform: rotate(2deg) scale(1.12); }
-  100% { opacity: 1; transform: rotate(-1.5deg) scale(1); }
+  0% { opacity: 0; transform: scale(0.6); }
+  60% { opacity: 1; transform: scale(1.12); }
+  100% { opacity: 1; transform: scale(1); }
 }
 .korum-sticker-pop {
   animation: korum-sticker-pop 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both;

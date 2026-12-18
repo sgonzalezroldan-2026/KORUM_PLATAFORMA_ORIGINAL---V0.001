@@ -109,8 +109,8 @@ export async function ExpiredCampaignCard({ orgSlug, locale, campaign, canAct }:
           <p className="text-sm font-semibold text-varsity-navy" id={`expired-refund-label-${campaign.id}`}>
             {campaign.status === 'REFUNDED' ? `✅ ${t('refund.done', { count: refund.total, amount: formatCents(refund.totalCents, locale) })}` : t('refund.progress', { done: refund.done, total: refund.total, amount: formatCents(refund.doneCents, locale), totalAmount: formatCents(refund.totalCents, locale) })}
           </p>
-          <div role="progressbar" aria-labelledby={`expired-refund-label-${campaign.id}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={refundPercent} className="h-3 w-full overflow-hidden rounded-full bg-stone-200">
-            <div className="h-full rounded-full bg-varsity-emerald" style={{ width: `${refundPercent}%` }} />
+          <div role="progressbar" aria-labelledby={`expired-refund-label-${campaign.id}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={refundPercent} className="h-3 w-full overflow-hidden rounded-full bg-varsity-track">
+            <div className="h-full rounded-full bg-varsity-gold" style={{ width: `${refundPercent}%` }} />
           </div>
           <p className="text-sm text-ink-soft">{campaign.status === 'REFUNDED' ? (campaign.quotasReleased ? t('refund.quotasBack') : t('refund.closed')) : t('refund.howItWorks')}</p>
         </div>

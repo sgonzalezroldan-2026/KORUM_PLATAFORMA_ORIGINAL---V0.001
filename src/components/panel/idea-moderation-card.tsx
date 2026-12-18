@@ -125,14 +125,14 @@ export function IdeaModerationCard({
       </p>
       {idea.phase === 'PUBLIC_VOTING' ? (
         <div
-          className="h-3 overflow-hidden rounded-full bg-stone-200"
+          className="h-3 overflow-hidden rounded-full bg-varsity-track"
           role="progressbar"
           aria-label={t('progressLabel')}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={idea.percent}
         >
-          <div className="h-full bg-varsity-emerald" style={{ width: `${idea.percent}%` }} />
+          <div className="h-full rounded-full bg-varsity-gold" style={{ width: `${idea.percent}%` }} />
         </div>
       ) : null}
 

@@ -103,7 +103,7 @@ describe('cuadro de mandos (QA-S02)', () => {
 
   it('cada fase explica qué es con un tooltip que aparece al enfocarla con el teclado', async () => {
     board([item()]);
-    const phase = screen.getByText('2. Firmas');
+    const phase = screen.getByText(/^2\. Firmas \(/);
     act(() => (phase.closest('span[tabindex]') as HTMLElement).focus());
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Recogida de firmas de la comunidad, con auditoría antifraude.');
   });

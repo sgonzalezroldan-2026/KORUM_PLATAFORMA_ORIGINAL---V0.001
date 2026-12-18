@@ -3603,6 +3603,14 @@
         "fundraising": "5. Recaudando",
         "achievement": "6. Logro"
       },
+      "stepName": {
+        "moderation": "Moderación",
+        "signatures": "Firmas",
+        "doubleCheck": "Firma de la entidad",
+        "budget": "Presupuesto",
+        "fundraising": "Recaudando",
+        "achievement": "Logro"
+      },
       "stepTip": {
         "moderation": "Revisión inicial por parte de la entidad.",
         "signatures": "Recogida de firmas de la comunidad, con auditoría antifraude.",

@@ -81,7 +81,7 @@ export function IdeaCard({ idea, needed, contentLang, signedIn, loginHref, busy,
             </span>
           ) : null}
         </div>
-        <ProgressBar pct={idea.percent} label={t('progressLabel', { title: idea.title })} tone="sky" />
+        <ProgressBar pct={idea.percent} label={t('progressLabel', { title: idea.title })} />
         <div className="flex flex-wrap gap-2 pt-1">
           {idea.action === 'SIGNED' ? (
             <p className={clsx(actionClass, 'bg-emerald-100 text-emerald-950')} data-testid="idea-signed">

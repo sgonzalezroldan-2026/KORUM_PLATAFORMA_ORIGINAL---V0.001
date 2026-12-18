@@ -91,7 +91,7 @@ function GroupResult({ line, rewardText, closed }: { line: CourseChallengeLine; 
   return (
     <div className="space-y-1 pt-1" data-group={line.slug}>
       <p className="text-sm font-bold text-varsity-navy">{closed ? t('lineClosed', { group: line.groupName, count: line.familiesCount }) : t('line', { group: line.groupName, count: line.familiesCount, target: line.target })}</p>
-      {closed && !line.reached ? null : <ProgressBar pct={line.pct} label={t('progress', { group: line.groupName })} tone={line.reached ? 'emerald' : 'amber'} />}
+      {closed && !line.reached ? null : <ProgressBar pct={line.pct} label={t('progress', { group: line.groupName })} />}
       {line.reached ? <p className="text-sm font-semibold text-emerald-900">{t('reached')}</p> : closed ? null : <p className="text-sm font-semibold text-amber-900">{t(missingKey, { missing: line.missing, reward: rewardText ?? '' })}</p>}
     </div>
   );
