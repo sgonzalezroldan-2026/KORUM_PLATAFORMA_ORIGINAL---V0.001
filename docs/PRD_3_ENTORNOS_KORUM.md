@@ -17,7 +17,7 @@
 
 ### 1.2 Navegación y filtros ocultos por defecto
 
-- **5 pestañas:** `🚀 Iniciativas y taquilla`, `💡 Buzón de ideas`, `🎉 Logros conseguidos`, `🏪 Comercios amigos`, `❓ FAQ y soporte`.
+- **5 pestañas** (nombres cortos e iconos de línea desde el Sprint 5.28, entrega 2; barra inferior en el móvil y pestañas en el ordenador): `Iniciativas`, `Ideas`, `Logros`, `Comercios` y `Ayuda` (antes «Iniciativas y taquilla», «Buzón de ideas», «Logros conseguidos», «Comercios amigos» y «FAQ y soporte»). «Logros» y «Comercios» solo aparecen si tienen contenido (R-09).
 - **`🔍 Filtrar`:** los filtros (categoría, urgencia o formato, etapa o categoría deportiva) están ocultos al cargar; se despliegan con el botón, que muestra un contador y *Limpiar filtros*.
 
 ### 1.3 Iniciativas en `FUNDRAISING` y viralidad en WhatsApp

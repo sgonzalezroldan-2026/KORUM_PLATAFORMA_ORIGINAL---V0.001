@@ -10753,7 +10753,12 @@
         "CULTURAL": "{amount} raised by the community and local partners"
       },
       "refund": "100% refunded if an initiative misses its goal",
-      "achievements": "{count, plural, =0 {Achievements will appear here} one {1 improvement achieved} other {# improvements achieved}}"
+      "achievements": "{count, plural, =0 {Achievements will appear here} one {1 improvement achieved} other {# improvements achieved}}",
+      "raisedBy": {
+        "SCHOOL": "raised by families and local partners",
+        "SPORTS_CLUB": "raised by members and local partners",
+        "CULTURAL": "raised by the community and local partners"
+      }
     },
     "hucha": {
       "name": "My Piggy Bank",
@@ -10764,11 +10769,11 @@
     },
     "nav": {
       "label": "Community sections",
-      "initiatives": "Initiatives and tickets",
-      "sponsors": "Local partners",
-      "ideas": "Idea box",
+      "initiatives": "Initiatives",
+      "sponsors": "Partners",
+      "ideas": "Ideas",
       "achievements": "Achievements",
-      "help": "FAQ and support"
+      "help": "Help"
     },
     "filter": {
       "toggle": "Filter",

@@ -7,6 +7,7 @@ import { Link } from '@/i18n/navigation';
 import { achievementPath } from '@/lib/seo/portal-routes';
 import { BeforeAfter } from './before-after';
 import { ImageRemovalLink } from '@/components/portal/image-removal-link';
+import { Icon } from '@/components/ui/icon';
 
 export interface AchievementCardData {
   id: number;
@@ -41,22 +42,22 @@ export function AchievementGrid({ items, entityName, orgSlug }: { items: Achieve
       <ul className="mobile-stack grid items-start gap-6 md:grid-cols-2" aria-label={t('listLabel')}>
         {items.map((item) => (
           <li key={item.id} className="flex">
-            <article id={`logro-${item.id}`} data-testid="achievement-card" className="flex w-full flex-col gap-4 rounded-3xl border border-patio-rule bg-white p-5 shadow-sm">
+            <article id={`logro-${item.id}`} data-testid="achievement-card" className="korum-card flex w-full flex-col gap-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-extrabold text-emerald-900">
-                  <span aria-hidden="true">{'🎉 '}</span>
+                <p className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-extrabold text-emerald-900">
+                  <Icon name="trophy" size={14} />
                   {t('raised', { amount: item.raised })}
                 </p>
                 <button
                   type="button"
                   onClick={() => setTarget({ title: item.title, entityName, url: item.url, groups: [], message: t('shareMessage', { title: item.title, entity: entityName }) })}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold text-varsity-navy underline underline-offset-4 hover:bg-patio-rule"
+                  className="korum-btn-outline text-sm"
                 >
-                  <span aria-hidden="true">{'📤 '}</span>
+                  <Icon name="share" />
                   {t('share')}
                 </button>
               </div>
-              <h2 lang={item.lang} className="font-joy text-xl font-bold text-varsity-navy wrap-anywhere">
+              <h2 lang={item.lang} className="font-corp text-xl font-extrabold text-varsity-navy wrap-anywhere">
                 {item.title}
               </h2>
               <p lang={item.lang} className="text-sm text-ink-soft wrap-anywhere">
@@ -64,7 +65,7 @@ export function AchievementGrid({ items, entityName, orgSlug }: { items: Achieve
               </p>
               {item.thanksMessage ? (
                 <p lang={item.lang} className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm italic text-emerald-950 wrap-anywhere">
-                  <span aria-hidden="true">{'💬 '}</span>
+                  <Icon name="message" size={16} className="me-1.5 inline-block align-[-3px]" />
                   <strong className="not-italic">{t('thanksFrom')}</strong>
                   {` «${item.thanksMessage}»`}
                 </p>

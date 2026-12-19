@@ -89,14 +89,15 @@ test.describe('R-09 · el portal solo enseña lo que tiene contenido', () => {
   test('sin logros, la pestaña «Logros» no sale; el buzón de ideas sí, y los comercios, si hay campañas que patrocinar', async ({ page }) => {
     await page.goto('/basket-valles');
     const nav = page.getByRole('navigation', { name: 'Secciones de la comunidad' });
-    await expect(nav.getByText(/Iniciativas y taquilla/)).toBeVisible();
-    await expect(nav.getByRole('link', { name: /Buzón de ideas/ })).toBeVisible();
-    await expect(nav.getByRole('link', { name: /Comercios amigos/ })).toBeVisible();
-    await expect(nav.getByText(/Logros conseguidos/)).toHaveCount(0);
+    // Nombres cortos, iguales en la barra del móvil y en las pestañas del ordenador (Sprint 5.28).
+    await expect(nav.getByText('Iniciativas', { exact: true })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Ideas', exact: true })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Comercios', exact: true })).toBeVisible();
+    await expect(nav.locator('[data-section="achievements"]')).toHaveCount(0);
     await expect(page.locator('#school-hero-header').getByRole('link', { name: /logro/i })).toHaveCount(0);
     // La página sigue existiendo: con su pestaña marcada como la actual.
     await page.goto('/basket-valles/logros');
-    await expect(nav.getByText(/Logros conseguidos/).locator('xpath=ancestor-or-self::*[@aria-current]')).toHaveAttribute('aria-current', 'page');
+    await expect(nav.locator('[data-section="achievements"] [aria-current]')).toHaveAttribute('aria-current', 'page');
   });
 
   test('con logros y comercios, las cinco pestañas', async ({ page }) => {

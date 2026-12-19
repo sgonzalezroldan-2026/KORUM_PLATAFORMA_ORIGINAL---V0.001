@@ -3,6 +3,8 @@ import { CLOSING_FORMAT } from '@/lib/closing-format';
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { PortalNav } from '@/components/portal/portal-nav';
+import { ON_DARK_OUTLINE, PortalPageHeader } from '@/components/portal/portal-page-header';
+import { Icon } from '@/components/ui/icon';
 import { SponsorCard } from '@/components/portal/sponsor-card';
 import { JsonLd } from '@/components/seo/json-ld';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -67,7 +69,6 @@ export default async function SponsorsPage({ params }: PageProps) {
   // mismo, sin campaña (Sprint 5.22b, decisión 244).
   const schoolCollaborate = directory.entitySponsorship ? entitySponsorshipPath(orgSlug) : null;
   const collaborate = directory.forProfitSchool ? schoolCollaborate : only ? `${checkoutPath(orgSlug, only.row.id)}?modo=comercio` : campaigns.length > 1 ? '#campanas' : null;
-  const linkClass = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl px-5 text-center font-extrabold';
   // Un colegio con ánimo de lucro solo tiene publicidad (decisión 243): aunque aún no la haya declarado, la página no le habla de donaciones.
   const donation = directory.mode === 'DONATION' && !directory.forProfitSchool;
   const contentLang = organization.contentLocale === locale ? undefined : organization.contentLocale;
@@ -77,12 +78,12 @@ export default async function SponsorsPage({ params }: PageProps) {
   const collaborateLink = (className: string) =>
     collaborate === null ? null : collaborate.startsWith('#') ? (
       <a href={collaborate} className={className} data-testid="sponsor-cta">
-        <span aria-hidden="true">{'🏪 '}</span>
+        <Icon name="store" />
         {t('collaborate')}
       </a>
     ) : (
       <Link href={collaborate} prefetch={false} className={className} data-testid="sponsor-cta">
-        <span aria-hidden="true">{'🏪 '}</span>
+        <Icon name="store" />
         {t(directory.forProfitSchool ? 'sponsorSchool' : 'collaborate')}
       </Link>
     );
@@ -92,31 +93,26 @@ export default async function SponsorsPage({ params }: PageProps) {
       <JsonLd data={[breadcrumbJsonLd(locale, [{ name: nav('breadcrumb.home'), path: '/' }, { name: organization.name, path: portalPath(orgSlug) }, { name: t('breadcrumb'), path: sponsorsPath(orgSlug) }])]} />
       <PortalNav orgSlug={orgSlug} current="sponsors" shown={shown} />
 
-      <section aria-labelledby="sponsors-title" className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-amber-300 bg-amber-50 p-6">
-        <div className="max-w-xl space-y-2">
-          <p className="inline-flex rounded-full bg-amber-400 px-3 py-0.5 text-xs font-extrabold uppercase text-slate-900">{t('badge')}</p>
-          <h1 id="sponsors-title" className="font-joy text-2xl font-bold text-slate-900">
-            {t('title', { name: organization.name })}
-          </h1>
-          <p className="text-ink-soft">{t(donation ? 'introDonation' : 'intro')}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <a
-            href={`https://wa.me/?text=${encodeURIComponent(`${t('sharePage', { name: organization.name })} ${pageUrl}`)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`${linkClass} border border-amber-400 bg-white text-slate-900`}
-          >
-            <span aria-hidden="true">{'📤 '}</span>
-            {t('share')}
-          </a>
-          {collaborateLink(`${linkClass} bg-varsity-navy text-amber-300`)}
-        </div>
-      </section>
+      <PortalPageHeader
+        titleId="sponsors-title"
+        badge={t('badge')}
+        title={t('title', { name: organization.name })}
+        actions={
+          <>
+            <a href={`https://wa.me/?text=${encodeURIComponent(`${t('sharePage', { name: organization.name })} ${pageUrl}`)}`} target="_blank" rel="noopener noreferrer" className={ON_DARK_OUTLINE}>
+              <Icon name="share" />
+              {t('share')}
+            </a>
+            {collaborateLink('tactile-btn')}
+          </>
+        }
+      >
+        <p>{t(donation ? 'introDonation' : 'intro')}</p>
+      </PortalPageHeader>
 
       <div className="mobile-stack grid gap-5 md:grid-cols-2">
-        <section aria-labelledby="sponsors-gets" className="space-y-3 rounded-3xl border border-patio-rule bg-white p-5" data-testid="sponsor-gets" data-mode={directory.mode}>
-          <h2 id="sponsors-gets" className="font-corp text-lg font-extrabold text-varsity-navy">
+        <section aria-labelledby="sponsors-gets" className="korum-card space-y-3" data-testid="sponsor-gets" data-mode={directory.mode}>
+          <h2 id="sponsors-gets" className="korum-section-title text-lg">
             {t('gets.title')}
           </h2>
           <p className="text-sm text-ink-soft">{t(donation ? 'gets.donationIntro' : 'gets.advertisingIntro', { name: organization.name })}</p>
@@ -128,15 +124,15 @@ export default async function SponsorsPage({ params }: PageProps) {
         </section>
 
         {directory.forProfitSchool ? (
-          <section aria-labelledby="sponsors-school" className="space-y-3 rounded-3xl border border-patio-rule bg-white p-5" data-testid="sponsor-school">
-            <h2 id="sponsors-school" className="font-corp text-lg font-extrabold text-varsity-navy">
+          <section aria-labelledby="sponsors-school" className="korum-card space-y-3" data-testid="sponsor-school">
+            <h2 id="sponsors-school" className="korum-section-title text-lg">
               {t('school.title', { name: organization.name })}
             </h2>
             <p className="text-sm text-ink-soft">{t(directory.entitySponsorship ? 'school.open' : 'school.closed', { name: organization.name })}</p>
           </section>
         ) : (
-        <section id="campanas" aria-labelledby="sponsors-campaigns" className="scroll-mt-4 space-y-3 rounded-3xl border border-patio-rule bg-white p-5">
-          <h2 id="sponsors-campaigns" className="font-corp text-lg font-extrabold text-varsity-navy">
+        <section id="campanas" aria-labelledby="sponsors-campaigns" className="korum-card scroll-mt-4 space-y-3">
+          <h2 id="sponsors-campaigns" className="korum-section-title text-lg">
             {t('campaigns.title')}
           </h2>
           {campaigns.length === 0 ? (
@@ -144,14 +140,14 @@ export default async function SponsorsPage({ params }: PageProps) {
           ) : (
             <ul className="space-y-2" aria-label={t('campaigns.title')}>
               {campaigns.map(({ row, lang }) => (
-                <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-patio-cream p-3">
+                <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-varsity-line bg-varsity-sand/60 p-3">
                   <div className="min-w-0">
                     <p lang={lang} className="font-bold text-ink wrap-anywhere">
                       {row.title}
                     </p>
                     <p className="text-sm text-ink-soft">{t('campaigns.until', { date: format.dateTime(row.closesAt, CLOSING_FORMAT) })}</p>
                   </div>
-                  <Link href={`${checkoutPath(orgSlug, row.id)}?modo=comercio`} prefetch={false} className={`${linkClass} bg-varsity-navy text-white`} data-testid="sponsor-campaign-cta">
+                  <Link href={`${checkoutPath(orgSlug, row.id)}?modo=comercio`} prefetch={false} className="korum-btn-navy" data-testid="sponsor-campaign-cta">
                     {t('campaigns.cta')}
                     <span className="sr-only">{`: ${row.title}`}</span>
                   </Link>
@@ -165,7 +161,7 @@ export default async function SponsorsPage({ params }: PageProps) {
 
       {sponsors.length > 0 ? (
         <section aria-labelledby="sponsors-friends" className="space-y-3">
-          <h2 id="sponsors-friends" className="font-corp text-xl font-extrabold text-varsity-navy">
+          <h2 id="sponsors-friends" className="korum-section-title text-xl">
             {t('listLabel')}
           </h2>
           <ul className="mobile-stack grid gap-5 md:grid-cols-2 lg:grid-cols-3" aria-label={t('listLabel')}>
@@ -179,12 +175,12 @@ export default async function SponsorsPage({ params }: PageProps) {
       ) : null}
 
       {thanked.length > 0 ? (
-        <section aria-labelledby="sponsors-thanks" className="space-y-3 rounded-3xl border border-emerald-300 bg-emerald-50 p-5" data-testid="sponsor-thanks">
-          <h2 id="sponsors-thanks" className="font-joy text-xl font-bold text-emerald-950">
-            <span aria-hidden="true">{'💚 '}</span>
+        <section aria-labelledby="sponsors-thanks" className="korum-card space-y-3" data-testid="sponsor-thanks">
+          <h2 id="sponsors-thanks" className="flex items-center gap-2 font-corp text-xl font-extrabold text-varsity-navy">
+            <Icon name="heart" size={20} className="text-varsity-emerald" />
             {t('thanks.title')}
           </h2>
-          <p className="text-sm text-emerald-950">{t('thanks.intro', { name: organization.name })}</p>
+          <p className="text-sm text-ink-soft">{t('thanks.intro', { name: organization.name })}</p>
           <ul className="flex flex-wrap gap-2" aria-label={t('thanks.title')}>
             {thanked.map((name) => (
               <li key={name} lang={contentLang} className="rounded-full border border-emerald-400 bg-white px-3 py-1 font-bold text-emerald-950 wrap-anywhere">

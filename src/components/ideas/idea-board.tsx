@@ -5,8 +5,10 @@ import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { signIdeaAction } from '@/app/[locale]/(public)/[orgSlug]/ideas/actions';
+import { ON_DARK_LINK, PortalPageHeader } from '@/components/portal/portal-page-header';
 import { ShareModal, type ShareTarget } from '@/components/portal/share-modal';
 import { EmptyState } from '@/components/ui/empty-state';
+import { Icon } from '@/components/ui/icon';
 import { Link } from '@/i18n/navigation';
 import { computeDeviceFingerprint } from '@/lib/device-fingerprint';
 import { sendPlausible } from '@/lib/measure/plausible';
@@ -96,38 +98,40 @@ export function IdeaBoard({ orgSlug, locale, entityName, contentLang, ideas, nee
     setShareTarget({ title: idea.title, entityName, url: `${pageUrl}#idea-${idea.id}`, groups: [], message: t('shareMessage', { title: idea.title, entity: entityName }) });
   }
 
-  const proposeClass = 'tactile-btn rounded-2xl! font-joy text-sm';
+  const proposeClass = 'tactile-btn';
 
   return (
     <div className="space-y-6">
-      <section id="fview-ideas" aria-labelledby="ideas-title" className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-sky-200 bg-gradient-to-r from-sky-50 to-emerald-50 p-6">
-        <div className="max-w-2xl space-y-2">
-          <p className="inline-flex rounded-full bg-sky-700 px-3 py-0.5 text-xs font-extrabold uppercase text-white">{t('badge')}</p>
-          <h1 id="ideas-title" lang={contentLang} className="font-joy text-2xl font-bold text-varsity-navy wrap-anywhere">
-            {t('title', { name: entityName })}
-          </h1>
-          {/* La introducción en dos frases cortas (`R-41`): primero la privacidad, después la regla de las firmas. */}
-          <p className="text-ink-soft">{t('intro')}</p>
-          <p className="text-ink-soft">{t('introRule', { min: needed, days: maxDays })}</p>
-          {signedIn ? (
-            <Link href="/mi-cuenta/propuestas" prefetch={false} className="inline-flex min-h-11 items-center font-bold text-varsity-navy underline">
-              <span aria-hidden="true">{'💬 '}</span>
-              {t('myProposals')}
+      <PortalPageHeader
+        id="fview-ideas"
+        titleId="ideas-title"
+        badge={t('badge')}
+        title={t('title', { name: entityName })}
+        titleLang={contentLang}
+        actions={
+          signedIn ? (
+            <button type="button" onClick={() => setProposeOpen(true)} className="tactile-btn">
+              <Icon name="lightbulb" />
+              {t('propose')}
+            </button>
+          ) : (
+            <Link href={loginHref} prefetch={false} className="tactile-btn">
+              <Icon name="lightbulb" />
+              {t('proposeLogin')}
             </Link>
-          ) : null}
-        </div>
+          )
+        }
+      >
+        {/* La introducción en dos frases cortas (`R-41`): primero la privacidad, después la regla de las firmas. */}
+        <p>{t('intro')}</p>
+        <p>{t('introRule', { min: needed, days: maxDays })}</p>
         {signedIn ? (
-          <button type="button" onClick={() => setProposeOpen(true)} className={proposeClass}>
-            <span aria-hidden="true">{'💡 '}</span>
-            {t('propose')}
-          </button>
-        ) : (
-          <Link href={loginHref} prefetch={false} className={proposeClass}>
-            <span aria-hidden="true">{'💡 '}</span>
-            {t('proposeLogin')}
+          <Link href="/mi-cuenta/propuestas" prefetch={false} className={ON_DARK_LINK}>
+            <Icon name="message" />
+            {t('myProposals')}
           </Link>
-        )}
-      </section>
+        ) : null}
+      </PortalPageHeader>
 
       {signedIn ? <DeviceProtectionNotice granted={granted} checked={consentChecked} onCheckedChange={setConsentChecked} onWithdrawn={() => {
             setGranted(false);
@@ -139,7 +143,7 @@ export function IdeaBoard({ orgSlug, locale, entityName, contentLang, ideas, nee
         role="status"
         aria-live="polite"
         data-testid="idea-notice"
-        className={clsx(notice ? 'fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-xl items-start gap-3 rounded-2xl border-2 p-4 font-bold shadow-xl' : 'sr-only', notice && NOTICE_TONE[notice.tone])}
+        className={clsx(notice ? 'fixed inset-x-4 bottom-[calc(var(--korum-bar-offset,0px)+1rem)] z-40 mx-auto flex max-w-xl items-start gap-3 rounded-2xl border-2 p-4 font-bold shadow-xl' : 'sr-only', notice && NOTICE_TONE[notice.tone])}
       >
         <span className="min-w-0 flex-1">{notice?.text ?? ''}</span>
         {notice ? (

@@ -6,6 +6,7 @@ import { withdrawFingerprintConsentAction } from '@/app/[locale]/(public)/[orgSl
 import { FirstLayerLink } from '@/components/legal/first-layer';
 import { legalPathOf } from '@/core/legal/legal-catalog';
 import { useFocusPainted } from '@/lib/use-focus-painted';
+import { Icon } from '@/components/ui/icon';
 
 export interface DeviceProtectionNoticeProps {
   /** La persona ya dio el consentimiento antes. */
@@ -43,9 +44,9 @@ export function DeviceProtectionNotice({ granted, checked, onCheckedChange, onWi
   }
 
   return (
-    <section aria-labelledby={`${checkboxId}-title`} className="rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm text-ink">
-      <h2 id={`${checkboxId}-title`} className="font-bold text-varsity-navy">
-        <span aria-hidden="true">{'🛡️ '}</span>
+    <section aria-labelledby={`${checkboxId}-title`} className="korum-card p-4 text-sm text-ink">
+      <h2 id={`${checkboxId}-title`} className="flex items-center gap-2 font-bold text-varsity-navy">
+        <Icon name="shieldCheck" />
         {t('title')}
       </h2>
       <p className="mt-1">{t.rich('cookie', { link: (chunks) => <FirstLayerLink href={legalPathOf('cookies')} newTab={t('newTab')}>{chunks}</FirstLayerLink> })}</p>
@@ -55,11 +56,11 @@ export function DeviceProtectionNotice({ granted, checked, onCheckedChange, onWi
       </p>
       {granted ? (
         <div className="mt-2 flex flex-wrap items-center gap-3">
-          <p className="font-bold text-emerald-900">
-            <span aria-hidden="true">{'✅ '}</span>
+          <p className="inline-flex items-center gap-1.5 font-bold text-emerald-900">
+            <Icon name="check" size={16} />
             {t('granted')}
           </p>
-          <button type="button" onClick={withdraw} disabled={pending} aria-busy={pending} className="inline-flex min-h-11 items-center rounded-xl border-2 border-varsity-navy px-4 font-bold text-varsity-navy disabled:opacity-60">
+          <button type="button" onClick={withdraw} disabled={pending} aria-busy={pending} className="korum-btn-outline">
             {t('withdraw')}
           </button>
         </div>

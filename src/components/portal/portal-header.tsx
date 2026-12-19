@@ -1,27 +1,29 @@
 import { KorumLogo } from '@/components/brand/korum-logo';
-import { LanguageSwitcher } from '@/components/ui/language-switcher';
+import { Icon } from '@/components/ui/icon';
+import { LanguageMenu } from '@/components/ui/language-menu';
 import { AccountLink } from '@/components/layout/account-link';
 import { Link } from '@/i18n/navigation';
 
 /**
- * Cabecera global del Entorno 1: el logotipo de KORUM (zona de confianza), el selector de idioma y el acceso (o «Mi cuenta» si ya se ha entrado). Va por encima de la portada
- * de la entidad, que lleva su propio nombre como único `h1`. El acceso vuelve a la misma comunidad (`next` solo admite rutas internas).
+ * Cabecera global del Entorno 1 en una sola fila (propuesta C, Sprint 5.28; R-47): el logotipo de KORUM sobre marino oscuro, el idioma desplegable y el
+ * acceso (o «Mi cuenta» si ya se ha entrado). Va por encima de la portada de la entidad, que lleva su propio nombre como único `h1`. El acceso vuelve a
+ * la misma comunidad (`next` solo admite rutas internas). El idioma sigue además con sus tres botones en el pie (Regla 03 §7).
  */
 export function PortalHeader({ orgSlug }: { orgSlug: string }) {
   return (
-    <header className="border-b-2 border-varsity-navy/10 bg-white print:hidden">
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 max-[379px]:gap-2">
+    <header className="bg-varsity-navy-deep text-white print:hidden">
+      <div className="mx-auto flex min-h-15 w-full max-w-6xl items-center justify-between gap-2 px-3 sm:px-4">
         <Link href="/" className="inline-flex min-h-11 min-w-11 shrink-0 items-center rounded-lg">
-          {/* El selector de idioma y «Entrar» comparten la fila: por debajo de 480 px solo cabe el isotipo, que no puede encogerse; por debajo de 380 px
-              (320 px, N118) «Iniciar sesión» se parte en dos líneas para no sacar la página de la pantalla. */}
-          <KorumLogo size={40} className="shrink-0 max-[479px]:hidden" />
-          <KorumLogo size={40} markOnly className="shrink-0 min-[480px]:hidden" />
+          {/* El nombre «KORUM» solo cuando cabe junto al idioma y el acceso: a 320 px en catalán («El meu compte») la fila va justa. */}
+          <KorumLogo size={36} tone="dark" className="shrink-0 max-[399px]:hidden" />
+          <KorumLogo size={36} markOnly className="shrink-0 min-[400px]:hidden" />
         </Link>
-        <div className="flex min-w-0 items-center gap-2 max-[379px]:gap-1">
-          <LanguageSwitcher />
+        <div className="flex min-w-0 items-center gap-1.5">
+          <LanguageMenu />
           <AccountLink
             loginHref={`/login?next=${encodeURIComponent(`/${orgSlug}`)}`}
-            className="inline-flex min-h-11 min-w-11 items-center whitespace-nowrap rounded-lg px-3 font-semibold text-varsity-navy hover:bg-varsity-navy/10 max-[379px]:whitespace-normal max-[379px]:px-2 max-[379px]:text-center max-[379px]:text-sm max-[379px]:leading-tight"
+            icon={<Icon name="user" size={18} className="max-[379px]:hidden" />}
+            className="inline-flex min-h-11 min-w-11 items-center gap-2 whitespace-nowrap rounded-[var(--radius-control)] border-[1.5px] border-white/45 px-3 text-sm font-extrabold text-white hover:bg-white/10 max-[379px]:px-2"
           />
         </div>
       </div>

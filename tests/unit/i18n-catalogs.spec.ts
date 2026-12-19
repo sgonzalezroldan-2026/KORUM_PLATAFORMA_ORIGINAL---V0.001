@@ -235,6 +235,8 @@ describe('QA-C05 · catálogos de traducción', () => {
       'admin.chargebacks.decision.claimParts.feeValue', 'email.chargeback.facts.feeValue',
       // Pagos a KORUM (Sprint 5.20c4): «Bizum» es un nombre propio y «Total» se escribe igual en inglés.
       'email.korum.methods.BIZUM', 'panel.payouts.korum.pay.methods.BIZUM', 'panel.payouts.korum.pay.methodsShort.BIZUM', 'panel.payouts.korum.result.methods.BIZUM', 'email.korum.facts.total',
+      // Nombres cortos del portal (Sprint 5.28): «Ideas» se escribe igual en inglés.
+      'portal.nav.ideas',
       // Veri*factu (Sprint 5.23): literales de la AEAT, en castellano en todos los idiomas.
       ...VERIFACTU_LITERALS]);
     const sameByNature = (locale: string, key: string) =>

@@ -276,6 +276,38 @@
   }
 
   /*
+   * Barra inferior del móvil (propuesta C, Sprint 5.28): la lista de secciones que, por debajo de 768 px, se fija abajo sobre marino oscuro con el filo
+   * de oro. Las columnas toman su ancho natural y se reparten el sobrante, así que «Achievements» cabe a 320 px sin partir palabras. Mientras está en
+   * pantalla, la página reserva su alto abajo (el pie no queda tapado) y el desplazamiento deja ese margen, para que lo que recibe el foco no quede
+   * debajo de ella (WCAG 2.4.11). Los avisos que flotan abajo se suben con `--korum-bar-offset`.
+   */
+  @media (max-width: 767px) {
+    .korum-bottom-bar {
+      position: fixed;
+      inset-inline: 0;
+      bottom: 0;
+      z-index: 40;
+      display: flex;
+      gap: 0.125rem;
+      border-top: 3px solid var(--color-varsity-gold);
+      padding: 0.375rem 0.25rem calc(0.375rem + env(safe-area-inset-bottom));
+      background-color: var(--color-varsity-navy-deep);
+    }
+    html:has(.korum-bottom-bar) {
+      --korum-bar-offset: calc(4.25rem + env(safe-area-inset-bottom));
+      scroll-padding-block-end: calc(var(--korum-bar-offset) + 0.5rem);
+    }
+    body:has(.korum-bottom-bar) {
+      padding-bottom: var(--korum-bar-offset);
+    }
+  }
+  @media print {
+    .korum-bottom-bar {
+      display: none;
+    }
+  }
+
+  /*
    * Pista de pasos (`StepTrack`). En el móvil los nombres van alternos (impares debajo, pares encima), cada uno con el doble de ancho que su
    * columna; el primero y el último se pegan a su borde para no salirse (su texto va alineado a ese borde y el de su vecino, centrado, así que no chocan). Desde 640 px, todos debajo.
    */

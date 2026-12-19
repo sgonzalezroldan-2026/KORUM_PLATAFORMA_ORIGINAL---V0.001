@@ -31,14 +31,21 @@ export function heroBackground(accent: string, bannerSrc: string | null): CSSPro
   };
 }
 
-/** Escudo de la entidad: su logotipo sobre blanco o, sin él, sus iniciales. Decorativo: el nombre ya está en el `h1` de al lado. */
+/**
+ * Escudo de la entidad (propuesta C, Sprint 5.28): un parche redondo marfil con el doble anillo de oro y marino, con su logotipo o, sin él, sus iniciales.
+ * Decorativo: el nombre ya está en el `h1` de al lado.
+ */
 export function EntityCrest({ name, logoSrc, size = 'md' }: { name: string; logoSrc: string | null; size?: 'sm' | 'md' }) {
   const logo = safeImageSrc(logoSrc);
-  const box = size === 'sm' ? 'size-12 text-xl' : 'size-16 text-2xl';
+  const box = size === 'sm' ? 'size-12 text-xl' : 'size-[4.75rem] text-2xl';
   return (
-    <div aria-hidden="true" className={`flex ${box} shrink-0 items-center justify-center overflow-hidden rounded-3xl border-2 border-white/80 bg-white font-joy font-bold text-varsity-navy shadow-lg`} data-testid="entity-crest">
+    <div
+      aria-hidden="true"
+      className={`flex ${box} shrink-0 items-center justify-center overflow-hidden rounded-full border-[3px] border-varsity-gold bg-varsity-ivory font-joy font-bold text-varsity-navy shadow-[0_0_0_3px_var(--color-varsity-navy),0_0_0_5px_var(--color-varsity-gold)]`}
+      data-testid="entity-crest"
+    >
       {/* eslint-disable-next-line @next/next/no-img-element -- logotipo público servido por /api/files/public, de tamaño pequeño y fijo */}
-      {logo ? <img src={logo} alt="" width={64} height={64} className="size-full object-contain p-1" /> : monogram(name)}
+      {logo ? <img src={logo} alt="" width={64} height={64} className="size-full object-contain p-2" /> : monogram(name)}
     </div>
   );
 }

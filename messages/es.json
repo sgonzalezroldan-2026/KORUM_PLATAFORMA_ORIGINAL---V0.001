@@ -10753,7 +10753,12 @@
         "CULTURAL": "{amount} sumados entre la comunidad y comercios amigos"
       },
       "refund": "Devolución del 100 % si una iniciativa no logra su meta",
-      "achievements": "{count, plural, =0 {Aquí irán las mejoras logradas} one {1 mejora lograda} other {# mejoras logradas}}"
+      "achievements": "{count, plural, =0 {Aquí irán las mejoras logradas} one {1 mejora lograda} other {# mejoras logradas}}",
+      "raisedBy": {
+        "SCHOOL": "sumados entre familias y comercios amigos",
+        "SPORTS_CLUB": "sumados entre socios y comercios amigos",
+        "CULTURAL": "sumados entre la comunidad y comercios amigos"
+      }
     },
     "hucha": {
       "name": "Mi Hucha",
@@ -10764,11 +10769,11 @@
     },
     "nav": {
       "label": "Secciones de la comunidad",
-      "initiatives": "Iniciativas y taquilla",
-      "sponsors": "Comercios amigos",
-      "ideas": "Buzón de ideas",
-      "achievements": "Logros conseguidos",
-      "help": "FAQ y soporte"
+      "initiatives": "Iniciativas",
+      "sponsors": "Comercios",
+      "ideas": "Ideas",
+      "achievements": "Logros",
+      "help": "Ayuda"
     },
     "filter": {
       "toggle": "Filtrar",

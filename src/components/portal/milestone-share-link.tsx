@@ -1,5 +1,6 @@
 'use client';
 
+import { Icon } from '@/components/ui/icon';
 import { trackMilestoneShare } from '@/lib/measure/track';
 
 /**
@@ -13,10 +14,10 @@ export function MilestoneShareLink({ href, orgSlug, label }: { href: string; org
       target="_blank"
       rel="noopener noreferrer"
       onClick={() => trackMilestoneShare(orgSlug)}
-      className="inline-flex min-h-11 w-fit items-center gap-2 rounded-xl border-2 border-varsity-navy bg-white px-4 text-sm font-bold text-varsity-navy"
+      className="tactile-btn w-fit"
       data-testid="milestone-share"
     >
-      <span aria-hidden="true">{'📲'}</span>
+      <Icon name="share" />
       {label}
     </a>
   );

@@ -55,10 +55,10 @@ test.describe('QA-F06 · FAQ y soporte (público)', () => {
   test('sin sesión: preguntas en desplegables, aviso para entrar a escribir, datos estructurados, accesible y en una columna en móvil', async ({ page }) => {
     const errors = trackConsoleErrors(page);
     await page.goto('/cervantes');
-    await page.getByRole('navigation', { name: 'Secciones de la comunidad' }).getByRole('link', { name: /FAQ y soporte/ }).click();
+    await page.getByRole('navigation', { name: 'Secciones de la comunidad' }).getByRole('link', { name: 'Ayuda', exact: true }).click();
     await expect(page).toHaveURL(/\/cervantes\/ayuda$/, { timeout: 45_000 });
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Preguntas frecuentes y soporte');
-    await expect(page.getByRole('navigation', { name: 'Secciones de la comunidad' }).locator('[aria-current="page"]')).toContainText('FAQ y soporte');
+    await expect(page.getByRole('navigation', { name: 'Secciones de la comunidad' }).locator('[aria-current="page"]')).toContainText('Ayuda');
 
     const items = page.getByTestId('faq-item');
     expect(await items.count()).toBeGreaterThanOrEqual(8);
@@ -95,7 +95,7 @@ test.describe('QA-F06 · FAQ y soporte (público)', () => {
     const errors = trackConsoleErrors(page);
     await page.goto('/ca/cervantes/ayuda');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Preguntes freqüents i suport');
-    await expect(page.getByRole('navigation', { name: 'Seccions de la comunitat' }).getByRole('link', { name: /Bústia d’idees/ })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Seccions de la comunitat' }).getByRole('link', { name: 'Idees', exact: true })).toBeVisible();
     await expectNoMissingTranslations(page);
     await expectNoSeriousA11yViolations(page);
     await page.goto('/en/cervantes/ayuda');

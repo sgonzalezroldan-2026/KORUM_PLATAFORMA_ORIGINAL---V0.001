@@ -45,6 +45,7 @@ La emoción de la comunidad ya no viene del papel sino del orgullo colegial y de
 - **Iconos de línea** de un solo juego (`Icon`, `src/components/ui/icon.tsx`; trazos en `icon-paths.ts`): decorativos, siempre junto a su texto, con el color del texto. Sustituyen a los emojis de botones, menús y avisos, salvo los de los textos oficiales (Regla 03 §0 y §3).
 - **Barra de progreso** (`ProgressBar`): un solo color, oro sobre el carril arena `#EFE9DA`, en toda la aplicación (elección del promotor, 2026-12-18). **Pista de pasos** (`StepTrack`, `src/components/ui/step-track.tsx`): círculos verdes los hechos, marino con anillo de oro el actual y blancos los pendientes, con los nombres alternos encima y debajo en el móvil.
 - **Pie claro** (arena `#F6F1E4` con una raya marino arriba) y **foco** con el anillo de 3 px en oro oscuro `#D97706` separado 2 px (contraste de 3:1 o más sobre marfil, blanco y marino).
+- **Portal de la entidad (entrega 2):** cabecera marino en una fila con el idioma en un desplegable (`LanguageMenu`, `src/components/ui/language-menu.tsx`: se cierra con Escape, al tocar fuera o al salir el foco); barra inferior de 5 en el móvil y pestañas en el ordenador (`PortalNav`, clase `.korum-bottom-bar`, que reserva su alto abajo con `--korum-bar-offset`; lo que flota abajo se sube con esa variable); escudo redondo de la entidad con doble anillo dorado y laureles (`EntityCrest`, `Laurels`); marcador de lo recaudado en la portada y cabecera marino de las páginas interiores (`PortalPageHeader`, con su único `h1`).
 
 ---
 

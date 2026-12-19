@@ -10753,7 +10753,12 @@
         "CULTURAL": "{amount} sumats entre la comunitat i comerços amics"
       },
       "refund": "Devolució del 100 % si una iniciativa no assoleix la meta",
-      "achievements": "{count, plural, =0 {Aquí hi anirà el que s’aconsegueixi} one {1 millora aconseguida} other {# millores aconseguides}}"
+      "achievements": "{count, plural, =0 {Aquí hi anirà el que s’aconsegueixi} one {1 millora aconseguida} other {# millores aconseguides}}",
+      "raisedBy": {
+        "SCHOOL": "sumats entre famílies i comerços amics",
+        "SPORTS_CLUB": "sumats entre socis i comerços amics",
+        "CULTURAL": "sumats entre la comunitat i comerços amics"
+      }
     },
     "hucha": {
       "name": "La meva Guardiola",
@@ -10764,11 +10769,11 @@
     },
     "nav": {
       "label": "Seccions de la comunitat",
-      "initiatives": "Iniciatives i taquilla",
-      "sponsors": "Comerços amics",
-      "ideas": "Bústia d’idees",
-      "achievements": "Èxits aconseguits",
-      "help": "FAQ i suport"
+      "initiatives": "Iniciatives",
+      "sponsors": "Comerços",
+      "ideas": "Idees",
+      "achievements": "Èxits",
+      "help": "Ajuda"
     },
     "filter": {
       "toggle": "Filtrar",

@@ -66,7 +66,10 @@ export const ICONS = {
   repeat: [p('M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3')],
   calendar: [r(3, 4, 18, 18, 2), p('M16 2v4M8 2v4M3 10h18')],
   qr: [r(3, 3, 7, 7, 1), r(14, 3, 7, 7, 1), r(3, 14, 7, 7, 1), p('M14 14h3v3h-3zM21 14v.01M14 21h.01M17 21h4v-4')],
-  smartphone: [r(5, 2, 14, 20, 2), p('M12 18h.01')]
+  smartphone: [r(5, 2, 14, 20, 2), p('M12 18h.01')],
+  // Comercios amigos (Sprint 5.28, entrega 2): la ventaja para las familias y copiar el código
+  gift: [r(3, 8, 18, 4, 1), p('M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5')],
+  copy: [r(8, 8, 14, 14, 2), p('M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2')]
 } as const satisfies Record<string, readonly IconShape[]>;
 
 export type IconName = keyof typeof ICONS;

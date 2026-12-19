@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { PortalNav } from '@/components/portal/portal-nav';
+import { PortalPageHeader } from '@/components/portal/portal-page-header';
+import { Icon } from '@/components/ui/icon';
 import { JsonLd } from '@/components/seo/json-ld';
 import { FaqList, type FaqItem } from '@/components/support/faq-list';
 import { SupportForm } from '@/components/support/support-form';
@@ -69,24 +71,20 @@ export default async function HelpPage({ params }: PageProps) {
       />
       <PortalNav orgSlug={orgSlug} current="help" shown={shown} />
 
-      <section aria-labelledby="help-title" className="rounded-3xl border border-amber-200 bg-amber-50 p-6">
-        <p className="text-xs font-extrabold uppercase text-amber-900">{t('badge')}</p>
-        <h1 id="help-title" className="font-joy text-2xl font-bold text-varsity-navy">
-          {t('title')}
-        </h1>
-        <p className="mt-1 max-w-2xl text-ink-soft">{t('intro')}</p>
-      </section>
+      <PortalPageHeader titleId="help-title" badge={t('badge')} title={t('title')}>
+        <p>{t('intro')}</p>
+      </PortalPageHeader>
 
       <div className="mobile-stack grid grid-cols-1 gap-6 lg:grid-cols-12">
         <section aria-labelledby="faq-title" className="flex flex-col gap-3 lg:col-span-7">
-          <h2 id="faq-title" className="font-joy text-xl font-bold text-varsity-navy">
+          <h2 id="faq-title" className="korum-section-title text-xl">
             {t('faqTitle')}
           </h2>
           <FaqList items={items} label={t('faqTitle')} />
         </section>
         <section aria-labelledby="support-title" className="korum-trust-vault flex flex-col gap-3 p-5 lg:col-span-5">
-          <h2 id="support-title" className="font-joy text-xl font-bold text-varsity-navy">
-            <span aria-hidden="true">{'📬 '}</span>
+          <h2 id="support-title" className="flex items-center gap-2 font-corp text-xl font-extrabold text-varsity-navy">
+            <Icon name="inbox" size={20} />
             {t('support.title')}
           </h2>
           <p className="text-ink-soft">{t('support.intro')}</p>

@@ -164,31 +164,34 @@ describe('comparador Antes / Después', () => {
 });
 
 describe('navegación del portal', () => {
-  it('cinco apartados; el actual no es un enlace y se marca con aria-current', () => {
+  it('cinco apartados con sus nombres cortos (Sprint 5.28); el actual no es un enlace y se marca con aria-current', () => {
     renderWithIntl(<PortalNav orgSlug="cervantes" current="ideas" shown={{ achievements: true, sponsors: true, certificate: true }} />);
     const nav = screen.getByRole('navigation', { name: 'Secciones de la comunidad' });
     expect(within(nav).getAllByRole('listitem')).toHaveLength(5);
-    expect(within(nav).getByRole('link', { name: /FAQ y soporte/ })).toHaveAttribute('href', '/cervantes/ayuda');
-    expect(within(nav).getByRole('link', { name: /Iniciativas y taquilla/ })).toHaveAttribute('href', '/cervantes');
-    expect(within(nav).getByRole('link', { name: /Logros conseguidos/ })).toHaveAttribute('href', '/cervantes/logros');
-    expect(within(nav).getByRole('link', { name: /Comercios amigos/ })).toHaveAttribute('href', '/cervantes/comercios');
-    expect(within(nav).queryByRole('link', { name: /Buzón de ideas/ })).toBeNull();
-    expect(within(nav).getByText(/Buzón de ideas/).closest('[aria-current]')).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).getByRole('link', { name: 'Ayuda' })).toHaveAttribute('href', '/cervantes/ayuda');
+    expect(within(nav).getByRole('link', { name: 'Iniciativas' })).toHaveAttribute('href', '/cervantes');
+    expect(within(nav).getByRole('link', { name: 'Logros' })).toHaveAttribute('href', '/cervantes/logros');
+    expect(within(nav).getByRole('link', { name: 'Comercios' })).toHaveAttribute('href', '/cervantes/comercios');
+    expect(within(nav).queryByRole('link', { name: 'Ideas' })).toBeNull();
+    expect(within(nav).getByText('Ideas').closest('[aria-current]')).toHaveAttribute('aria-current', 'page');
+    // Cada apartado se reconoce por `data-section`, igual en la barra del móvil y en las pestañas del ordenador: es una sola lista.
+    expect([...nav.querySelectorAll('[data-section]')].map((item) => item.getAttribute('data-section'))).toEqual(['initiatives', 'ideas', 'achievements', 'sponsors', 'help']);
+    expect(nav.querySelectorAll('ul')).toHaveLength(1);
   });
 
   it('sin logros ni comercios que enseñar, sus pestañas no salen; el buzón de ideas, siempre (Sprint 5.25a, R-09)', () => {
     renderWithIntl(<PortalNav orgSlug="cervantes" current="initiatives" shown={{ achievements: false, sponsors: false, certificate: false }} />);
     const nav = screen.getByRole('navigation', { name: 'Secciones de la comunidad' });
     expect(within(nav).getAllByRole('listitem')).toHaveLength(3);
-    expect(within(nav).queryByText(/Logros conseguidos/)).toBeNull();
-    expect(within(nav).queryByText(/Comercios amigos/)).toBeNull();
-    expect(within(nav).getByRole('link', { name: /Buzón de ideas/ })).toHaveAttribute('href', '/cervantes/ideas');
+    expect(within(nav).queryByText('Logros')).toBeNull();
+    expect(within(nav).queryByText('Comercios')).toBeNull();
+    expect(within(nav).getByRole('link', { name: 'Ideas' })).toHaveAttribute('href', '/cervantes/ideas');
   });
 
   it('el apartado actual sale aunque no tenga nada que enseñar', () => {
     renderWithIntl(<PortalNav orgSlug="cervantes" current="achievements" shown={{ achievements: false, sponsors: false, certificate: false }} />);
     const nav = screen.getByRole('navigation', { name: 'Secciones de la comunidad' });
-    expect(within(nav).getByText(/Logros conseguidos/).closest('[aria-current]')).toHaveAttribute('aria-current', 'page');
-    expect(within(nav).queryByText(/Comercios amigos/)).toBeNull();
+    expect(within(nav).getByText('Logros').closest('[aria-current]')).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).queryByText('Comercios')).toBeNull();
   });
 });

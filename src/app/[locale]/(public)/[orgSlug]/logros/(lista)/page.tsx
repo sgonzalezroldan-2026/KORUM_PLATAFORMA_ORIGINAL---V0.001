@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { AchievementGrid } from '@/components/achievements/achievement-grid';
 import { PortalNav } from '@/components/portal/portal-nav';
+import { PortalPageHeader } from '@/components/portal/portal-page-header';
 import { JsonLd } from '@/components/seo/json-ld';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Link } from '@/i18n/navigation';
@@ -56,14 +57,9 @@ export default async function AchievementsPage({ params }: PageProps) {
       <JsonLd data={[breadcrumbJsonLd(locale, [{ name: nav('breadcrumb.home'), path: '/' }, { name: organization.name, path: portalPath(orgSlug) }, { name: t('breadcrumb'), path: achievementsPath(orgSlug) }])]} />
       <PortalNav orgSlug={orgSlug} current="achievements" shown={shown} />
 
-      <section aria-labelledby="achievements-title" className="rounded-3xl border border-emerald-200 bg-emerald-50 p-6">
-        <p className="text-xs font-extrabold uppercase text-emerald-800">{t('badge')}</p>
-        <h1 id="achievements-title" className="font-joy text-2xl font-bold text-varsity-navy">
-          {t('title')}
-          <span aria-hidden="true">{' 🎉'}</span>
-        </h1>
-        <p className="mt-1 max-w-2xl text-ink-soft">{t('intro')}</p>
-      </section>
+      <PortalPageHeader titleId="achievements-title" badge={t('badge')} title={t('title')} celebrate>
+        <p>{t('intro')}</p>
+      </PortalPageHeader>
 
       {items.length === 0 ? (
         <EmptyState
@@ -72,7 +68,7 @@ export default async function AchievementsPage({ params }: PageProps) {
           description={t('empty.description')}
           playful
           action={
-            <Link href={portalPath(orgSlug)} className="tactile-btn rounded-2xl! font-joy text-sm">
+            <Link href={portalPath(orgSlug)} className="tactile-btn">
               {t('empty.action')}
             </Link>
           }

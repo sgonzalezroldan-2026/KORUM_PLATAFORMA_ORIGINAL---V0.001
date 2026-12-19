@@ -36,7 +36,7 @@ test.describe('QA-F05 · directorio de comercios amigos', () => {
   test('categoría ORO > PLATA > BRONCE, sin importes, solo aprobados, con cupón y navegación desde la portada', async ({ page }, testInfo) => {
     const errors = trackConsoleErrors(page);
     await page.goto('/cervantes');
-    await page.getByRole('navigation', { name: 'Secciones de la comunidad' }).getByRole('link', { name: /Comercios amigos/ }).click();
+    await page.getByRole('navigation', { name: 'Secciones de la comunidad' }).getByRole('link', { name: 'Comercios', exact: true }).click();
     await expect(page).toHaveURL(/\/cervantes\/comercios$/, NAVIGATION);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Negocios del barrio que impulsan a');
 

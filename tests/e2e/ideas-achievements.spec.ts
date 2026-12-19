@@ -57,7 +57,7 @@ test.describe('QA-F09 · buzón de ideas (público)', () => {
     const title = `Toldo para el patio ${testInfo.project.name} ${testInfo.retry}-${Date.now().toString(36)}`;
     await createIdea(title);
     await page.goto('/cervantes');
-    await page.getByRole('navigation', { name: 'Secciones de la comunidad' }).getByRole('link', { name: /Buzón de ideas/ }).click();
+    await page.getByRole('navigation', { name: 'Secciones de la comunidad' }).getByRole('link', { name: 'Ideas', exact: true }).click();
     await expect(page).toHaveURL(/\/cervantes\/ideas$/, NAVIGATION);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('¿Qué podemos mejorar en CEIP Cervantes?');
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);

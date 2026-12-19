@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { BeforeAfter } from '@/components/achievements/before-after';
 import { ImageRemovalLink } from '@/components/portal/image-removal-link';
 import { PortalNav } from '@/components/portal/portal-nav';
+import { Icon } from '@/components/ui/icon';
 import { JsonLd } from '@/components/seo/json-ld';
 import { referralSignupPath } from '@/core/entity/referral-rules';
 import { Link } from '@/i18n/navigation';
@@ -71,15 +72,15 @@ export default async function AchievementStoryPage({ params }: PageProps) {
       />
       <PortalNav orgSlug={orgSlug} current="achievements" shown={shown} />
 
-      <article data-testid="achievement-story" className="flex flex-col gap-4 rounded-3xl border border-patio-rule bg-white p-5 shadow-sm">
+      <article data-testid="achievement-story" className="korum-card flex flex-col gap-4">
         <header className="flex flex-col gap-2">
-          <p className="w-fit rounded-full bg-emerald-100 px-3 py-1 text-xs font-extrabold text-emerald-900">
-            <span aria-hidden="true">{'🎉 '}</span>
+          <p className="inline-flex w-fit items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-extrabold text-emerald-900">
+            <Icon name="trophy" size={14} />
             {t('raised', { amount: card.raised })}
             {` · ${t('story.contributions', { count: contributions })}`}
           </p>
-          <h1 className="font-joy text-2xl font-bold text-varsity-navy wrap-anywhere">{t('story.title', { entity: organization.name })}</h1>
-          <h2 lang={card.lang} className="font-joy text-xl font-bold text-varsity-navy wrap-anywhere">
+          <h1 className="font-joy text-[1.75rem] leading-tight font-semibold text-varsity-navy wrap-anywhere">{t('story.title', { entity: organization.name })}</h1>
+          <h2 lang={card.lang} className="font-corp text-xl font-extrabold text-varsity-navy wrap-anywhere">
             {card.title}
           </h2>
         </header>
@@ -93,7 +94,7 @@ export default async function AchievementStoryPage({ params }: PageProps) {
         </p>
         {card.thanksMessage ? (
           <p lang={card.lang} className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm italic text-emerald-950 wrap-anywhere">
-            <span aria-hidden="true">{'💬 '}</span>
+            <Icon name="message" size={16} className="me-1.5 inline-block align-[-3px]" />
             <strong className="not-italic">{t('thanksFrom')}</strong>
             {` «${card.thanksMessage}»`}
           </p>
@@ -109,14 +110,14 @@ export default async function AchievementStoryPage({ params }: PageProps) {
         </Link>
       </article>
 
-      <section aria-labelledby="story-recommend" className="flex flex-col gap-3 rounded-3xl border-2 border-varsity-navy/15 bg-varsity-ivory p-6">
-        <h2 id="story-recommend" className="font-joy text-xl font-bold text-varsity-navy">
+      <section aria-labelledby="story-recommend" className="korum-card korum-card-accent flex flex-col gap-3">
+        <h2 id="story-recommend" className="korum-section-title text-xl">
           {t('story.cta.title')}
         </h2>
         <p className="max-w-2xl text-ink-soft">{t('story.cta.body')}</p>
         <Link
           href={referralSignupPath(referralCode)}
-          className="inline-flex min-h-11 w-fit items-center justify-center rounded-xl bg-varsity-navy px-5 font-extrabold text-white hover:bg-varsity-navy-deep"
+          className="korum-btn-navy w-fit"
         >
           {t('story.cta.action')}
         </Link>

@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useMemo, useRef, useState } from 'react';
 import { EmptyState } from '@/components/ui/empty-state';
+import { Icon } from '@/components/ui/icon';
 import { countActiveFilters, matchesFilters, NO_FILTERS, distinctOptions, type CatalogFilters, type UrgencyFilter } from '@/core/public/catalog';
 import type { InitiativeCardData } from '@/core/public/view-model';
 import { Link } from '@/i18n/navigation';
@@ -67,7 +68,7 @@ export function InitiativeCatalog({ orgSlug, entityName, cards, urls, groups, co
   return (
     <section id="fview-activas" aria-labelledby="catalog-heading" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="catalog-heading" className="font-joy text-xl font-bold text-varsity-navy">
+        <h2 id="catalog-heading" className="korum-section-title text-xl">
           {t('catalog.heading')}
         </h2>
         <button
@@ -77,20 +78,20 @@ export function InitiativeCatalog({ orgSlug, entityName, cards, urls, groups, co
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen((value) => !value)}
-          className="inline-flex min-h-11 items-center gap-2 rounded-2xl border-2 border-patio-rule-strong bg-white px-4 font-extrabold text-varsity-navy hover:bg-patio-cream"
+          className="korum-btn-outline"
         >
-          <span aria-hidden="true">{'🔍'}</span>
+          <Icon name="filter" />
           {t('filter.toggle')}
           {active > 0 ? (
             <span className="rounded-full bg-varsity-navy px-2 py-0.5 text-sm text-varsity-ivory" aria-label={t('filter.activeCount', { count: active })}>
               {active}
             </span>
           ) : null}
-          <span aria-hidden="true">{open ? '▴' : '▾'}</span>
+          <Icon name="chevronDown" size={16} className={clsx('motion-safe:transition-transform', open && 'rotate-180')} />
         </button>
       </div>
 
-      <div id={panelId} hidden={!open} className="rounded-2xl border border-patio-rule-strong bg-white p-4" data-testid="family-filters-bar">
+      <div id={panelId} hidden={!open} className="korum-card p-4" data-testid="family-filters-bar">
         <p className="mb-3 font-bold text-ink-soft">{t('filter.title')}</p>
         <div className="mobile-stack grid gap-3 md:grid-cols-3">
           <div>
@@ -178,9 +179,9 @@ export function InitiativeCatalog({ orgSlug, entityName, cards, urls, groups, co
                   type="button"
                   aria-label={t('card.share', { title: card.title })}
                   onClick={() => setShareTarget({ title: card.title, entityName, url: urls[card.id] ?? '', groups })}
-                  className="inline-flex size-11 items-center justify-center rounded-full bg-white text-lg shadow-sm hover:bg-patio-cream"
+                  className="korum-btn-outline size-11 border-varsity-line p-0"
                 >
-                  <span aria-hidden="true">{'📤'}</span>
+                  <Icon name="share" />
                 </button>
               }
             />

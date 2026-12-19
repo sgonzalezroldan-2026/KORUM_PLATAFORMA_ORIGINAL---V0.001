@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, usePathname } from '@/i18n/navigation';
 
 /**
@@ -42,7 +42,7 @@ function probeSession(key: string): Promise<boolean | null> {
   return result;
 }
 
-export function AccountLink({ loginHref = '/login', loginLabel, testId = 'header-account-link', className, onNavigate }: { loginHref?: string; loginLabel?: string; testId?: string; className: string; onNavigate?: () => void }) {
+export function AccountLink({ loginHref = '/login', loginLabel, testId = 'header-account-link', className, onNavigate, icon }: { loginHref?: string; loginLabel?: string; testId?: string; className: string; onNavigate?: () => void; /** Icono decorativo delante del texto (cabecera del portal, Sprint 5.28). */ icon?: ReactNode }) {
   const t = useTranslations('nav');
   const pathname = usePathname();
   const [signedIn, setSignedIn] = useState(false);
@@ -72,6 +72,7 @@ export function AccountLink({ loginHref = '/login', loginLabel, testId = 'header
 
   return (
     <Link href={signedIn ? '/mi-cuenta' : loginHref} prefetch={false} onClick={onNavigate} className={className} data-testid={testId}>
+      {icon}
       {signedIn ? t('account') : (loginLabel ?? t('login'))}
     </Link>
   );
