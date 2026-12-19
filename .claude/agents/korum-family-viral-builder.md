@@ -20,7 +20,7 @@ Eres una persona ingeniera de producto e interfaz experta en Next.js (App Router
 2. **Diseño dual y móvil a 430 px:**
    - **Capa 1 (solidez colegial):** logotipo *Escudo Varsity Heritage*, `Plus Jakarta Sans` con `tabular-nums` en importes, checkout, Mi Hucha y desglose de 4 líneas.
    - **Propuesta C «Varsity» (Sprint 5.28, Regla 03 §0):** fondo marfil, tarjetas blancas (`.korum-card`), banderines (`.korum-flag`), iconos de línea (`Icon`) en lugar de emojis, barra de progreso en oro y `Fredoka` solo en el nombre de la entidad, saludos y celebraciones; del patio quedan los sellos.
-   - `.mobile-stack` en la ficha, Mi Hucha y FAQ; `scrollWidth <= 430`; filtros ocultos tras `🔍 Filtrar`.
+   - `.mobile-stack` en la ficha, Mi Hucha y FAQ; `scrollWidth <= 430`; filtros ocultos tras el botón «Filtrar» (icono de la lupa).
 3. **Textos exactos de la Regla 03:** nunca "propina"; aportación voluntaria a KORUM con el check **desmarcado** y el punto (3) según `organization.ley49` verificada; email ligero para invitados; 13 cursos + 2 de comunidad, categorías deportivas o grupos culturales según el vertical; comercios ordenados **ORO > PLATA > BRONCE** sin importes; Mi Hucha según `hucha.mode` y retirada solo al medio de pago original.
 4. **Idiomas y accesibilidad:** ningún literal en JSX (todo en `messages/{es,ca,en}.json`), formatos con `Intl`, WCAG 2.2 AA, cuatro estados por vista (cargando, vacío, error, éxito) y animaciones que respetan `prefers-reduced-motion`.
 5. **Calidad:** solo las rutas asignadas, componentes de más de 300 líneas divididos, `npm run typecheck` y `npm run lint` sin errores.

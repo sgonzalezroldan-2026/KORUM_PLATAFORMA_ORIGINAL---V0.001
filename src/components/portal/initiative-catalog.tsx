@@ -28,7 +28,7 @@ const selectClass = 'min-h-11 w-full rounded-xl border-2 border-patio-rule-stron
 
 /**
  * Listado de «Iniciativas y taquilla» (`id="fview-activas"`). Solo recibe campañas `FUNDRAISING`. Los filtros están **ocultos al cargar** y se
- * despliegan con `🔍 Filtrar`, que muestra cuántos hay activos (QA-F01). Filtrar es instantáneo y en el navegador: no hay nada que recargar.
+ * despliegan con «Filtrar» (icono de la lupa), que muestra cuántos hay activos (QA-F01). Filtrar es instantáneo y en el navegador: no hay nada que recargar.
  */
 export function InitiativeCatalog({ orgSlug, entityName, cards, urls, groups, contentLang }: InitiativeCatalogProps) {
   const t = useTranslations('portal');

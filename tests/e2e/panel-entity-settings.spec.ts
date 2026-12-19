@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { validateTaxId } from '@/core/tax/tax-id';
 import { withE2eDb } from './auth-support';
 import { expectMobileStackIsOneColumn, expectNoHorizontalOverflow, expectNoMissingTranslations, expectNoSeriousA11yViolations, trackConsoleErrors } from './helpers';
-import { registerEntityAndEnterPanel } from './panel-support';
+import { expectPanelSection, registerEntityAndEnterPanel } from './panel-support';
 
 /**
  * QA-S02 (KYB) · Ajustes de la entidad (Sprint 4.2c), en escritorio (1440) y móvil (430), con axe y sin errores de consola. Una entidad recién dada
@@ -59,7 +59,7 @@ test.describe('Panel de la entidad: documentos del titular y ajustes', () => {
     await server(page).toHaveURL(new RegExp(`/panel/${slug}/ajustes#documentos$`));
     await expect(page).toHaveTitle(/Ajustes de la entidad/);
     await expect(page.getByRole('heading', { level: 1, name: 'Ajustes de la entidad' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Ajustes' })).toHaveAttribute('aria-current', 'page');
+    await expectPanelSection(page, 'settings');
     await expect(page.getByTestId('kyb-status')).toContainText('Aún no los habéis enviado');
     await expect(page.getByText(/IBAN|cuenta bancaria/i)).toHaveCount(0);
     const submitBox = page.getByTestId('kyb-submit');
@@ -134,12 +134,11 @@ test.describe('Panel de la entidad: documentos del titular y ajustes', () => {
     expect(foreign.status()).toBe(403);
     await checkPage(page, errors, isMobile);
 
-    // --- Envío a revisión: queda bloqueado y la cabecera lo dice ---
+    // --- Envío a revisión: queda bloqueado y el cuadro de mandos lo dice ---
     await expect(submitBox).toContainText('Está todo: ya podéis enviarlos a revisión.');
     await page.getByRole('button', { name: /Enviar los documentos a revisión/ }).click();
     await server(page.getByTestId('kyb-status')).toContainText(/Enviados el .* Están en revisión/);
     await expect(page.getByTestId('approvals-notice').first()).toContainText('Documentos enviados.');
-    await expect(page.getByText('Documentos en revisión')).toBeVisible();
     await expect(page.getByLabel(/Fichero para/)).toHaveCount(0);
     await expect(page.getByLabel('CIF del titular')).toHaveCount(0);
     await expect(page.getByText(cif)).toBeVisible();
@@ -151,6 +150,11 @@ test.describe('Panel de la entidad: documentos del titular y ajustes', () => {
       expect(files.rows.every((row) => row.visibility === 'PRIVATE' && row.retainUntil !== null)).toBe(true);
     });
     await checkPage(page, errors, isMobile);
+    // La hucha y los documentos se ven en «Hoy» (Sprint 5.28, entrega 4).
+    await page.goto(`/panel/${slug}`);
+    await expect(page.getByTestId('entity-wallet')).toContainText('Documentos en revisión');
+    await page.goto(`/panel/${slug}/ajustes`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Ajustes de la entidad' })).toBeVisible();
 
     // --- Ajustes generales ---
     const first = page.getByLabel('Botón 1 (€)');
@@ -184,7 +188,7 @@ test.describe('Panel de la entidad: documentos del titular y ajustes', () => {
     await page.goto(`/ca/panel/${slug}/ajustes`);
     await expect(page.getByRole('heading', { level: 1, name: "Configuració de l’entitat" })).toBeVisible();
     await expect(page.getByTestId('kyb-status')).toContainText('Estan en revisió');
-    await expect(page.getByRole('link', { name: 'Configuració' })).toHaveAttribute('aria-current', 'page');
+    await expectPanelSection(page, 'settings');
     await checkPage(page, errors, isMobile);
   });
 });

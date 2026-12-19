@@ -3503,7 +3503,20 @@
       "supportPending": "{count, plural, one {# enquiry waiting} other {# enquiries waiting}}",
       "gate": "Box office and door",
       "audit": "Activity log",
-      "courseReport": "Yearly report"
+      "courseReport": "Yearly report",
+      "short": {
+        "dashboard": "Today",
+        "approvals": "Approve",
+        "payouts": "Payouts"
+      },
+      "more": "More",
+      "moreTitle": "More sections",
+      "close": "Close",
+      "groups": {
+        "campaigns": "Campaigns",
+        "money": "Money",
+        "entity": "Organisation"
+      }
     },
     "header": {
       "label": "Organisation management",
@@ -3593,7 +3606,17 @@
         "exemptPending": "Under review by KORUM: at the latest it is published on {date}",
         "exemptRejected": "KORUM has not approved it: open it in the Studio to see the reason",
         "exemptNotPublished": "Approved, but it still needs publishing from the Studio",
-        "exemptNotPublishedAuto": "The 5-day review has passed: publish it from the Studio"
+        "exemptNotPublishedAuto": "The 5-day review has passed: publish it from the Studio",
+        "action": {
+          "edit": "Edit in Studio",
+          "view": "View in Studio",
+          "poster": "A4 poster with QR",
+          "settle": "Pay out",
+          "public": "View the public page",
+          "decide": "Decide what to do",
+          "vote": "See the vote",
+          "refund": "See the refund"
+        }
       },
       "steps": {
         "moderation": "1. Moderation",
@@ -3780,7 +3803,8 @@
         "NOTHING_TO_ADD": "Nobody is missing from that return: there is nothing to add.",
         "NUMBER_USED": "That receipt number has already been used this tax year. Leave the field empty to get the next free one.",
         "BUSY": "We could not prepare the file right now because another operation is in progress for your organisation. Nothing has been saved: please try again in a few seconds."
-      }
+      },
+      "foldHint": "File for the Spanish Tax Agency"
     },
     "approvals": {
       "metaTitle": "Approvals",
@@ -6981,6 +7005,14 @@
           "ctaDone": "Upload the Before and After"
         }
       }
+    },
+    "shell": {
+      "signatures": "{ready} of {total} signatures",
+      "signatureSingle": "Single signature",
+      "signatureSinglePending": "Single signature pending"
+    },
+    "status": {
+      "title": "Organisation status"
     }
   },
   "gate": {

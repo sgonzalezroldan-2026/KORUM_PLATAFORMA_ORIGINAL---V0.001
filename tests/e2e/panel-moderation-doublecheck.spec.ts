@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { totpCode } from '../support/totp';
 import { emailTo, withE2eDb } from './auth-support';
 import { expectNoHorizontalOverflow, expectNoMissingTranslations, expectNoSeriousA11yViolations, trackConsoleErrors } from './helpers';
-import { activateCosigner, registerEntityAndEnterPanel, openRunning } from './panel-support';
+import { activateCosigner, expectPanelSection, panelLink, registerEntityAndEnterPanel, openRunning } from './panel-support';
 
 /**
  * QA-S02 · Aprobaciones y doble firma del panel (Sprint 4.2a), en escritorio (1440) y móvil (430), con axe y sin errores de consola. Se da de
@@ -107,10 +107,10 @@ test.describe('Panel de la entidad: aprobaciones y doble firma', () => {
     const card = (title: string) => page.getByTestId('moderation-idea').filter({ has: page.getByRole('heading', { name: new RegExp(title) }) });
 
     // --- La bandeja: lo que pide acción primero, sin emails de las familias ---
-    await page.getByRole('navigation', { name: 'Secciones del panel' }).getByRole('link', { name: 'Aprobaciones' }).click();
+    await (await panelLink(page, 'approvals')).click();
     await server(page.getByRole('heading', { level: 1, name: 'Aprobaciones y firma' })).toBeVisible();
     await openRunning(page);
-    await expect(page.getByRole('link', { name: 'Aprobaciones' })).toHaveAttribute('aria-current', 'page');
+    await expectPanelSection(page, 'approvals');
     await expect(page.getByRole('heading', { level: 2, name: /^Ideas: te toca a ti/ })).toBeVisible();
     await expect(page.locator('[data-testid="ideas-mine"] [data-testid="moderation-idea"], [data-testid="ideas-running"] [data-testid="moderation-idea"]')).toHaveCount(3);
     const order = await page.getByTestId('moderation-idea').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-phase')));

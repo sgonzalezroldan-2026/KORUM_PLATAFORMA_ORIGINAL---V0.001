@@ -88,7 +88,7 @@ test.describe('Sprint 4.2b · comercios amigos en Aprobaciones', () => {
     await page.goto(`/panel/${entity.slug}/aprobaciones`);
     await openRunning(page);
     await expect(page).toHaveTitle(/Aprobaciones/);
-    await server(page.getByRole('link', { name: /Aprobaciones.*2 decisiones pendientes/ })).toBeVisible();
+    await server(page.getByRole('link', { name: /^(Aprobaciones|Aprobar).*2 decisiones pendientes/ })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: 'Comercios amigos · 2 por revisar' })).toBeVisible();
     const approvedCard = page.getByTestId('moderation-sponsor').filter({ hasText: approvedName });
     const rejectedCard = page.getByTestId('moderation-sponsor').filter({ hasText: rejectedName });
@@ -110,7 +110,7 @@ test.describe('Sprint 4.2b · comercios amigos en Aprobaciones', () => {
     await server(notice).toContainText(`${approvedName} ya es comercio amigo`);
     await expect(notice).toBeFocused();
     await server(approvedCard).toContainText('Aprobado · visible');
-    await expect(page.getByRole('link', { name: /Aprobaciones.*1 decisión pendiente/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /^(Aprobaciones|Aprobar).*1 decisión pendiente/ })).toBeVisible();
 
     // --- No admitir: el motivo es obligatorio y se dice cuánto se devuelve ---
     await rejectedCard.getByRole('button', { name: 'No admitir' }).click();
@@ -121,7 +121,7 @@ test.describe('Sprint 4.2b · comercios amigos en Aprobaciones', () => {
     await reason.fill('Este curso ya tenemos una librería patrocinando la campaña.');
     await rejectedCard.getByRole('button', { name: /No admitir y devolver 139,15/ }).click();
     await server(notice).toContainText(`${rejectedName} no ha sido admitido. Le devolvemos 139,15 €`);
-    await expect(page.getByRole('link', { name: /Aprobaciones.*pendiente/ })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /^(Aprobaciones|Aprobar).*pendiente/ })).toHaveCount(0);
     await page.getByText(/1 comercio no admitido o devuelto/).click();
     await expect(page.getByTestId('moderation-sponsor').filter({ hasText: rejectedName })).toContainText('No admitido · devuelto');
     await expectNoSeriousA11yViolations(page);

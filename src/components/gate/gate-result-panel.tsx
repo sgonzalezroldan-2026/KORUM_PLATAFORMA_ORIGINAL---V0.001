@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import type { ScanOutcome } from '@/core/ticketing/gate-offline';
+import { Icon } from '@/components/ui/icon';
 
 /**
  * Resultado de leer un pase, con el color y el texto del veredicto (nunca solo color: Regla 03 §8). Verde = entra; ámbar = decidir cuántas personas
@@ -61,12 +62,12 @@ export function GateResultPanel({ outcome, serial, offline, onNext, onChoose }: 
   const title = useRef<HTMLHeadingElement | null>(null);
   useEffect(() => title.current?.focus(), []);
   const tone = red ? 'bg-red-700 text-white' : ask || outcome.status === 'UNKNOWN' ? 'bg-varsity-gold text-varsity-navy' : 'bg-emerald-700 text-white';
-  const symbol = red ? '⛔ ' : ask || outcome.status === 'UNKNOWN' ? '❓ ' : '✅ ';
+  const symbol = red ? 'close' : ask || outcome.status === 'UNKNOWN' ? 'help' : 'check';
 
   return (
     <section aria-labelledby="gate-result-title" role={red ? 'alert' : 'status'} data-testid="gate-result" data-outcome={outcome.status} className={clsx('fixed inset-0 z-50 flex flex-col justify-center gap-4 overflow-y-auto p-6 sm:p-10', tone)}>
-      <h2 id="gate-result-title" ref={title} tabIndex={-1} className="font-corp text-4xl font-extrabold outline-none sm:text-5xl">
-        <span aria-hidden="true">{symbol}</span>
+      <h2 id="gate-result-title" ref={title} tabIndex={-1} className="flex items-start gap-3 font-corp text-4xl font-extrabold outline-none sm:text-5xl">
+        <Icon name={symbol} size={44} className="mt-0.5 shrink-0 rounded-full border-[3px] border-current p-1 sm:size-14" />
         {t(`result.${outcomeKey(outcome)}`)}
       </h2>
       {ask ? (

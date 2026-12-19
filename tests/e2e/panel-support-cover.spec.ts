@@ -4,7 +4,7 @@ import sharp from 'sharp';
 import { codeTo, emailTo, uniqueEmail, withE2eDb } from './auth-support';
 import { E2E_SCHEMA } from './e2e-database';
 import { expectNoHorizontalOverflow, expectNoMissingTranslations, expectNoSeriousA11yViolations, trackConsoleErrors } from './helpers';
-import { registerEntityAndEnterPanel } from './panel-support';
+import { expectPanelSection, registerEntityAndEnterPanel } from './panel-support';
 
 /**
  * Sprint 4.4c · Soporte del centro e imagen de la campaña (QA-F09 y QA-S03), como personas reales con la compilación de producción:
@@ -68,7 +68,7 @@ test.describe('Sprint 4.4c · soporte del centro', () => {
     await page.goto(`/panel/${entity.slug}/soporte`);
     await server(page.getByRole('heading', { level: 1, name: 'Soporte' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'No hay consultas pendientes' })).toBeVisible();
-    await expect(page.getByRole('navigation', { name: 'Secciones del panel' }).getByRole('link', { name: 'Soporte' })).toHaveAttribute('aria-current', 'page');
+    await expectPanelSection(page, 'support');
 
     // --- Una familia escribe una consulta al centro desde su portal ---
     const familyContext = await browser.newContext({ viewport: page.viewportSize() ?? undefined });

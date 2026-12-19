@@ -3503,7 +3503,20 @@
       "supportPending": "{count, plural, one {# consulta espera resposta} other {# consultes esperen resposta}}",
       "gate": "Taquilla i porteria",
       "audit": "Registre d’activitat",
-      "courseReport": "Memòria"
+      "courseReport": "Memòria",
+      "short": {
+        "dashboard": "Avui",
+        "approvals": "Aprovar",
+        "payouts": "Liquidar"
+      },
+      "more": "Més",
+      "moreTitle": "Més seccions",
+      "close": "Tancar",
+      "groups": {
+        "campaigns": "Campanyes",
+        "money": "Diners",
+        "entity": "Entitat"
+      }
     },
     "header": {
       "label": "Gestió de l’entitat",
@@ -3593,7 +3606,17 @@
         "exemptPending": "En revisió per KORUM: com a molt tard es publica el {date}",
         "exemptRejected": "KORUM no l’ha aprovada: obriu-la a l’Estudi per veure el motiu",
         "exemptNotPublished": "Aprovada, però falta publicar-la des de l’Estudi",
-        "exemptNotPublishedAuto": "Han passat els 5 dies de la revisió: falta publicar-la des de l’Estudi"
+        "exemptNotPublishedAuto": "Han passat els 5 dies de la revisió: falta publicar-la des de l’Estudi",
+        "action": {
+          "edit": "Editar a l’Estudi",
+          "view": "Veure a l’Estudi",
+          "poster": "Cartell A4 amb QR",
+          "settle": "Liquidar",
+          "public": "Veure la fitxa pública",
+          "decide": "Decidir què fer",
+          "vote": "Veure la votació",
+          "refund": "Veure la devolució"
+        }
       },
       "steps": {
         "moderation": "1. Moderació",
@@ -3780,7 +3803,8 @@
         "NOTHING_TO_ADD": "No hi falta cap persona en aquella declaració: no hi ha res a complementar.",
         "NUMBER_USED": "Aquest número de justificant ja es va fer servir en aquest exercici. Deixeu el camp buit perquè s’hi posi el següent lliure.",
         "BUSY": "Ara no hem pogut preparar el fitxer perquè hi ha una altra operació en curs a l’entitat. No s’ha desat res: torna-ho a provar d’aquí a uns segons."
-      }
+      },
+      "foldHint": "Fitxer per a l’Agència Tributària"
     },
     "approvals": {
       "metaTitle": "Aprovacions",
@@ -6981,6 +7005,14 @@
           "ctaDone": "Pujar l’Abans i Després"
         }
       }
+    },
+    "shell": {
+      "signatures": "{ready} de {total} signatures",
+      "signatureSingle": "Signatura única",
+      "signatureSinglePending": "Signatura única pendent"
+    },
+    "status": {
+      "title": "Estat de l’entitat"
     }
   },
   "gate": {

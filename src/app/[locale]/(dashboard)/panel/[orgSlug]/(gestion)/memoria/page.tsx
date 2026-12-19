@@ -79,8 +79,8 @@ export default async function CourseReportPage({ params, searchParams }: { param
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-8 px-4 py-8">
-      <header className="flex flex-col gap-2">
-        <h1 className="font-joy text-3xl font-bold text-varsity-navy">{t('title')}</h1>
+      <header className="flex flex-col gap-2 border-b border-varsity-line pb-5">
+        <h1 className="korum-section-title text-2xl sm:text-3xl">{t('title')}</h1>
         <p className="max-w-3xl text-ink-soft">{t('intro')}</p>
       </header>
 

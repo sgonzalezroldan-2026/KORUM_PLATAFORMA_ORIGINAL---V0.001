@@ -3503,7 +3503,20 @@
       "supportPending": "{count, plural, one {# consulta espera respuesta} other {# consultas esperan respuesta}}",
       "gate": "Taquilla y portería",
       "audit": "Registro de actividad",
-      "courseReport": "Memoria"
+      "courseReport": "Memoria",
+      "short": {
+        "dashboard": "Hoy",
+        "approvals": "Aprobar",
+        "payouts": "Liquidar"
+      },
+      "more": "Más",
+      "moreTitle": "Más secciones",
+      "close": "Cerrar",
+      "groups": {
+        "campaigns": "Campañas",
+        "money": "Dinero",
+        "entity": "Entidad"
+      }
     },
     "header": {
       "label": "Gestión de la entidad",
@@ -3593,7 +3606,17 @@
         "exemptPending": "En revisión por KORUM: como muy tarde se publica el {date}",
         "exemptRejected": "KORUM no la ha aprobado: abridla en el Estudio para ver el motivo",
         "exemptNotPublished": "Aprobada, pero falta publicarla desde el Estudio",
-        "exemptNotPublishedAuto": "Pasaron los 5 días de la revisión: falta publicarla desde el Estudio"
+        "exemptNotPublishedAuto": "Pasaron los 5 días de la revisión: falta publicarla desde el Estudio",
+        "action": {
+          "edit": "Editar en Estudio",
+          "view": "Ver en Estudio",
+          "poster": "Cartel A4 con QR",
+          "settle": "Liquidar",
+          "public": "Ver la ficha pública",
+          "decide": "Decidir qué hacer",
+          "vote": "Ver la votación",
+          "refund": "Ver la devolución"
+        }
       },
       "steps": {
         "moderation": "1. Moderación",
@@ -3780,7 +3803,8 @@
         "NOTHING_TO_ADD": "No falta ninguna persona en aquella declaración: no hay nada que complementar.",
         "NUMBER_USED": "Ese número de justificante ya se usó en este ejercicio. Dejad el campo vacío para que se ponga el siguiente libre.",
         "BUSY": "Ahora no hemos podido preparar el fichero porque hay otra operación en curso en la entidad. No se ha guardado nada: vuelve a probar en unos segundos."
-      }
+      },
+      "foldHint": "Fichero para la Agencia Tributaria"
     },
     "approvals": {
       "metaTitle": "Aprobaciones",
@@ -6981,6 +7005,14 @@
           "ctaDone": "Subir el Antes y Después"
         }
       }
+    },
+    "shell": {
+      "signatures": "{ready} de {total} firmas",
+      "signatureSingle": "Firma única",
+      "signatureSinglePending": "Firma única pendiente"
+    },
+    "status": {
+      "title": "Estado de la entidad"
     }
   },
   "gate": {

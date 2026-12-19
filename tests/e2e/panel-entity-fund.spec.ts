@@ -4,7 +4,7 @@ import { emailTo, uniqueEmail, withE2eDb } from './auth-support';
 import { E2E_SCHEMA } from './e2e-database';
 import { E2E_SERVER_ENV } from './e2e-env';
 import { expectMobileStackIsOneColumn, expectNoHorizontalOverflow, expectNoMissingTranslations, expectNoSeriousA11yViolations, trackConsoleErrors } from './helpers';
-import { activateCosigner, registerEntityAndEnterPanel } from './panel-support';
+import { activateCosigner, expectPanelSection, registerEntityAndEnterPanel } from './panel-support';
 
 /**
  * Sprint 4.2f · Fondo de actividades (QA-S02: una bolsa vencida pasa al Fondo y se liquida a la entidad con doble firma, sin devolver nada al comercio),
@@ -97,7 +97,7 @@ test.describe('Sprint 4.2f · Fondo de actividades de la entidad', () => {
     await page.goto(`/panel/${entity.slug}/fondo`);
     await server(page.getByRole('heading', { level: 1, name: 'Fondo de actividades' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Vuestro Fondo está vacío' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Fondo de actividades' })).toHaveAttribute('aria-current', 'page');
+    await expectPanelSection(page, 'fund');
 
     // --- Un comercio paga y la entidad lo admite; la campaña fracasa y su dinero espera en la bolsa ---
     const shopContext = await browser.newContext({ viewport: page.viewportSize() ?? undefined });

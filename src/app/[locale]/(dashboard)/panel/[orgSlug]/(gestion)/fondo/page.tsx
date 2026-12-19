@@ -47,8 +47,8 @@ export default async function ActivityFundPage({ params }: { params: Promise<{ l
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8">
-      <header className="flex flex-col gap-2">
-        <h1 className="font-corp text-3xl font-extrabold text-varsity-navy">{t('title')}</h1>
+      <header className="flex flex-col gap-2 border-b border-varsity-line pb-5">
+        <h1 className="korum-section-title text-2xl sm:text-3xl">{t('title')}</h1>
         <p className="max-w-3xl text-ink-soft">{t(isForProfitSchool(organization.legalForm) ? 'introSchool' : 'intro')}</p>
       </header>
       <ApprovalsNoticeProvider>

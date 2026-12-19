@@ -10,7 +10,7 @@ import { LOCALES } from '@/i18n/routing';
  * Selector de idioma. Conserva la ruta actual y es una lista de enlaces reales (los buscadores los siguen). Si hay dos selectores en la misma
  * página (cabecera y pie), el segundo recibe un `label` propio: dos regiones de navegación no pueden llamarse igual.
  */
-export function LanguageSwitcher({ className, label, tone = 'light' }: { className?: string; label?: string; /** `dark`: sobre el fondo azul de la portería. */ tone?: 'light' | 'dark' }) {
+export function LanguageSwitcher({ className, label, tone = 'light' }: { className?: string; label?: string; /** `dark`: sobre el fondo azul de la portería. `panel`: claro en la hoja «Más» del móvil y oscuro en el menú lateral del panel (desde 1024 px). */ tone?: 'light' | 'dark' | 'panel' }) {
   const t = useTranslations('languageSwitcher');
   const current = useLocale();
   const pathname = usePathname();
@@ -18,7 +18,7 @@ export function LanguageSwitcher({ className, label, tone = 'light' }: { classNa
   return (
     <nav aria-label={label ?? t('label')} className={className}>
       {/* Botones juntos en una caja (propuesta C, Sprint 5.28): el idioma actual, relleno. */}
-      <ul className={clsx('flex items-center rounded-[var(--radius-control)] border-[1.5px]', tone === 'dark' ? 'border-varsity-ivory/45' : 'border-varsity-navy')}>
+      <ul className={clsx('flex items-center rounded-[var(--radius-control)] border-[1.5px]', tone === 'dark' ? 'border-varsity-ivory/45' : tone === 'panel' ? 'border-varsity-navy lg:border-varsity-ivory/45' : 'border-varsity-navy')}>
         {LOCALES.map((code, index) => {
           const active = code === current;
           return (
@@ -43,6 +43,10 @@ export function LanguageSwitcher({ className, label, tone = 'light' }: { classNa
                     ? active
                       ? 'bg-varsity-ivory text-varsity-navy'
                       : 'text-varsity-ivory hover:bg-varsity-ivory/10'
+                    : tone === 'panel'
+                      ? active
+                        ? 'bg-varsity-navy text-varsity-ivory lg:bg-varsity-ivory lg:text-varsity-navy'
+                        : 'bg-white text-varsity-navy hover:bg-varsity-sand lg:bg-transparent lg:text-varsity-ivory lg:hover:bg-varsity-ivory/10'
                     : active
                       ? 'bg-varsity-navy text-varsity-ivory'
                       : 'bg-white text-varsity-navy hover:bg-varsity-sand'

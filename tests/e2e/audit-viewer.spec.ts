@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { withE2eDb } from './auth-support';
 import { expectHeadingsInOrder, expectMobileStackIsOneColumn, expectNoHorizontalOverflow, expectNoMissingTranslations, expectNoSeriousA11yViolations, trackConsoleErrors } from './helpers';
-import { registerEntityAndEnterPanel, type RegisteredEntity } from './panel-support';
+import { expectPanelSection, panelLink, registerEntityAndEnterPanel, type RegisteredEntity } from './panel-support';
 
 /**
  * Sprint 5.8a · Trazabilidad en el navegador.
@@ -78,10 +78,10 @@ test('QA-SEC11 · la entidad ve su registro de actividad: solo lo suyo, en lengu
     { actorUserId: outsider.id, organizationId: otherOrganization, action: 'payout.requested', targetType: 'EscrowPayout', targetId: '777777' }
   ]);
 
-  await page.getByRole('navigation', { name: 'Secciones del panel' }).getByRole('link', { name: 'Registro de actividad' }).click();
+  await (await panelLink(page, 'audit')).click();
   await server(page).toHaveURL(new RegExp(`/panel/${entity.slug}/auditoria$`));
   await server(page.getByRole('heading', { level: 1, name: 'Registro de actividad' })).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Secciones del panel' }).getByRole('link', { name: 'Registro de actividad' })).toHaveAttribute('aria-current', 'page');
+  await expectPanelSection(page, 'audit');
 
   // Lo ocurrido, con su texto y no con un código interno.
   await expect(rowsOf(page, 'organization.registered').first()).toContainText('Entidad dada de alta');

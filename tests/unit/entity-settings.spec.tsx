@@ -23,6 +23,7 @@ import type { EntitySettingsData } from '@/services/panel/entity-settings-data';
 import { renderWithIntl } from '../utils/render-with-intl';
 
 vi.mock('@/i18n/navigation', () => ({
+  getPathname: ({ href }: { href: string }) => href,
   Link: ({ href, children, prefetch: _prefetch, ...props }: { href: string; children: ReactNode; prefetch?: boolean }) => (
     <a href={href} {...props}>
       {children}

@@ -7,7 +7,7 @@ import { EntityPathCard } from '@/components/panel/entity-path-card';
 import { MedalKit } from '@/components/panel/medal-kit';
 import { MedalLevelUpCelebration } from '@/components/panel/medal-level-up-celebration';
 import { Model182Card } from '@/components/panel/model182-card';
-import { PanelManagementHeader } from '@/components/panel/panel-management-header';
+import { PanelEntityStatus } from '@/components/panel/panel-entity-status';
 import { ToastProvider } from '@/components/ui/toast-provider';
 import { medalLevels } from '@/core/medals/medal-kit';
 import type { DashboardInitiative } from '@/core/panel/dashboard';
@@ -15,6 +15,7 @@ import { buildEntityPath } from '@/core/panel/entity-path';
 import { renderWithIntl } from '../utils/render-with-intl';
 
 vi.mock('@/i18n/navigation', () => ({
+  getPathname: ({ href }: { href: string }) => href,
   Link: ({ href, children, prefetch: _prefetch, ...props }: { href: string; children: ReactNode; prefetch?: boolean }) => (
     <a href={href} {...props}>
       {children}
@@ -86,7 +87,7 @@ describe('cuadro de mandos (QA-S02)', () => {
   it('indicadores con importes en céntimos, comercios activos y tarjeta con hucha, línea de 6 estados y ficha pública', () => {
     board([item(), item({ id: 2, title: 'Pista cubierta', status: 'GOAL_REACHED', stepIndex: 5, raisedCents: 50_000 })]);
     const kpis = screen.getAllByRole('definition').map((node) => plain(node.textContent));
-    expect(kpis).toEqual(['2', '1', '1', '2.000,00 €', '3']);
+    expect(kpis).toEqual(['2.000,00 €', '2', '1', '1', '3']);
     const first = screen.getByRole('heading', { level: 3, name: 'Ventiladores para las aulas' }).closest('li')!;
     expect(within(first).getByText('Hucha WLT-ESC-AAAAAA')).toBeInTheDocument();
     expect(within(first).getByText('1.500,00 € de 4.000,00 €')).toBeInTheDocument();
@@ -327,9 +328,9 @@ const headerOrg = {
   quotaPeriod: '2026-2027'
 };
 
-describe('cabecera de gestión', () => {
+describe('estado de la entidad en «Hoy» (antes, cabecera de gestión; Sprint 5.28)', () => {
   it('muestra la hucha, el estado de los documentos, los cupos y las dos firmas con su cargo', async () => {
-    const header = await PanelManagementHeader({ locale: 'es', organization: headerOrg, signers, isDirector: true });
+    const header = await PanelEntityStatus({ locale: 'es', organization: headerOrg, signers, isDirector: true });
     renderWithIntl(header);
     expect(screen.getByText('WLT-ESC-AAAAAA')).toBeInTheDocument();
     expect(screen.getByText('Documentos verificados')).toBeInTheDocument();
@@ -343,19 +344,19 @@ describe('cabecera de gestión', () => {
     expect(screen.getByText('Dirección del centro · Carla Puig')).toBeInTheDocument();
     expect(screen.getByText('Presidencia del AFA · Marta Soler')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reenviar la invitación' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Cuadro de mandos' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('link', { name: 'Logros' })).not.toHaveAttribute('aria-current');
+    // Ya no lleva el menú: las secciones son de la carcasa del panel (`PanelNav`).
+    expect(screen.queryByRole('navigation')).toBeNull();
   });
 
   it('con firma única el título cuenta una sola firma y no dice «de 2» (recorrido manual del 5.2)', async () => {
-    const header = await PanelManagementHeader({ locale: 'es', organization: { ...headerOrg, signatureMode: 'SINGLE' }, signers: signers.slice(0, 1), isDirector: true });
+    const header = await PanelEntityStatus({ locale: 'es', organization: { ...headerOrg, signatureMode: 'SINGLE' }, signers: signers.slice(0, 1), isDirector: true });
     renderWithIntl(header);
     expect(screen.getByText('Firma única (1 de 1 lista)')).toBeInTheDocument();
     expect(screen.queryByText(/Doble firma/)).toBeNull();
   });
 
   it('con la beca ya usada la nombra; con mantenimiento activo enseña lo pagado y el tope; la segunda firma no ve «reenviar»', async () => {
-    const header = await PanelManagementHeader({
+    const header = await PanelEntityStatus({
       locale: 'es',
       organization: { ...headerOrg, medalGrantAvailableCents: 0, medalGrantUsedInTitle: 'Climatización', maintActive: true, maintPaidCents: 5_000, maintAnnualCapCents: 20_000 },
       signers,
@@ -368,7 +369,7 @@ describe('cabecera de gestión', () => {
   });
 
   it('tras subir de nivel a mitad de curso enseña la beca que queda y la campaña que ya usó una parte (Sprint 5.18a)', async () => {
-    const header = await PanelManagementHeader({ locale: 'es', organization: { ...headerOrg, medalGrantAvailableCents: 70_000, medalGrantUsedInTitle: 'Pizarras digitales' }, signers, isDirector: true });
+    const header = await PanelEntityStatus({ locale: 'es', organization: { ...headerOrg, medalGrantAvailableCents: 70_000, medalGrantUsedInTitle: 'Pizarras digitales' }, signers, isDirector: true });
     renderWithIntl(header);
     expect(screen.getByText(/Beca de medalla/)).toHaveTextContent('+700,00 € exentos de comisión (una parte ya está aplicada en «Pizarras digitales»)');
   });

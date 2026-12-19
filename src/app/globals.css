@@ -302,8 +302,54 @@
     }
   }
   @media print {
-    .korum-bottom-bar {
+    .korum-bottom-bar,
+    .korum-panel-bar {
       display: none;
+    }
+  }
+
+  /*
+   * Barra inferior del panel de la entidad (propuesta C, Sprint 5.28, entrega 4): la misma barra que la del portal, pero hasta 1023 px, porque desde
+   * 1024 px el panel lleva su menú lateral y sus pantallas, pensadas a dos y tres columnas desde 768 px, necesitan ese ancho. La hoja «Más» sale
+   * encima de la barra, blanca, con su propio desplazamiento y sin tapar la barra.
+   */
+  @media (max-width: 1023px) {
+    .korum-panel-bar {
+      position: fixed;
+      inset-inline: 0;
+      bottom: 0;
+      z-index: 40;
+      display: flex;
+      gap: 0.125rem;
+      border-top: 3px solid var(--color-varsity-gold);
+      padding: 0.375rem 0.25rem calc(0.375rem + env(safe-area-inset-bottom));
+      background-color: var(--color-varsity-navy-deep);
+    }
+    html:has(.korum-panel-bar) {
+      --korum-bar-offset: calc(4.25rem + env(safe-area-inset-bottom));
+      scroll-padding-block-end: calc(var(--korum-bar-offset) + 0.5rem);
+    }
+    body:has(.korum-panel-bar) {
+      padding-bottom: var(--korum-bar-offset);
+    }
+    .korum-panel-sheet {
+      position: fixed;
+      inset-inline: 0;
+      bottom: var(--korum-bar-offset);
+      z-index: 45;
+      max-height: calc(100dvh - var(--korum-bar-offset) - 2.5rem);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      border-radius: 1.25rem 1.25rem 0 0;
+      padding: 0.75rem 1rem 1rem;
+      background-color: #ffffff;
+      color: var(--color-varsity-navy);
+      box-shadow: 0 -18px 40px -18px rgb(10 20 36 / 0.7);
+    }
+  }
+  @media (max-width: 1023px) and (forced-colors: active) {
+    .korum-panel-sheet {
+      border: 2px solid CanvasText;
     }
   }
 

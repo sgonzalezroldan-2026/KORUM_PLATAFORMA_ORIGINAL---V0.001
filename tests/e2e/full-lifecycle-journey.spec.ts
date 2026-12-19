@@ -7,7 +7,7 @@ import { emailTo, uniqueEmail, withE2eDb } from './auth-support';
 import { trackConsoleErrors } from './helpers';
 import { buyTickets, createGatePin, donate, enterGate, expectNoMoneyNorPersonalData, ledgerOf, moneyIn, parseMoney, scanPass, sponsor } from './journey-stages';
 import { activateCosigner, checkPage, createKorumReviewer, localized, NAVIGATION, newPerson, pdfFile, photoFile, readQrCode, registerEntity, server, signInFamily, signInStaff, signingEmail, signWithEmailCode, translator, type JourneyEntity, type Lang, type T } from './journey-support';
-import { openRunning } from './panel-support';
+import { openFold, openRunning } from './panel-support';
 
 /**
  * Sprint 5.6 · QA-X03 · Recorrido de certificación de extremo a extremo, como lo vivirían las personas de una entidad real, en escritorio (1440) y móvil (430)
@@ -505,6 +505,7 @@ for (const locale of ['es', 'ca'] as const) {
     await test.step('Modelo 182: fichero de la AEAT con el donativo certificado y nada más', async () => {
       const fiscalYear = await withE2eDb((db) => db.query(`SELECT DISTINCT "fiscalYear" FROM "Contribution" WHERE "initiativeId" = $1 AND type = 'DONATION'`, [initiativeId])).then((result) => Number(result.rows[0]?.fiscalYear));
       await page.goto(localized(locale, `/panel/${entity.slug}`));
+      await openFold(page, 'model182-fold');
       const model = page.getByRole('heading', { name: t('panel.model182.title') }).locator('xpath=ancestor::section[1]');
       await model.getByLabel(t('panel.model182.phone')).fill('934128890');
       await model.getByLabel(t('panel.model182.contactName')).fill('Garcia Lopez Ana');

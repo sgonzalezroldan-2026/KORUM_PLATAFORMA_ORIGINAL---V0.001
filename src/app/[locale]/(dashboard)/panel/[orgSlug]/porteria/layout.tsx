@@ -19,7 +19,7 @@ export default async function GateLayout({ children, params }: { children: React
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: 'gate' });
   return (
-    <div className="flex min-h-dvh flex-col bg-varsity-navy-deep text-varsity-ivory">
+    <div className="flex min-h-dvh flex-col gap-4 bg-varsity-navy-deep text-varsity-ivory">
       <header className="mx-auto flex w-full max-w-3xl items-center gap-3 px-4 py-3 print:hidden">
         {/* Por debajo de 480 px solo el escudo: a 320 px el logotipo entero, el título y los idiomas sacaban la página de la pantalla (SESIÓN Q1). */}
         <KorumLogo size={36} tone="dark" className="shrink-0 max-[479px]:hidden" />
@@ -27,6 +27,7 @@ export default async function GateLayout({ children, params }: { children: React
         <p className="font-corp min-w-0 flex-1 font-extrabold">{t('mode')}</p>
         <LanguageSwitcher tone="dark" />
       </header>
+      <div aria-hidden="true" className="korum-gold-rule mx-auto w-full max-w-3xl print:hidden" />
       <main id="contenido" tabIndex={-1} className="outline-none mx-auto w-full max-w-3xl flex-1 px-4 pb-10">
         {children}
       </main>

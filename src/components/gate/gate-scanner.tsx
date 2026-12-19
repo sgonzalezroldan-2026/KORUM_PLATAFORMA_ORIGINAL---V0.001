@@ -13,6 +13,7 @@ import { clearGateState, newClientScanId } from './gate-offline-store';
 import { GateResultPanel, isRedOutcome, outcomeKey } from './gate-result-panel';
 import { useGateSync } from './use-gate-sync';
 import { useQrReader } from './use-qr-reader';
+import { Icon } from '@/components/ui/icon';
 
 /**
  * Lector de entradas de la portería (Sprint 4.5, QA-S04). Cámara (o código escrito, o lector con teclado), veredicto a pantalla completa en verde, ámbar o
@@ -180,8 +181,8 @@ export function GateScanner({ eventId, initialSummary }: { eventId: number; init
         <h2 id="gate-capacity" className="font-corp text-lg font-extrabold text-varsity-navy">
           {t('capacityTitle')}
         </h2>
-        <p className="font-corp text-3xl font-extrabold tabular-nums text-varsity-emerald" data-testid="gate-capacity">
-          <span aria-hidden="true">{full ? '🔵 ' : '🟢 '}</span>
+        <p className="flex items-center gap-2 font-corp text-3xl font-extrabold tabular-nums text-varsity-emerald" data-testid="gate-capacity">
+          <Icon name={full ? 'users' : 'check'} size={28} className="shrink-0" />
           {t('capacity', { checkedIn: summary.checkedIn, capacity: summary.capacity })}
         </p>
         {full ? <p className="text-sm font-bold text-varsity-navy">{t('capacityFull')}</p> : null}
@@ -205,8 +206,8 @@ export function GateScanner({ eventId, initialSummary }: { eventId: number; init
       ) : null}
 
       {!sync.online ? (
-        <p role="status" className="rounded-2xl bg-varsity-gold p-4 font-bold text-varsity-navy" data-testid="gate-offline">
-          <span aria-hidden="true">{'📴 '}</span>
+        <p role="status" className="flex items-start gap-2 rounded-2xl bg-varsity-gold p-4 font-bold text-varsity-navy" data-testid="gate-offline">
+          <Icon name="alert" size={20} className="mt-0.5 shrink-0" />
           {t('offline.banner')}
         </p>
       ) : null}

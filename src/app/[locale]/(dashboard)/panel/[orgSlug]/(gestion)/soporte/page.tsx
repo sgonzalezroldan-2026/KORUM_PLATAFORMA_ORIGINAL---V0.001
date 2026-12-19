@@ -39,8 +39,8 @@ export default async function SupportPage({ params, searchParams }: { params: Pr
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8">
-      <header className="flex flex-col gap-2">
-        <h1 className="font-corp text-3xl font-extrabold text-varsity-navy">{t('title')}</h1>
+      <header className="flex flex-col gap-2 border-b border-varsity-line pb-5">
+        <h1 className="korum-section-title text-2xl sm:text-3xl">{t('title')}</h1>
         <p className="max-w-3xl text-ink-soft">{t('intro')}</p>
       </header>
       <ApprovalsNoticeProvider>

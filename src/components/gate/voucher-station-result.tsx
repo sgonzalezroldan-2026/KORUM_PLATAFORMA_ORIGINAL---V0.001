@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { VoucherLookupView, VoucherRedeemView } from '@/app/[locale]/(dashboard)/panel/[orgSlug]/porteria/voucher-actions';
 import { primaryButton, secondaryButton } from '@/components/auth/auth-ui';
+import { Icon } from '@/components/ui/icon';
 
 /**
  * Lo que ve quien atiende el puesto de vales al leer un QR (Sprint 5.14c). Ocupa la pantalla y se lee de un vistazo, con el veredicto en texto y no solo en color
@@ -92,8 +93,8 @@ export function VoucherStationResult({ shown, busy, onRedeem, onNext }: ResultPr
           : t(`blocked.${view.status}`);
   return (
     <section className={panel(green ? 'green' : 'red')} role={green ? 'status' : 'alert'} data-testid={green ? 'voucher-station-done' : 'voucher-station-error'}>
-      <h2 ref={headingRef} tabIndex={-1} className="font-corp text-2xl font-extrabold">
-        <span aria-hidden="true">{green ? '✅ ' : '⛔ '}</span>
+      <h2 ref={headingRef} tabIndex={-1} className="flex items-start gap-2 font-corp text-2xl font-extrabold">
+        <Icon name={green ? 'check' : 'close'} size={28} className="mt-0.5 shrink-0 rounded-full border-2 border-current p-0.5" />
         {message}
       </h2>
       {view.status === 'REDEEMED' ? <p className="font-mono text-sm">{t('serial', { serial: view.serial })}</p> : null}

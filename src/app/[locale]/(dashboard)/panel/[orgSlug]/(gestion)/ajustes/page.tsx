@@ -104,8 +104,8 @@ export default async function EntitySettingsPage({ params }: { params: Promise<{
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8">
-      <header className="flex flex-col gap-2">
-        <h1 className="font-joy text-3xl font-bold text-varsity-navy">{t('title')}</h1>
+      <header className="flex flex-col gap-2 border-b border-varsity-line pb-5">
+        <h1 className="korum-section-title text-2xl sm:text-3xl">{t('title')}</h1>
         <p className="max-w-3xl text-ink-soft">{t('intro')}</p>
         {canEdit ? null : <p className="max-w-3xl rounded-xl border-2 border-varsity-navy/20 bg-varsity-ivory p-3 text-sm font-semibold text-varsity-navy">{t('readOnly')}</p>}
         {canEdit && !settingsEditable ? (

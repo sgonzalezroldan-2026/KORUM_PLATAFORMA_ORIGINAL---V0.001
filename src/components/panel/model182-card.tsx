@@ -21,6 +21,8 @@ export interface Model182CardProps {
   defaultYear: number;
   defaultPhone: string;
   defaultContactName: string;
+  /** Dentro del plegado de «Hoy» (Sprint 5.28): el título ya lo dice el plegado; el encabezado queda para los lectores de pantalla. */
+  titleHidden?: boolean;
 }
 
 type Kind = 'NORMAL' | 'COMPLEMENTARY' | 'SUBSTITUTE';
@@ -48,7 +50,7 @@ const FIELD_OF: Partial<Record<ErrorKey, Field>> = { PHONE_INVALID: 'phone', CON
 
 const inputClass = 'min-h-11 rounded-xl border-2 border-varsity-navy bg-white px-3 text-base text-ink aria-invalid:border-red-700';
 
-export function Model182Card({ orgSlug, verified, years, defaultYear, defaultPhone, defaultContactName }: Model182CardProps) {
+export function Model182Card({ orgSlug, verified, years, defaultYear, defaultPhone, defaultContactName, titleHidden = false }: Model182CardProps) {
   const t = useTranslations('panel.model182');
   const locale = useLocale();
   const money = (cents: number) => formatCents(cents, isLocale(locale) ? locale : 'es');
@@ -69,8 +71,8 @@ export function Model182Card({ orgSlug, verified, years, defaultYear, defaultPho
 
   if (!verified) {
     return (
-      <section id="modelo-182" aria-labelledby={`${ids.year}-title`} className="korum-notebook-sheet flex scroll-mt-4 flex-col gap-2">
-        <h2 id={`${ids.year}-title`} className="font-corp text-lg font-extrabold text-varsity-navy">
+      <section id="modelo-182" aria-labelledby={`${ids.year}-title`} className={titleHidden ? 'flex scroll-mt-4 flex-col gap-2' : 'korum-notebook-sheet flex scroll-mt-4 flex-col gap-2'}>
+        <h2 id={`${ids.year}-title`} className={titleHidden ? 'sr-only' : 'font-corp text-lg font-extrabold text-varsity-navy'}>
           {t('title')}
         </h2>
         <p className="text-sm text-ink-soft">{t('notVerified')}</p>
@@ -143,8 +145,8 @@ export function Model182Card({ orgSlug, verified, years, defaultYear, defaultPho
   }
 
   return (
-    <section id="modelo-182" aria-labelledby={`${ids.year}-title`} className="korum-trust-vault flex scroll-mt-4 flex-col gap-3 p-5">
-      <h2 id={`${ids.year}-title`} className="font-corp text-lg font-extrabold text-varsity-navy">
+    <section id="modelo-182" aria-labelledby={`${ids.year}-title`} className={titleHidden ? 'flex scroll-mt-4 flex-col gap-3' : 'korum-trust-vault flex scroll-mt-4 flex-col gap-3 p-5'}>
+      <h2 id={`${ids.year}-title`} className={titleHidden ? 'sr-only' : 'font-corp text-lg font-extrabold text-varsity-navy'}>
         {t('title')}
       </h2>
       <p className="text-sm text-ink-soft">{t('intro')}</p>

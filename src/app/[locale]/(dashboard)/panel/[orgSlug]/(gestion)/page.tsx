@@ -7,6 +7,8 @@ import { EntityPathCard } from '@/components/panel/entity-path-card';
 import { MedalKit } from '@/components/panel/medal-kit';
 import { MedalLevelUpCelebration } from '@/components/panel/medal-level-up-celebration';
 import { Model182Card } from '@/components/panel/model182-card';
+import { PanelEntityStatus } from '@/components/panel/panel-entity-status';
+import { PanelFold } from '@/components/panel/panel-fold';
 import { TodayTasks } from '@/components/panel/today-tasks';
 import { WelcomeCelebration } from '@/components/panel/welcome-celebration';
 import { WelcomeUrlCleanup } from '@/components/panel/welcome-url-cleanup';
@@ -27,9 +29,11 @@ import { loadPendingFeedback } from '@/services/panel/campaign-feedback.service'
 import { loadTodayTasks } from '@/services/panel/today-tasks.service';
 
 /**
- * Cuadro de mandos de la entidad (Sprint 4.1, `sch-sub-dashboard`): el kit de medallas, los indicadores con sus filtros ocultos, la línea de
- * 6 estados de cada iniciativa con su hucha y, si la Ley 49/2002 está verificada, la descarga del Modelo 182. La guardia del `layout` ya
- * exige firmante con segundo factor; cada lectura vuelve a comprobarlo para esta entidad. Dinámica: depende de la sesión.
+ * «Hoy», el cuadro de mandos de la entidad (Sprint 4.1, `sch-sub-dashboard`; propuesta C, Sprint 5.28, entrega 4): el saludo con el marcador de
+ * cifras, lo que toca hoy, la línea de 6 estados de cada iniciativa con su hucha y sus filtros ocultos y, en la columna del estado de la entidad, la
+ * hucha de la entidad, las personas firmantes, «Vuestro camino en KORUM» ya completado y, plegados, los cupos, las medallas y el Modelo 182. Un
+ * camino sin completar va con lo que toca hoy: es lo siguiente que hacer. La guardia del `layout` ya exige firmante con segundo factor; cada lectura
+ * vuelve a comprobarlo para esta entidad. Dinámica: depende de la sesión.
  */
 export const dynamic = 'force-dynamic';
 
@@ -93,67 +97,76 @@ export default async function PanelHomePage({ params, searchParams }: { params: 
   // Bienvenida tras el alta (heredado del 3.2): solo con la marca que añade el alta y mientras no haya ninguna campaña.
   const welcome = bienvenida === '1' && initiatives.length === 0;
 
+  const showPath = isSigner && !actor.isSuperadmin;
+  const pathCard = showPath ? (
+    <EntityPathCard locale={locale} orgSlug={org.slug} path={path} signatureMode={org.signatureMode} forProfitSchool={org.forProfitSchool} nextMedal={nextMedalLevel ? { missing: nextMedalLevel.campaignsMissing, required: nextMedalLevel.campaignsRequired } : null} />
+  ) : null;
+
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8">
-      <header className="flex flex-col gap-2">
-        <h1 className="font-joy text-3xl font-bold text-varsity-navy">{t('welcome', { name: organization.name })}</h1>
-        <p className="max-w-3xl text-ink-soft">{t(org.forProfitSchool ? 'introSchool' : 'intro')}</p>
-      </header>
+    <DashboardBoard
+      orgSlug={org.slug}
+      initiatives={initiatives}
+      activeSponsors={data.activeSponsors}
+      forProfitSchool={org.forProfitSchool}
+      canCloseEarly={memberships.some((membership) => membership.role === 'DIRECTOR' || membership.role === 'COSIGNER')}
+      headingId="panel-welcome"
+      heading={
+        <>
+          <h1 id="panel-welcome" className="font-joy text-[1.75rem] font-semibold leading-tight text-white wrap-anywhere sm:text-3xl">
+            {t('welcome', { name: organization.name })}
+          </h1>
+          <p className="text-slate-200">{t(org.forProfitSchool ? 'introSchool' : 'intro')}</p>
+        </>
+      }
+      afterHero={
+        <>
+          {today ? <TodayTasks locale={locale} orgSlug={org.slug} tasks={today.tasks} suspended={today.suspended} /> : null}
 
-      {today ? <TodayTasks locale={locale} orgSlug={org.slug} tasks={today.tasks} suspended={today.suspended} /> : null}
+          {/* Recordatorio, nunca un freno (decisión 183): sale en las facturas de KORUM; no impide liquidar ni la entrega automática. */}
+          {isSigner && !actor.isSuperadmin && org.fiscalAddressMissing ? (
+            <p className="flex flex-wrap items-center gap-x-2 rounded-xl border-2 border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-950" data-testid="fiscal-address-missing">
+              {t('fiscalAddressMissing')}{' '}
+              <Link href={`/panel/${org.slug}/ajustes#domicilio-fiscal`} className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">
+                {t('fiscalAddressCta')}
+              </Link>
+            </p>
+          ) : null}
 
-      {feedback.length > 0 ? <CampaignFeedbackCard orgSlug={org.slug} items={feedback} /> : null}
+          {welcome ? <WelcomeCelebration locale={locale} entityName={organization.name} forProfitSchool={org.forProfitSchool} /> : null}
+          {bienvenida !== undefined ? <WelcomeUrlCleanup /> : null}
 
-      {/* Recordatorio, nunca un freno (decisión 183): sale en las facturas de KORUM; no impide liquidar ni la entrega automática. */}
-      {isSigner && !actor.isSuperadmin && org.fiscalAddressMissing ? (
-        <p className="max-w-3xl rounded-xl border-2 border-amber-300 bg-amber-50 p-3 text-sm font-semibold text-amber-950" data-testid="fiscal-address-missing">
-          {t('fiscalAddressMissing')}{' '}
-          <Link href={`/panel/${org.slug}/ajustes#domicilio-fiscal`} className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">
-            {t('fiscalAddressCta')}
-          </Link>
-        </p>
-      ) : null}
+          {reachedTier && !org.hideBudgetSections ? (
+            <MedalLevelUpCelebration
+              locale={locale}
+              rank={reachedTier.rank}
+              tierName={medals.has(`names.${reachedTier.key}`) ? medals(`names.${reachedTier.key}`) : reachedTier.name}
+              icon={reachedTier.icon}
+              campaigns={org.completedThisYear}
+              grantAvailableCents={org.medalGrantAvailableCents}
+            />
+          ) : null}
 
-      {welcome ? <WelcomeCelebration locale={locale} entityName={organization.name} forProfitSchool={org.forProfitSchool} /> : null}
-      {bienvenida !== undefined ? <WelcomeUrlCleanup /> : null}
-
-      {reachedTier && !org.hideBudgetSections ? (
-        <MedalLevelUpCelebration
-          locale={locale}
-          rank={reachedTier.rank}
-          tierName={medals.has(`names.${reachedTier.key}`) ? medals(`names.${reachedTier.key}`) : reachedTier.name}
-          icon={reachedTier.icon}
-          campaigns={org.completedThisYear}
-          grantAvailableCents={org.medalGrantAvailableCents}
-        />
-      ) : null}
-
-      {isSigner && !actor.isSuperadmin ? (
-        <EntityPathCard locale={locale} orgSlug={org.slug} path={path} signatureMode={org.signatureMode} forProfitSchool={org.forProfitSchool} nextMedal={nextMedalLevel ? { missing: nextMedalLevel.campaignsMissing, required: nextMedalLevel.campaignsRequired } : null} />
-      ) : null}
-
-      <DashboardBoard
-        orgSlug={org.slug}
-        initiatives={initiatives}
-        activeSponsors={data.activeSponsors}
-        forProfitSchool={org.forProfitSchool}
-        canCloseEarly={memberships.some((membership) => membership.role === 'DIRECTOR' || membership.role === 'COSIGNER')}
-      />
-
-      {/* Las medallas solo premian campañas con presupuesto (Sprint 5.24b, N150). Plegadas debajo de lo que toca hoy (Sprint 5.25b, R-11). */}
-      {org.hideBudgetSections ? null : (
-        <details className="korum-trust-vault group p-4" data-testid="medals-fold">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-corp text-lg font-extrabold text-varsity-navy [&::-webkit-details-marker]:hidden">
-            {medals('title')}
-            <span aria-hidden="true" className="transition-transform group-open:rotate-180 motion-reduce:transition-none">{'▾'}</span>
-          </summary>
-          <div className="mt-3">
-            <MedalKit orgSlug={org.slug} entityName={org.name} vertical={org.vertical} period={org.quotaPeriod ?? ''} levels={levels} titleHidden />
-          </div>
-        </details>
-      )}
-
-      {isSigner ? <Model182Card orgSlug={org.slug} verified={org.ley49 && org.ley49VerifiedAt !== null} years={years} defaultYear={defaultYear} defaultPhone={defaultPhone} defaultContactName={defaultContactName} /> : null}
-    </div>
+          {path.complete ? null : pathCard}
+        </>
+      }
+      afterList={feedback.length > 0 ? <CampaignFeedbackCard orgSlug={org.slug} items={feedback} /> : null}
+      aside={
+        <>
+          <PanelEntityStatus locale={locale} organization={org} signers={signers} isDirector={isDirector} />
+          {path.complete ? pathCard : null}
+          {/* Las medallas solo premian campañas con presupuesto (Sprint 5.24b, N150). Plegadas, como los cupos y el Modelo 182 (Sprint 5.25b, R-11). */}
+          {org.hideBudgetSections ? null : (
+            <PanelFold testId="medals-fold" title={medals('title')}>
+              <MedalKit orgSlug={org.slug} entityName={org.name} vertical={org.vertical} period={org.quotaPeriod ?? ''} levels={levels} titleHidden />
+            </PanelFold>
+          )}
+          {isSigner ? (
+            <PanelFold testId="model182-fold" anchor="modelo-182" title={t('model182.title')} hint={t('model182.foldHint')}>
+              <Model182Card orgSlug={org.slug} verified={org.ley49 && org.ley49VerifiedAt !== null} years={years} defaultYear={defaultYear} defaultPhone={defaultPhone} defaultContactName={defaultContactName} titleHidden />
+            </PanelFold>
+          ) : null}
+        </>
+      }
+    />
   );
 }

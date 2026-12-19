@@ -5,7 +5,7 @@ import { withE2eDb } from './auth-support';
 import { trackConsoleErrors } from './helpers';
 import { audited, consolePayload, entityArguments, fingerprint, invoke, invokeAnonymous, leaksIn, loadActions, MANIFEST, missingTargets, outboxOf, pageUrl, prepareVictim, reasonOf, resourceArguments, statusOf, type AuditRow } from './intrusion-support';
 import { pdfFile, photoFile } from './journey-support';
-import { registerEntityAndEnterPanel, type RegisteredEntity } from './panel-support';
+import { panelLink, registerEntityAndEnterPanel, type RegisteredEntity } from './panel-support';
 
 /**
  * Sprint 5.6 · QA-SEC10 · Prueba de intrusión entre entidades (QA-SEC01 por HTTP y con sesión real). Quien dirige la entidad A, con su contraseña y su segundo factor,
@@ -403,7 +403,7 @@ test.describe('Sprint 5.6 · intrusión entre entidades', () => {
     expect(await outboxOf(victim.organizationId, victimAddresses)).toEqual(outboxBefore);
     // El panel propio sigue funcionando después de todo.
     await page.goto(`/panel/${attacker.slug}`);
-    await expect(page.getByRole('navigation', { name: 'Secciones del panel' })).toBeVisible();
+    await expect(await panelLink(page, 'dashboard')).toBeVisible();
     expect(errors.filter((message) => !/status of 40[034]/.test(message))).toEqual([]);
   });
 });

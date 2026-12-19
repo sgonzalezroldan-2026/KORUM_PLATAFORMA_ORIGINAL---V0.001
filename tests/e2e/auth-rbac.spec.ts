@@ -175,6 +175,8 @@ test.describe('Alta autónoma de una entidad (QA-M02)', () => {
     await checkPage(page, errors);
 
     // Sesión nueva: la contraseña sola no abre el panel; con el código de la app, sí.
+    // En el móvil, «Cerrar sesión» está en la hoja «Más» del panel (Sprint 5.28).
+    if (isMobile) await page.getByTestId('panel-more').click();
     await page.getByRole('button', { name: 'Cerrar sesión' }).click();
     // Cerrar sesión borra la sesión en la base y después navega: con la base local de una sola conexión puede pasar de 7 s.
     await expect(page).toHaveURL(/\/$/, { timeout: 30_000 });

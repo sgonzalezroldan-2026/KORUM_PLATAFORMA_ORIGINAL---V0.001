@@ -4,9 +4,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { PanelNav } from '@/components/panel/panel-nav';
 import { TodayTasks } from '@/components/panel/today-tasks';
 import { sortTodayTasks, todayTaskHref, type TodayTask } from '@/core/panel/today-tasks';
+import userEvent from '@testing-library/user-event';
 import { renderWithIntl } from '../utils/render-with-intl';
 
 vi.mock('@/i18n/navigation', () => ({
+  getPathname: ({ href }: { href: string }) => href,
   Link: ({ href, children, ...props }: { href: string; children: ReactNode }) => (
     <a href={href} {...props}>
       {children}
@@ -79,19 +81,43 @@ describe('«Hoy toca»: la pantalla', () => {
   });
 });
 
-describe('menú del panel (R-12)', () => {
-  const links = () => screen.getAllByRole('link').map((link) => link.textContent);
+describe('menú del panel (R-12; propuesta C, Sprint 5.28)', () => {
+  /** Cada sección una sola vez, en el orden del menú lateral: las cuatro de uso diario, «Más» (solo en el móvil) y los grupos. */
+  const sections = () => [...document.querySelectorAll<HTMLElement>('li[data-section]')].map((item) => item.dataset.section);
 
   it('ordenado por uso, sin «Campañas vencidas» ni «Fondo de actividades» vacíos', () => {
     renderWithIntl(<PanelNav orgSlug="cervantes" hideExpired hideFund />);
-    expect(links()).toEqual(['Cuadro de mandos', 'Aprobaciones', 'Estudio', 'Liquidaciones', 'Taquilla y portería', 'Logros', 'Memoria', 'Soporte', 'Ajustes', 'Registro de actividad']);
+    expect(sections()).toEqual(['dashboard', 'approvals', 'studio', 'payouts', 'more', 'gate', 'achievements', 'courseReport', 'audit', 'settings', 'support']);
+    // Grupos del menú lateral y de la hoja «Más»: Dinero no sale sin el Fondo.
+    expect(screen.getByRole('list', { name: 'Campañas' })).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Dinero' })).toBeNull();
+    expect(screen.getByRole('list', { name: 'Entidad' })).toBeInTheDocument();
   });
 
-  it('con contenido vuelven tras Liquidaciones y sus direcciones no cambian', () => {
+  it('con contenido vuelven en su grupo y sus direcciones no cambian', () => {
     renderWithIntl(<PanelNav orgSlug="cervantes" />);
-    const all = links();
-    expect(all.slice(3, 6)).toEqual(['Liquidaciones', 'Campañas vencidas', 'Fondo de actividades']);
+    expect(sections()).toEqual(['dashboard', 'approvals', 'studio', 'payouts', 'more', 'gate', 'achievements', 'expired', 'fund', 'courseReport', 'audit', 'settings', 'support']);
     expect(screen.getByRole('link', { name: 'Campañas vencidas' })).toHaveAttribute('href', '/panel/cervantes/vencidas');
     expect(screen.getByRole('link', { name: 'Fondo de actividades' })).toHaveAttribute('href', '/panel/cervantes/fondo');
+  });
+
+  it('las de uso diario llevan su nombre corto (móvil) y el largo (ordenador); «Más» abre la hoja y Escape la cierra devolviendo el foco', async () => {
+    renderWithIntl(<PanelNav orgSlug="cervantes" pendingSupport={2} />);
+    const today = document.querySelector('li[data-section="dashboard"] a')!;
+    expect(today).toHaveAttribute('aria-current', 'page');
+    expect(today).toHaveTextContent('Hoy');
+    expect(today).toHaveTextContent('Cuadro de mandos');
+    expect(document.querySelector('li[data-section="payouts"] a')).toHaveTextContent('Liquidar');
+    const more = screen.getByRole('button', { name: /Más/ });
+    // El número de consultas sale también en «Más», con texto.
+    expect(more).toHaveTextContent('2 consultas esperan respuesta');
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    const user = userEvent.setup();
+    await user.click(more);
+    expect(more).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Cerrar' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    expect(more).toHaveFocus();
   });
 });

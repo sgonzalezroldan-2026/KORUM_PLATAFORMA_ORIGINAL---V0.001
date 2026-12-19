@@ -183,13 +183,13 @@ async function StudioShell({ title, back, orgSlug, forProfitSchool, children }: 
   const t = await getTranslations('panel.studio');
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8">
-      <header className="flex flex-col gap-2">
+      <header className="flex flex-col gap-2 border-b border-varsity-line pb-5">
         {back ? (
           <Link href={`/panel/${orgSlug}/estudio`} className="inline-flex min-h-11 w-fit items-center font-bold text-varsity-navy underline underline-offset-4">
             {back}
           </Link>
         ) : null}
-        <h1 className="font-joy text-3xl font-bold text-varsity-navy wrap-anywhere">{title}</h1>
+        <h1 className="korum-section-title text-2xl sm:text-3xl wrap-anywhere">{title}</h1>
         <p className="max-w-3xl text-ink-soft">{t(forProfitSchool ? 'introSchool' : 'intro')}</p>
       </header>
       {children}

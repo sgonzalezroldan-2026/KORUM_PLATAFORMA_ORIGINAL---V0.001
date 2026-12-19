@@ -4,7 +4,7 @@ import { validateTaxId } from '@/core/tax/tax-id';
 import { withE2eDb } from './auth-support';
 import { E2E_SCHEMA } from './e2e-database';
 import { expectMobileStackIsOneColumn, expectNoHorizontalOverflow, expectNoMissingTranslations, expectNoSeriousA11yViolations, trackConsoleErrors } from './helpers';
-import { openFold, registerEntityAndEnterPanel } from './panel-support';
+import { expectPanelSection, openFold, panelLink, registerEntityAndEnterPanel } from './panel-support';
 
 /**
  * QA-S02 y QA-S05 · cabecera de gestión, cuadro de mandos, kit de medallas y Modelo 182 del panel (Sprint 4.1), en escritorio (1440) y móvil
@@ -67,7 +67,7 @@ test.describe('Panel de la entidad: cuadro de mandos, medallas y Modelo 182', ()
     await expect(page.getByText(/Desactivado/)).toHaveCount(0);
     await expect(page.getByText('Doble firma (1 de 2 listas)', { exact: true })).toBeVisible();
     await expect(page.getByText('Presidencia del AMPA/AFA · Marta Soler')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Cuadro de mandos' })).toHaveAttribute('aria-current', 'page');
+    await expectPanelSection(page, 'dashboard');
     await expect(page.getByRole('heading', { name: 'Vuestra primera campaña empieza aquí' })).toBeVisible();
     // «Vuestro camino en KORUM» (Sprint 5.27a) sustituye a los tres pasos de antes: siete pasos, el alta hecha y la firma pendiente dicha con palabras.
     const steps = page.getByRole('list', { name: 'Los siete pasos de vuestro camino' }).getByRole('listitem');
@@ -80,7 +80,8 @@ test.describe('Panel de la entidad: cuadro de mandos, medallas y Modelo 182', ()
     await expect(page.getByRole('heading', { name: 'Medallas KORUM' })).toBeVisible();
     await expect(page.getByText('Siguiente medalla: os falta 1 campaña conseguida y liquidada este curso.')).toBeVisible();
     await expect(page.getByRole('button', { name: /Sello y texto para redes/ })).toHaveCount(0);
-    // Sin la Ley 49/2002 acreditada no hay descarga del Modelo 182.
+    // Sin la Ley 49/2002 acreditada no hay descarga del Modelo 182 (plegado, Sprint 5.28).
+    await openFold(page, 'model182-fold');
     await expect(page.getByText(/justificante nominativo de aportación, sin efectos fiscales/)).toBeVisible();
     await expect(page.getByRole('button', { name: /Descargar el fichero/ })).toHaveCount(0);
     await checkPage(page, errors);
@@ -108,7 +109,7 @@ test.describe('Panel de la entidad: cuadro de mandos, medallas y Modelo 182', ()
     await expect(celebration).toContainText('2 campañas conseguidas y liquidadas este curso');
     await expect(celebration).toContainText(/Ya tenéis 1\.000,00\s€ de beca sin comisión/);
     const kpis = page.locator('dl dd');
-    await expect(kpis).toHaveText(['3', '1', '2', '8.000,00 €', '0']);
+    await expect(kpis).toHaveText(['8.000,00 €', '3', '1', '2', '0']);
     const live = page.getByRole('heading', { level: 3, name: 'Campaña viva E2E' }).locator('xpath=ancestor::li[1]');
     await expect(live.getByText(/^Hucha WLT-ESC-/)).toBeVisible();
     await expect(live.getByText('1.500,00 € de 4.000,00 €')).toBeVisible();
@@ -117,15 +118,15 @@ test.describe('Panel de la entidad: cuadro de mandos, medallas y Modelo 182', ()
 
     // Filtros ocultos por defecto; se abren con «Filtrar» y el contador cuenta los activos.
     const filter = page.getByRole('button', { name: /^Filtrar/ });
-    await expect(page.getByLabel('Estado')).toBeHidden();
+    await expect(page.getByRole('combobox', { name: /^Estado/ })).toBeHidden();
     await filter.click();
-    await page.getByLabel('Estado').selectOption('CLOSED');
+    await page.getByRole('combobox', { name: /^Estado/ }).selectOption('CLOSED');
     await expect(filter).toContainText('1 filtro activo');
     await expect(page.getByRole('heading', { level: 3, name: 'Campaña cerrada E2E' })).toBeVisible();
     await expect(page.getByRole('heading', { level: 3, name: 'Campaña viva E2E' })).toHaveCount(0);
-    await expect(kpis).toHaveText(['1', '0', '1', '2.500,00 €', '0']);
+    await expect(kpis).toHaveText(['2.500,00 €', '1', '0', '1', '0']);
     await page.getByRole('button', { name: 'Restablecer' }).click();
-    await expect(kpis.first()).toHaveText('3');
+    await expect(kpis.first()).toHaveText('8.000,00 €');
     await filter.click();
     await checkPage(page, errors);
     if (isMobile) await expectMobileStackIsOneColumn(page);
@@ -165,6 +166,7 @@ test.describe('Panel de la entidad: cuadro de mandos, medallas y Modelo 182', ()
     expect(crossSite.status()).toBe(403);
 
     // --- Modelo 182: con la Ley 49/2002 verificada se descarga el fichero y se cuenta lo que entró ---
+    await openFold(page, 'model182-fold');
     const model = page.getByRole('heading', { name: 'Modelo 182 (donativos)' }).locator('xpath=ancestor::section[1]');
     await expect(model.getByLabel('Teléfono de contacto')).toHaveValue('934128890');
     await model.getByLabel('Teléfono de contacto').fill('12345');
@@ -184,19 +186,19 @@ test.describe('Panel de la entidad: cuadro de mandos, medallas y Modelo 182', ()
 
     // --- Otros idiomas y navegación entre secciones ---
     await page.goto(`/ca/panel/${slug}`);
-    await expect(page.getByRole('link', { name: 'Quadre de comandament' })).toHaveAttribute('aria-current', 'page');
+    await expectPanelSection(page, 'dashboard');
     await expect(page.getByTestId('medals-fold').locator('summary')).toContainText('Medalles KORUM');
-    await expect(page.getByRole('heading', { name: 'Model 182 (donatius)' })).toBeVisible();
+    await expect(page.getByTestId('model182-fold').locator('summary')).toContainText('Model 182 (donatius)');
     await checkPage(page, errors);
     await page.goto(`/en/panel/${slug}`);
     await expect(page.getByTestId('medals-fold').locator('summary')).toContainText('KORUM medals');
-    await expect(page.getByRole('heading', { name: 'Form 182 (donations)' })).toBeVisible();
+    await expect(page.getByTestId('model182-fold').locator('summary')).toContainText('Form 182 (donations)');
     await checkPage(page, errors);
-    await page.getByRole('link', { name: 'Achievements' }).click();
+    await (await panelLink(page, 'achievements')).click();
     await server(page).toHaveURL(new RegExp(`/en/panel/${slug}/logros$`));
-    await expect(page.getByRole('link', { name: 'Achievements' })).toHaveAttribute('aria-current', 'page');
-    // La cabecera de gestión acompaña a todas las páginas del panel.
-    await expect(page.getByText('Dual signature (1 of 2 ready)', { exact: true })).toBeVisible();
+    await expectPanelSection(page, 'achievements');
+    // La cabecera del panel (Sprint 5.28, entrega 4) acompaña a todas sus páginas con el estado de las firmas.
+    await expect(page.getByTestId('panel-signatures')).toHaveText('1 of 2 signatures');
     await checkPage(page, errors);
   });
 });

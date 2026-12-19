@@ -4,7 +4,7 @@ import { emailTo, uniqueEmail, withE2eDb } from './auth-support';
 import { E2E_SCHEMA } from './e2e-database';
 import { E2E_SERVER_ENV } from './e2e-env';
 import { expectMobileStackIsOneColumn, expectNoHorizontalOverflow, expectNoMissingTranslations, expectNoSeriousA11yViolations, trackConsoleErrors } from './helpers';
-import { activateCosigner, registerEntityAndEnterPanel } from './panel-support';
+import { activateCosigner, expectPanelSection, registerEntityAndEnterPanel } from './panel-support';
 import { validateTaxId } from '@/core/tax/tax-id';
 
 /**
@@ -96,7 +96,7 @@ test.describe('Sprint 4.4a · liquidación de una campaña conseguida', () => {
     await page.goto(`/panel/${entity.slug}/liquidaciones`);
     await server(page.getByRole('heading', { level: 1, name: 'Liquidaciones de las campañas conseguidas' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Aún no hay campañas por liquidar' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Liquidaciones' })).toHaveAttribute('aria-current', 'page');
+    await expectPanelSection(page, 'payouts');
 
     // --- Una familia completa la meta (10 €) por el checkout ---
     const familyContext = await browser.newContext({ viewport: page.viewportSize() ?? undefined });
@@ -327,7 +327,7 @@ test.describe('Sprint 4.4b · campañas vencidas sin llegar a la meta', () => {
     await page.getByTestId(`expired-${voteId}`).click();
     await expect(page).toHaveURL(new RegExp(`/panel/${entity.slug}/vencidas$`), NAVIGATION);
     await server(page.getByRole('heading', { level: 1, name: 'Campañas que vencieron sin llegar a la meta' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Campañas vencidas' })).toHaveAttribute('aria-current', 'page');
+    await expectPanelSection(page, 'expired');
     const voteCard = page.getByTestId(`expired-card-${voteId}`);
     await expect(voteCard).toContainText('Vencida · falta vuestra decisión');
     await expect(voteCard).toContainText(/Recaudado 20,00\s€ de 50,00\s€ \(40\s%\)/);

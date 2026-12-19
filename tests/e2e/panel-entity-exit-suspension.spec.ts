@@ -63,6 +63,17 @@ test('baja desde el panel: email general, pedirla con el código y anularla; el 
   await server(exit).toHaveAttribute('data-status', 'WINDING_DOWN');
   await expect(page.getByTestId('exit-banner')).toContainText('Habéis pedido la baja');
   await expect(page.getByTestId('exit-banner').getByRole('link', { name: 'Registro de actividad y expedientes' })).toBeVisible();
+  // El enlace al Modelo 182 abre su bloque plegado en «Hoy» (Sprint 5.28, entrega 4): desde otra página y desde la misma.
+  const ajustesUrl = page.url();
+  await page.getByTestId('exit-banner').getByRole('link', { name: 'Modelo 182', exact: true }).click();
+  await server(page).toHaveURL(new RegExp(`/panel/${slug}#modelo-182$`));
+  await expect(page.getByTestId('model182-fold')).toHaveAttribute('open', '');
+  await page.getByTestId('model182-fold').locator('summary').click();
+  await expect(page.getByTestId('model182-fold')).not.toHaveAttribute('open', '');
+  await page.getByTestId('exit-banner').getByRole('link', { name: 'Modelo 182', exact: true }).click();
+  await expect(page.getByTestId('model182-fold')).toHaveAttribute('open', '');
+  await expect(page.locator('#modelo-182')).toBeInViewport();
+  await page.goto(ajustesUrl);
   await withE2eDb(async (db) => {
     const { rows } = await db.query<{ status: string; notices: number }>(
       `SELECT e.status::text AS status, (SELECT count(*)::int FROM "OutboxMessage" m WHERE m."organizationId" = o.id AND m."templateKey" = 'org.standing' AND m."toAddress" = 'secretaria@ampa-e2e.example') AS notices FROM "Organization" o JOIN "OrganizationExit" e ON e."organizationId" = o.id WHERE o.slug = $1`,

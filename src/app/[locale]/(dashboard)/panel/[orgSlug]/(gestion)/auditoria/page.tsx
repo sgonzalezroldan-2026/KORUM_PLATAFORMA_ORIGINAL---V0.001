@@ -56,8 +56,8 @@ export default async function PanelAuditPage({ params, searchParams }: Props) {
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-8">
-      <header className="flex flex-col gap-2">
-        <h1 className="font-corp text-3xl font-extrabold text-varsity-navy">{t('entity.title')}</h1>
+      <header className="flex flex-col gap-2 border-b border-varsity-line pb-5">
+        <h1 className="korum-section-title text-2xl sm:text-3xl">{t('entity.title')}</h1>
         <p className="max-w-3xl text-ink-soft">{t('entity.intro')}</p>
         <p className="max-w-3xl text-sm text-ink-soft">{t('entity.privacy')}</p>
       </header>

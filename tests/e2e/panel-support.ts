@@ -1,4 +1,4 @@
-import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { expect, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { totpCode } from '../support/totp';
 import { codeTo, emailTo, uniqueEmail } from './auth-support';
 
@@ -98,6 +98,35 @@ export async function activateCosigner(browser: Browser, entity: RegisteredEntit
   await page.getByRole('button', { name: 'Activar y continuar' }).click();
   await server(page).toHaveURL(new RegExp(`/panel/${entity.slug}$`));
   return { context, page, totpSecret };
+}
+
+/** El menú del panel, en cualquier idioma. */
+function panelNav(page: Page): Locator {
+  return page.locator('nav:has(li[data-section="dashboard"])');
+}
+
+/**
+ * Enlace de una sección del menú del panel (Sprint 5.28, entrega 4), por su clave (`dashboard`, `approvals`, `support`…), sin depender del idioma ni del
+ * ancho: en el móvil, las secciones que no están en la barra inferior viven en la hoja «Más», que se abre si hace falta.
+ */
+export async function panelLink(page: Page, key: string): Promise<Locator> {
+  const nav = panelNav(page);
+  const item = nav.locator(`li[data-section="${key}"]`);
+  await expect(nav.locator('li[data-section="dashboard"]')).toBeVisible();
+  if (!(await item.isVisible())) await nav.getByTestId('panel-more').click();
+  await expect(item).toBeVisible();
+  return item.getByRole('link');
+}
+
+/** Comprueba que la sección `key` es la página actual del menú del panel y, si para verla hubo que abrir la hoja «Más», la vuelve a cerrar. */
+export async function expectPanelSection(page: Page, key: string): Promise<void> {
+  const more = panelNav(page).getByTestId('panel-more');
+  const wasOpen = (await more.isVisible()) && (await more.getAttribute('aria-expanded')) === 'true';
+  await expect(await panelLink(page, key)).toHaveAttribute('aria-current', 'page');
+  if ((await more.isVisible()) && !wasOpen && (await more.getAttribute('aria-expanded')) === 'true') {
+    await more.click();
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+  }
 }
 
 /** Abre un bloque plegado del panel (Sprint 5.25b): medallas, cupos, «Nueva…», el reto y lo que está «En marcha» en Aprobaciones. No hace nada si ya está abierto o no existe. */
