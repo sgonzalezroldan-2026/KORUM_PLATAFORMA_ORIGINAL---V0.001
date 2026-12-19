@@ -1,6 +1,7 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { planFollowUp, reopenDeadline } from '@/core/support/support-thread-rules';
 import { toThread } from '@/repositories/support-thread.repository';
+import { Icon } from '@/components/ui/icon';
 import { ScrollToHash } from '@/components/ui/scroll-to-hash';
 import { SupportThread, type FollowUpKind } from './support-thread';
 
@@ -35,9 +36,10 @@ export async function SupportTickets({ tickets, helpHref, now = new Date() }: { 
   const [t, format] = await Promise.all([getTranslations('account.support'), getFormatter()]);
 
   return (
-    <section id="support" aria-labelledby="support-title" className="flex scroll-mt-4 flex-col gap-3">
+    <section id="support" aria-labelledby="support-title" className="korum-card flex scroll-mt-4 flex-col gap-3 p-5">
       <ScrollToHash targetId="support" />
-      <h2 id="support-title" className="font-corp text-2xl font-extrabold text-varsity-navy">
+      <h2 id="support-title" className="flex items-center gap-2 font-corp text-xl font-extrabold text-varsity-navy">
+        <Icon name="message" className="text-amber-800" />
         {t('title')}
       </h2>
       {tickets.length === 0 ? (

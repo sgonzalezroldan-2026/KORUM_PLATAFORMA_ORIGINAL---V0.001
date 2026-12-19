@@ -34,7 +34,7 @@
 
 | Recorrido | Objetivo | Momento *wow* |
 | :--- | :--- | :--- |
-| **Familia desde WhatsApp** → ficha → checkout → pago | ≤ 60 s en total; ≤ 10 s el pago | La barra de progreso **sube en directo** con su aportación, mensaje *"¡Sois 165 familias!"* y tarjeta lista para compartir con su curso. |
+| **Familia desde WhatsApp** → ficha → checkout → pago | ≤ 60 s en total; ≤ 10 s el pago | El progreso (el anillo de la ficha y la barra de los listados, Sprint 5.28) **sube en directo** con su aportación, mensaje *"¡Sois 165 familias!"* y tarjeta lista para compartir con su curso. |
 | **Cofirmante** recibe *"Marta ha firmado, falta tu firma"* → enlace → código → firma; una idea, también en el panel: Aprobaciones → código de la aplicación de verificación → firma (Sprint 5.25f, R-14) | ≤ 30 s | Sello *"APROBADO"* que se estampa con una animación de tampón. |
 | **Entidad nueva**: alta → primera campaña con plantilla → publicar | ≤ 5 min hasta tener campaña lista (el KYB se completa antes de cobrar, sin bloquear el borrador) | Vista previa instantánea de **su** tarjeta de WhatsApp y de **su** cartel A4 con QR, con el texto del mensaje para el grupo ya escrito. |
 | **Comercio**: patrocinio → factura → directorio | ≤ 2 min | Email *"Ya eres Comercio ORO de CEIP Cervantes"* con un **cartel para su escaparate** ("Comercio amigo de…") en PDF. |

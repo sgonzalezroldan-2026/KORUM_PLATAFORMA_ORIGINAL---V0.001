@@ -3,13 +3,14 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { CheckoutDraft, CheckoutOffer } from './checkout-draft';
-import { FieldError } from './checkout-fields';
+import { Icon } from '@/components/ui/icon';
+import { CHECKOUT_INPUT_CLASS, FieldError } from './checkout-fields';
 
 export type FiscalError = 'taxId' | 'fields' | null;
 /** Lo que guarda el navegador del certificado (nunca el NIF). También lo usa el alta de Mi Hucha. */
 export type FiscalDraft = Pick<CheckoutDraft, 'wantsCertificate' | 'fullName' | 'provinceCode'>;
 
-const inputClass = 'min-h-11 w-full rounded-xl border-2 border-patio-rule-strong bg-white px-3 font-semibold text-ink aria-invalid:border-red-700';
+const inputClass = CHECKOUT_INPUT_CLASS;
 
 /**
  * «Quiero mi certificado fiscal» (QA-F04 punto 4): **opcional** y solo si la entidad puede emitir certificado (Ley 49/2002 verificada). Pide lo
@@ -70,17 +71,17 @@ export function FiscalFields({
           setRevealed(true);
         }}
         aria-expanded="false"
-        className="inline-flex min-h-11 items-center gap-1 text-left font-bold text-varsity-navy underline underline-offset-4 hover:text-varsity-emerald"
+        className="inline-flex min-h-11 items-center gap-2 text-left font-bold text-varsity-navy underline underline-offset-4 hover:text-varsity-emerald"
         data-testid="fiscal-reveal"
       >
-        <span aria-hidden="true">{'🧾 '}</span>
+        <Icon name="fileText" />
         {t('reveal')}
       </button>
     );
   }
 
   return (
-    <div className="space-y-3 rounded-2xl border border-patio-rule-strong bg-white p-3.5">
+    <div className="space-y-3 rounded-[var(--radius-control)] border-[1.5px] border-varsity-line bg-white p-3.5">
       <div className="flex items-start gap-3">
         <input
           id={toggleId}
@@ -91,8 +92,8 @@ export function FiscalFields({
           className="korum-check korum-check-start text-varsity-navy"
         />
         <div>
-          <label htmlFor={toggleId} className="block cursor-pointer font-extrabold text-varsity-navy">
-            <span aria-hidden="true">{'🧾 '}</span>
+          <label htmlFor={toggleId} className="flex cursor-pointer items-center gap-2 font-extrabold text-varsity-navy">
+            <Icon name="fileText" />
             {t('toggle')}
           </label>
           <p id={hintId} className="text-sm text-ink-soft">

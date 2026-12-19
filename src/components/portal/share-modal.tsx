@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { buildShareUrl, whatsappShareUrl } from '@/core/public/whatsapp';
+import { Icon } from '@/components/ui/icon';
 import { trackStep } from '@/lib/measure/track';
 
 export interface ShareGroup {
@@ -111,12 +112,12 @@ export function ShareModal({ target, onClose, prepared }: ShareModalProps) {
       {shown ? (
       <div className="space-y-4 p-6">
         <div className="flex items-center justify-between gap-3">
-          <h2 id={headingId} className="font-joy text-lg font-bold text-varsity-navy">
-            <span aria-hidden="true">{'📤 '}</span>
+          <h2 id={headingId} className="flex items-center gap-2 font-corp text-lg font-extrabold text-varsity-navy">
+            <Icon name="share" className="text-amber-800" />
             {t('title')}
           </h2>
-          <button type="button" onClick={() => dialog.current?.close()} aria-label={t('close')} className="inline-flex size-11 items-center justify-center rounded-lg text-xl font-bold text-ink-soft hover:bg-patio-rule">
-            <span aria-hidden="true">{'✕'}</span>
+          <button type="button" onClick={() => dialog.current?.close()} aria-label={t('close')} className="inline-flex size-11 items-center justify-center rounded-[var(--radius-control)] text-ink-soft hover:bg-varsity-sand">
+            <Icon name="close" />
           </button>
         </div>
 
@@ -148,18 +149,18 @@ export function ShareModal({ target, onClose, prepared }: ShareModalProps) {
 
         <div className="grid grid-cols-2 gap-2.5 text-sm">
           <a href={whatsappShareUrl(message, link)} target="_blank" rel="noopener noreferrer" onClick={countShare} className={`${buttonClass} bg-[#0f7a40] text-white`}>
-            <span aria-hidden="true">{'📲'}</span> {t('whatsapp')}
+            <Icon name="message" />{t('whatsapp')}
           </a>
           <a href={`mailto:?subject=${encodeURIComponent(t('emailSubject', { title: shown.title, entity: shown.entityName }))}&body=${encodeURIComponent(text)}`} onClick={countShare} className={`${buttonClass} bg-sky-700 text-white`}>
-            <span aria-hidden="true">{'✉️'}</span> {t('email')}
+            <Icon name="mail" />{t('email')}
           </a>
           {canShare ? (
             <button type="button" onClick={nativeShare} className={`${buttonClass} bg-varsity-navy text-white`}>
-              <span aria-hidden="true">{'🌐'}</span> {t('more')}
+              <Icon name="share" />{t('more')}
             </button>
           ) : null}
-          <button type="button" onClick={copyLink} className={`${buttonClass} border-2 border-patio-rule-strong text-varsity-navy ${canShare ? '' : 'col-span-2'}`}>
-            <span aria-hidden="true">{'🔗'}</span> {t('copy')}
+          <button type="button" onClick={copyLink} className={`${buttonClass} border-[1.5px] border-varsity-navy text-varsity-navy ${canShare ? '' : 'col-span-2'}`}>
+            <Icon name="copy" />{t('copy')}
           </button>
         </div>
       </div>

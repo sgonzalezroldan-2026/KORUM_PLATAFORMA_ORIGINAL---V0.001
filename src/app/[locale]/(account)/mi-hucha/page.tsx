@@ -5,7 +5,9 @@ import { notFound } from 'next/navigation';
 import { PledgeCard, type PledgeCardData } from '@/components/hucha/pledge-card';
 import { PledgeForm } from '@/components/hucha/pledge-form';
 import { PledgeResult } from '@/components/hucha/pledge-result';
+import { PortalPageHeader } from '@/components/portal/portal-page-header';
 import { EmptyState } from '@/components/ui/empty-state';
+import { Icon } from '@/components/ui/icon';
 import { checkoutOutcome } from '@/core/checkout/checkout-rules';
 import { pledgeWithdrawalDeadline } from '@/core/pledges/pledge-rules';
 import { PROVINCES } from '@/core/onboarding/provinces';
@@ -80,13 +82,9 @@ export default async function HuchaPage({ params, searchParams }: PageProps) {
   const t = await getTranslations({ locale, namespace: 'hucha' });
 
   const header = (
-    <header className="flex flex-col gap-2">
-      <h1 className="font-joy text-3xl font-bold text-varsity-navy">
-        <span aria-hidden="true">{'🐷 '}</span>
-        {t('title')}
-      </h1>
-      <p className="max-w-prose text-ink-soft">{t('intro')}</p>
-    </header>
+    <PortalPageHeader titleId="hucha-title" badge={t('badge')} title={t('title')}>
+      <p className="max-w-prose">{t('intro')}</p>
+    </PortalPageHeader>
   );
   const now = new Date();
   const [pledges, offer, result, suggestions, terms, markers] = await Promise.all([
@@ -101,7 +99,7 @@ export default async function HuchaPage({ params, searchParams }: PageProps) {
 
   const mineSection = (
     <section id="mis-aportaciones" aria-labelledby="mis-aportaciones-title" className="flex scroll-mt-4 flex-col gap-4">
-      <h2 id="mis-aportaciones-title" className="font-corp text-2xl font-extrabold text-varsity-navy">
+      <h2 id="mis-aportaciones-title" className="korum-section-title font-corp text-xl font-extrabold text-varsity-navy">
         {t('mine.title')}
       </h2>
       {pledges.length === 0 ? (
@@ -118,7 +116,8 @@ export default async function HuchaPage({ params, searchParams }: PageProps) {
 
   const startSection = (
     <section id="programar" aria-labelledby="programar-title" className="korum-trust-vault flex scroll-mt-4 flex-col gap-4 p-5">
-      <h2 id="programar-title" className="font-corp text-2xl font-extrabold text-varsity-navy">
+      <h2 id="programar-title" className="flex items-center gap-2 font-corp text-xl font-extrabold text-varsity-navy">
+        <Icon name="repeat" className="shrink-0 text-amber-800" />
         {offer ? t('start.titleFor', { organization: offer.name }) : t('start.title')}
       </h2>
       {offer ? (
@@ -142,7 +141,7 @@ export default async function HuchaPage({ params, searchParams }: PageProps) {
       ) : (
         <div className="flex flex-col gap-3">
           {orgSlug !== '' ? (
-            <p role="alert" className="rounded-xl bg-amber-50 p-3 font-semibold text-amber-950">
+            <p role="alert" className="rounded-[var(--radius-control)] border-s-4 border-varsity-gold bg-amber-50 p-3 font-semibold text-amber-950">
               {t('start.notFound')}
             </p>
           ) : null}
@@ -151,7 +150,7 @@ export default async function HuchaPage({ params, searchParams }: PageProps) {
             <ul className="flex flex-wrap gap-2">
               {suggestions.map((organization) => (
                 <li key={organization.slug}>
-                  <Link href={huchaForOrganizationPath(organization.slug)} className="inline-flex min-h-11 items-center rounded-xl bg-white px-4 font-bold text-varsity-navy shadow-sm hover:bg-varsity-ivory">
+                  <Link href={huchaForOrganizationPath(organization.slug)} className="inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-varsity-line bg-white px-4 font-bold text-varsity-navy hover:bg-varsity-sand">
                     {organization.name}
                   </Link>
                 </li>
@@ -168,7 +167,7 @@ export default async function HuchaPage({ params, searchParams }: PageProps) {
   );
 
   return (
-    <div className="flex flex-col gap-8" id="fview-mihucha">
+    <div className="flex flex-col gap-6" id="fview-mihucha">
       {header}
       {result ? (
         <PledgeResult outcome={checkoutOutcome(result.status, result.createdAt, now)} organization={result.organization.name} pledgeStatus={result.walletSubscription?.status ?? null} pledgeReason={result.walletSubscription?.statusReason ?? null} />

@@ -3,6 +3,7 @@
 import { useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { isFinalStretch, summarizeChallenge, type CourseChallengeLine } from '@/core/public/course-challenge';
+import { Icon } from '@/components/ui/icon';
 import { ProgressBar } from './progress-bar';
 
 type Unit = 'SCHOOL' | 'SPORTS_CLUB' | 'CULTURAL';
@@ -36,10 +37,10 @@ export function CourseChallengeCard({ lines, rewardText, target, vertical, close
   const selected = lines.find((line) => line.slug === chosen) ?? null;
 
   return (
-    <section aria-labelledby="challenge-heading" className="space-y-3 rounded-3xl border border-patio-rule-strong bg-white p-6" data-testid="course-challenge">
-      <h2 id="challenge-heading" className="font-joy text-lg font-bold text-varsity-navy">
-        <span aria-hidden="true">{'🏆 '}</span>
-        {rewardText ? t(closed ? 'headingClosed' : 'heading', { reward: rewardText }) : t('headingNoReward')}
+    <section aria-labelledby="challenge-heading" className="korum-card korum-card-accent space-y-3" data-testid="course-challenge">
+      <h2 id="challenge-heading" className="flex items-start gap-2.5 font-corp text-lg leading-snug font-extrabold text-varsity-navy">
+        <Icon name="trophy" size={22} className="mt-0.5 text-amber-800" />
+        <span>{rewardText ? t(closed ? 'headingClosed' : 'heading', { reward: rewardText }) : t('headingNoReward')}</span>
       </h2>
       <p className="text-sm leading-relaxed text-ink-soft">{t(closed ? 'introClosed' : 'intro', { unit: names.unit, target })}</p>
       {summary.groupsWithPoints === 0 ? (
@@ -49,7 +50,7 @@ export function CourseChallengeCard({ lines, rewardText, target, vertical, close
       ) : (
         <>
           <div className="space-y-1" data-testid="challenge-community">
-            <p className="text-sm font-bold text-varsity-navy">{t(closed ? 'communityClosed' : 'community', { count: summary.total, groups: summary.groupsWithPoints, ...names })}</p>
+            <p className="rounded-[var(--radius-control)] bg-varsity-navy px-3.5 py-3 font-extrabold text-white tabular-nums">{t(closed ? 'communityClosed' : 'community', { count: summary.total, groups: summary.groupsWithPoints, ...names })}</p>
             <p className="text-xs text-ink-soft">{t('communityNote', { unit: names.unit })}</p>
             {summary.reachedGroups > 0 ? <p className="text-sm font-semibold text-emerald-900">{t(closed ? 'reachedGroupsClosed' : 'reachedGroups', { count: summary.reachedGroups, ...names })}</p> : null}
           </div>
@@ -57,7 +58,7 @@ export function CourseChallengeCard({ lines, rewardText, target, vertical, close
             <label htmlFor={selectId} className="text-sm font-bold text-varsity-navy">
               {t('pickLabel', { unit: names.unit })}
             </label>
-            <select id={selectId} value={chosen} onChange={(event) => setChosen(event.target.value)} className="min-h-11 w-full max-w-sm rounded-xl border-2 border-varsity-navy bg-white px-3 text-base text-ink" data-testid="challenge-select">
+            <select id={selectId} value={chosen} onChange={(event) => setChosen(event.target.value)} className="min-h-12 w-full max-w-sm rounded-[var(--radius-control)] border-[1.5px] border-varsity-navy bg-white px-3 text-base text-ink" data-testid="challenge-select">
               <option value="">{t('pickPlaceholder', { unit: names.unit })}</option>
               {lines.map((line) => (
                 <option key={line.slug} value={line.slug}>

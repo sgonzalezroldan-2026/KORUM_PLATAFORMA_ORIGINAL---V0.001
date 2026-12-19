@@ -9,6 +9,7 @@ import { absoluteUrl } from '@/lib/seo/marketing-routes';
 import { checkoutPath, initiativePath, portalPath, sponsorDocumentPath, sponsorsPath } from '@/lib/seo/portal-routes';
 import type { getSponsorshipResult } from '@/repositories/sponsorship.repository';
 import { ClearCheckoutDraft, PendingRefresh } from './checkout-celebration';
+import { Icon } from '@/components/ui/icon';
 
 /**
  * Vuelta del pago de un comercio (QA-F05 · QA-F10). Igual que la de las familias, el estado sale **solo** de lo que guardó el webhook firmado.
@@ -82,8 +83,8 @@ export async function SponsorshipResult({ row, orgSlug, initiativeId, locale, or
   return (
     <section className="korum-trust-vault mx-auto max-w-lg space-y-5 p-6 text-center" aria-labelledby="result-title" data-testid="sponsorship-celebration">
       <ClearCheckoutDraft initiativeId={initiativeId} />
-      <h1 id="result-title" className="font-joy text-2xl font-bold text-varsity-navy">
-        <span aria-hidden="true">{'🏪 '}</span>
+      <h1 id="result-title" className="flex flex-col items-center gap-2 font-joy text-2xl font-semibold text-varsity-navy">
+        <Icon name="store" size={28} className="text-amber-800" />
         {t('sponsor.title', { name: sponsor?.name ?? '' })}
       </h1>
       <p lang={initiative.organization.contentLocale === locale ? undefined : initiative.organization.contentLocale} className="font-corp text-lg font-extrabold text-varsity-navy wrap-anywhere">
@@ -92,21 +93,20 @@ export async function SponsorshipResult({ row, orgSlug, initiativeId, locale, or
       <p className="font-corp font-bold tabular-nums text-ink">{t('confirmed.paid', { total: formatCents(row.totalChargedCents, locale) })}</p>
       {/* Lleva un importe: zona de dinero, con Plus Jakarta y cifras tabulares (nunca Fredoka en cifras, Regla 01). */}
       <p role="status" className="font-corp text-lg font-bold tabular-nums text-emerald-900">
-        <span aria-hidden="true">{'💛 '}</span>
         {t(`sponsor.whole.${wholeKey}`, { amount: formatCents(row.amountCents, locale) })}
       </p>
       {/* «El centro revisará tu comercio» solo mientras esté por revisar: un comercio ya admitido no tiene nada pendiente. */}
-      {sponsor?.status === 'PENDING' ? <p className="rounded-2xl bg-patio-cream p-4 text-ink">{t('sponsor.review', { level: t(`sponsor.level.${sponsor.categoryLevel}`) })}</p> : null}
+      {sponsor?.status === 'PENDING' ? <p className="rounded-[var(--radius-control)] bg-varsity-sand p-4 text-ink">{t('sponsor.review', { level: t(`sponsor.level.${sponsor.categoryLevel}`) })}</p> : null}
       {sponsor?.autoRenew ? <p className="text-sm text-ink-soft">{t('sponsor.reminder')}</p> : null}
-      <div className="space-y-2 rounded-2xl border border-sky-300 bg-sky-50 p-4">
+      <div className="space-y-2 rounded-[var(--radius-control)] border border-varsity-line bg-white p-4">
         <p className="font-semibold text-ink">{t('sponsor.documents')}</p>
         <div className="grid gap-2 sm:grid-cols-2">
-          <Link href={`${sponsorDocumentPath(orgSlug, 'justificante')}${query}`} className={`${linkClass} bg-sky-800 text-white`} data-testid="sponsor-doc-justificante">
-            <span aria-hidden="true">{'🧾 '}</span>
+          <Link href={`${sponsorDocumentPath(orgSlug, 'justificante')}${query}`} className={`${linkClass} bg-varsity-navy text-white hover:bg-varsity-navy-deep`} data-testid="sponsor-doc-justificante">
+            <Icon name="receipt" />
             {t(sponsor?.mode === 'DONATION' ? 'sponsor.justificanteDonation' : 'sponsor.justificante')}
           </Link>
-          <Link href={`${sponsorDocumentPath(orgSlug, 'factura')}${query}`} className={`${linkClass} bg-sky-800 text-white`} data-testid="sponsor-doc-factura">
-            <span aria-hidden="true">{'📄 '}</span>
+          <Link href={`${sponsorDocumentPath(orgSlug, 'factura')}${query}`} className={`${linkClass} bg-varsity-navy text-white hover:bg-varsity-navy-deep`} data-testid="sponsor-doc-factura">
+            <Icon name="fileText" />
             {t('sponsor.factura')}
           </Link>
         </div>

@@ -4,6 +4,9 @@ import { resolve } from 'node:path';
 import UiGalleryPage from '@/app/[locale]/(dev)/dev/ui/page';
 import { isDevGalleryAvailable } from '@/config/dev-gallery';
 
+// El desplegable de idioma usa la navegación de Next, que aquí no existe; la guardia no depende de él.
+vi.mock('@/components/ui/language-menu', () => ({ LanguageMenu: () => null }));
+
 // La página lee el entorno al ejecutarse (no al importarse), así que se importa una vez y se simula el entorno en cada caso.
 // No se reinician módulos: React elige su versión de desarrollo o producción al cargarse y sin `jsxDEV` no se puede renderizar.
 describe('la galería interna de componentes', () => {

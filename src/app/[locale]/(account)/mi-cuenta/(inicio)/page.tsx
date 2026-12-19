@@ -5,6 +5,8 @@ import { notFound } from 'next/navigation';
 import { AccountContributions, AccountPasses } from '@/components/account/account-activity';
 import { SupportTickets } from '@/components/account/support-tickets';
 import { SignOutButton } from '@/components/auth/sign-out-button';
+import { ON_DARK_OUTLINE, PortalPageHeader } from '@/components/portal/portal-page-header';
+import { Icon } from '@/components/ui/icon';
 import { getEnv } from '@/config/env';
 import { signPassView } from '@/core/ticketing/qr-signature';
 import { Link } from '@/i18n/navigation';
@@ -60,36 +62,34 @@ export default async function AccountPage({ params }: Params) {
   const passes = overview.passes.map((pass) => ({ ...pass, href: `${passPath(pass.initiative.organization.slug, pass.uuid)}?sig=${signPassView(qrSecret, pass.uuid)}` }));
 
   return (
-    <div className="flex flex-col gap-8">
-      <header className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="font-corp text-3xl font-extrabold text-varsity-navy">{t('title')}</h1>
-          <SignOutButton className="inline-flex min-h-11 items-center rounded-xl border-2 border-varsity-navy px-4 font-semibold text-varsity-navy hover:bg-varsity-navy/10" />
-        </div>
-        <p className="wrap-break-word text-ink-soft">{t('signedInAs', { email: overview.profile.email })}</p>
-        <nav aria-label={t('sectionsLabel')}>
-          <ul className="flex flex-wrap gap-2">
-            {SECTIONS.map((section) => (
-              <li key={section}>
-                <a href={`#${section}`} className="inline-flex min-h-11 items-center rounded-xl bg-white px-4 font-bold text-varsity-navy shadow-sm hover:bg-varsity-ivory">
-                  {t(`sections.${section}`)}
-                </a>
-              </li>
-            ))}
-            <li>
-              <Link href="/mi-cuenta/privacidad" className="inline-flex min-h-11 items-center rounded-xl bg-varsity-navy px-4 font-bold text-white shadow-sm hover:bg-varsity-navy/90">
-                {t('sections.privacyAccess')}
-              </Link>
+    <div className="flex flex-col gap-6">
+      <PortalPageHeader titleId="account-title" badge={t('badge')} title={t('title')} actions={<SignOutButton className={ON_DARK_OUTLINE} />}>
+        <p className="wrap-break-word">{t('signedInAs', { email: overview.profile.email })}</p>
+      </PortalPageHeader>
+      <nav aria-label={t('sectionsLabel')}>
+        <ul className="flex flex-wrap gap-2">
+          {SECTIONS.map((section) => (
+            <li key={section}>
+              <a href={`#${section}`} className="inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-varsity-line bg-white px-4 font-bold text-varsity-navy hover:bg-varsity-sand">
+                {t(`sections.${section}`)}
+              </a>
             </li>
-          </ul>
-        </nav>
-      </header>
+          ))}
+          <li>
+            <Link href="/mi-cuenta/privacidad" className="korum-btn-navy gap-2">
+              <Icon name="lock" />
+              {t('sections.privacyAccess')}
+            </Link>
+          </li>
+        </ul>
+      </nav>
 
       <AccountContributions contributions={overview.contributions} limit={ACCOUNT_LIST_LIMIT} />
       <AccountPasses passes={passes} />
 
       <section id="documents" aria-labelledby="documents-title" className="korum-trust-vault flex scroll-mt-4 flex-col gap-3 p-5">
-        <h2 id="documents-title" className="font-corp text-2xl font-extrabold text-varsity-navy">
+        <h2 id="documents-title" className="flex items-center gap-2 font-corp text-xl font-extrabold text-varsity-navy">
+          <Icon name="fileText" className="text-amber-800" />
           {t('sections.documents')}
         </h2>
         <p className="text-ink-soft">{overview.documentCount > 0 ? t('documents.summary', { count: overview.documentCount }) : t('documents.none')}</p>
@@ -100,8 +100,9 @@ export default async function AccountPage({ params }: Params) {
         ) : null}
       </section>
 
-      <section id="ideas" aria-labelledby="ideas-title" className="flex scroll-mt-4 flex-col gap-3 rounded-3xl border-2 border-sky-200 bg-sky-50/60 p-5">
-        <h2 id="ideas-title" className="font-corp text-2xl font-extrabold text-varsity-navy">
+      <section id="ideas" aria-labelledby="ideas-title" className="korum-card flex scroll-mt-4 flex-col gap-3 p-5">
+        <h2 id="ideas-title" className="flex items-center gap-2 font-corp text-xl font-extrabold text-varsity-navy">
+          <Icon name="lightbulb" className="text-amber-800" />
           {t('sections.ideas')}
         </h2>
         <p className="text-ink-soft" data-testid="ideas-summary">
@@ -115,7 +116,8 @@ export default async function AccountPage({ params }: Params) {
       <SupportTickets tickets={tickets} helpHref={helpSlug ? localizedPath(locale, helpPath(helpSlug)) : null} />
 
       <section id="privacy-access" aria-labelledby="privacy-access-title" className="korum-trust-vault flex scroll-mt-4 flex-col gap-3 p-5">
-        <h2 id="privacy-access-title" className="font-corp text-2xl font-extrabold text-varsity-navy">
+        <h2 id="privacy-access-title" className="flex items-center gap-2 font-corp text-xl font-extrabold text-varsity-navy">
+          <Icon name="lock" className="text-amber-800" />
           {t('sections.privacyAccess')}
         </h2>
         <p className="text-ink-soft">{t('privacyAccess.summary')}</p>

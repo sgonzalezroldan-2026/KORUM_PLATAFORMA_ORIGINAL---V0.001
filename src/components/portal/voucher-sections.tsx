@@ -1,5 +1,6 @@
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { CurrencyText } from '@/components/ui/currency-text';
+import { Icon } from '@/components/ui/icon';
 import { formatBps } from '@/core/finance/money';
 import type { VoucherCardData } from '@/core/public/view-model';
 import { isLocale } from '@/i18n/routing';
@@ -11,21 +12,18 @@ import { useMoney } from './use-money';
  * la venta agotada y «sin producto» activado, el aviso de que esa aportación no da vale, ni certificado, ni se devuelve (decisiones 49 y 64).
  */
 
-/** Cifras de la venta junto a la barra: con tope, vendidos y los que quedan; sin tope, vendidos y el objetivo orientativo. */
+/** Cifras de la venta junto al anillo, sobre el bloque marino de la ficha: con tope, vendidos y los que quedan; sin tope, vendidos y el objetivo orientativo. */
 export function VoucherStock({ voucher, sold }: { voucher: VoucherCardData; sold: number }) {
   const t = useTranslations('portal.voucher');
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-2" data-testid="voucher-stock">
-      <span className="font-joy text-2xl font-bold text-sky-900 tabular-nums">
-        <span aria-hidden="true">{'🧾 '}</span>
-        {voucher.capped ? t('soldOf', { sold, max: voucher.units }) : t('sold', { sold })}
-      </span>
-      <span className="text-sm font-bold text-ink-soft">
+    <div className="flex flex-col gap-1" data-testid="voucher-stock">
+      <p className="font-corp text-2xl leading-tight font-extrabold text-white tabular-nums">{voucher.capped ? t('soldOf', { sold, max: voucher.units }) : t('sold', { sold })}</p>
+      <p className="text-sm text-slate-300">
         {voucher.capped && voucher.available === 0 && sold < voucher.units ? t('held') : voucher.capped ? t('left', { count: voucher.available ?? 0 }) : t('target', { count: voucher.units })}
         {' · '}
         <CurrencyText cents={voucher.priceCents} />
         {` ${t(voucher.feeMode === 'ADD' ? 'perVoucherAdd' : 'perVoucherInc')}`}
-      </span>
+      </p>
     </div>
   );
 }
@@ -40,11 +38,12 @@ export function VoucherDetails({ voucher }: { voucher: VoucherCardData }) {
   const fee = t('feeValue', { fixed: money(voucher.feeFixedCents), pct: formatBps(voucher.feeBps, locale) });
 
   return (
-    <section aria-labelledby="vouchers-heading" className="space-y-3 border-t border-patio-rule pt-4 text-sm" data-testid="voucher-details">
-      <h2 id="vouchers-heading" className="font-extrabold text-varsity-navy">
-        <span aria-hidden="true">{'🧾 '}</span>
+    <section aria-labelledby="vouchers-heading" className="text-sm" data-testid="voucher-details">
+      <h2 id="vouchers-heading" className="flex items-center gap-2 bg-varsity-navy px-5 py-3.5 font-extrabold text-white">
+        <Icon name="receipt" />
         {t('heading')}
       </h2>
+      <div className="space-y-3 px-5 pt-4 pb-5">
       <dl className="space-y-2 tabular-nums">
         <div className="flex justify-between gap-3">
           <dt className="text-ink-soft">{t(voucher.feeMode === 'ADD' ? 'price' : 'priceInc')}</dt>
@@ -62,6 +61,7 @@ export function VoucherDetails({ voucher }: { voucher: VoucherCardData }) {
       <p className="text-ink-soft">{t('howToUse')}</p>
       {/* Sin frase de devolución en la ficha (decisión 105, Sprint 5.15): la dicen la ventana de las condiciones, que se acepta al pagar, y el recibo. */}
       {voucher.noProduct ? <NoProductNotice /> : null}
+      </div>
     </section>
   );
 }

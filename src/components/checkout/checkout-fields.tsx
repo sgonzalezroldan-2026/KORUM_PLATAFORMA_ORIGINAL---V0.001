@@ -6,6 +6,7 @@ import { useId, useState } from 'react';
 import { DONATION_MAX_CENTS, DONATION_MIN_CENTS } from '@/core/checkout/checkout-limits';
 import { maxSelectableTickets } from '@/core/checkout/checkout-summary';
 import { useMoney } from '@/components/portal/use-money';
+import { Icon } from '@/components/ui/icon';
 import type { CheckoutDraft, CheckoutOffer } from './checkout-draft';
 
 /**
@@ -14,7 +15,9 @@ import type { CheckoutDraft, CheckoutOffer } from './checkout-draft';
  */
 
 type Update = (patch: Partial<CheckoutDraft>) => void;
-const inputClass = 'min-h-11 w-full rounded-xl border-2 border-patio-rule-strong bg-white px-3 font-semibold text-ink aria-invalid:border-red-700';
+/** Campo de texto del pago (propuesta C, Sprint 5.28): borde marino, 48 px de alto y letra de 16 px (el móvil no amplía la página al escribir). */
+export const CHECKOUT_INPUT_CLASS = 'min-h-12 w-full rounded-[var(--radius-control)] border-[1.5px] border-varsity-navy bg-white px-3.5 text-base font-semibold text-ink aria-invalid:border-2 aria-invalid:border-red-700';
+const inputClass = CHECKOUT_INPUT_CLASS;
 
 export function FieldError({ id, message }: { id: string; message: string | null }) {
   if (!message) return null;
@@ -34,7 +37,7 @@ export function DonationAmountField({ offer, draft, update, error }: { offer: Ch
 
   return (
     <fieldset className="space-y-2">
-      <legend className="mb-1 font-extrabold text-varsity-navy">{t('legend')}</legend>
+      <legend className="mb-1 text-lg font-extrabold text-varsity-navy">{t('legend')}</legend>
       <div className="grid grid-cols-3 gap-2">
         {presets.map((cents, index) => {
           const checked = draft.presetIdx === index;
@@ -42,15 +45,15 @@ export function DonationAmountField({ offer, draft, update, error }: { offer: Ch
             <label
               key={cents}
               className={clsx(
-                'flex min-h-12 cursor-pointer flex-col items-center justify-center rounded-xl border-2 px-2 py-1 text-center font-corp font-extrabold tabular-nums has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-varsity-navy',
-                checked ? 'border-varsity-emerald bg-emerald-50 text-emerald-950' : 'border-patio-rule-strong bg-white text-varsity-navy'
+                'flex min-h-16 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[var(--radius-control)] px-2 py-1 text-center font-corp text-lg font-extrabold tabular-nums has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-varsity-gold-deep',
+                checked ? 'border-2 border-varsity-navy bg-varsity-navy text-white forced-colors:border-4 forced-colors:border-[Highlight]' : 'border-[1.5px] border-varsity-navy bg-white text-varsity-navy hover:bg-varsity-sand'
               )}
             >
               <input type="radio" name="donation-amount" className="sr-only" checked={checked} onChange={() => update({ presetIdx: index, customAmount: '' })} />
               <span>{money(cents)}</span>
               {index === offer.donation?.defaultIdx ? (
-                <span className="text-xs font-bold text-amber-900">
-                  <span aria-hidden="true">{'⭐ '}</span>
+                <span className={clsx('flex items-center gap-1 text-xs font-bold', checked ? 'text-varsity-gold' : 'text-amber-900')}>
+                  <Icon name="star" size={12} strokeWidth={2.2} />
                   {t('suggested')}
                 </span>
               ) : null}
@@ -91,22 +94,22 @@ export function TicketQuantityField({ offer, draft, update, error }: { offer: Ch
 
   return (
     <div className="space-y-3">
-      <div className="space-y-1 rounded-2xl border border-sky-300 bg-sky-50 p-3.5">
+      <div className="space-y-1.5 rounded-[var(--radius-control)] bg-varsity-navy p-3.5 text-white">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="rounded-full bg-sky-800 px-2.5 py-0.5 text-sm font-extrabold text-white">
-            <span aria-hidden="true">{'🎭 '}</span>
+          <span className="korum-flag">
+            <Icon name="ticket" size={14} className="me-1.5" />
             {t('badge')}
           </span>
-          <span className="font-corp font-extrabold tabular-nums text-sky-950">{t('available', { available: ticket.available, max: ticket.max })}</span>
+          <span className="font-corp font-extrabold tabular-nums">{t('available', { available: ticket.available, max: ticket.max })}</span>
         </div>
         {ticket.venue ? (
-          <p className="text-sm text-ink-soft">
-            <span aria-hidden="true">{'📍 '}</span>
+          <p className="flex items-start gap-2 text-sm text-slate-200">
+            <Icon name="mapPin" size={16} className="mt-0.5" />
             {t('venue', { venue: ticket.venue })}
           </p>
         ) : null}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-patio-rule-strong bg-patio-cream p-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] border border-varsity-line bg-white p-3.5">
         <div>
           <p id={valueId} className="font-extrabold text-varsity-navy">
             {t('quantity')}
@@ -121,9 +124,9 @@ export function TicketQuantityField({ offer, draft, update, error }: { offer: Ch
             onClick={() => update({ quantity: Math.max(1, draft.quantity - 1) })}
             disabled={draft.quantity <= 1}
             aria-label={t('less')}
-            className="inline-flex size-11 items-center justify-center rounded-xl border-2 border-patio-rule-strong bg-white text-xl font-extrabold text-varsity-navy disabled:opacity-50"
+            className="inline-flex size-11 items-center justify-center rounded-[var(--radius-control)] border-[1.5px] border-varsity-navy bg-white text-varsity-navy disabled:opacity-50"
           >
-            <span aria-hidden="true">{'−'}</span>
+            <Icon name="minus" size={20} />
           </button>
           <output aria-live="polite" aria-labelledby={valueId} className="min-w-10 text-center font-corp text-2xl font-extrabold tabular-nums text-varsity-navy" data-testid="ticket-quantity">
             {draft.quantity}
@@ -134,9 +137,9 @@ export function TicketQuantityField({ offer, draft, update, error }: { offer: Ch
             disabled={draft.quantity >= max}
             aria-label={t('more')}
             aria-describedby={draft.quantity >= max ? errorId : undefined}
-            className="inline-flex size-11 items-center justify-center rounded-xl bg-varsity-navy text-xl font-extrabold text-white disabled:opacity-50"
+            className="inline-flex size-11 items-center justify-center rounded-[var(--radius-control)] bg-varsity-navy text-white disabled:opacity-50"
           >
-            <span aria-hidden="true">{'+'}</span>
+            <Icon name="plus" size={20} />
           </button>
         </div>
       </div>
@@ -163,15 +166,13 @@ export function GroupField({ offer, draft, update }: { offer: CheckoutOffer; dra
   const vertical = offer.vertical === 'SPORTS_CLUB' || offer.vertical === 'CULTURAL' ? offer.vertical : 'SCHOOL';
 
   return (
-    <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)} className="group rounded-2xl border border-amber-300 bg-amber-50" data-testid="checkout-group">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-2xl px-3.5 py-2 font-extrabold text-varsity-navy [&::-webkit-details-marker]:hidden">
+    <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)} className="group rounded-[var(--radius-control)] border-[1.5px] border-varsity-line bg-white" data-testid="checkout-group">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded-[var(--radius-control)] px-3.5 py-2 font-extrabold text-varsity-navy [&::-webkit-details-marker]:hidden">
         <span>
           {t(`summary.${vertical}`)}
           {draft.groupName !== '' ? <span className="font-semibold text-ink">{` · ${draft.groupName}`}</span> : null}
         </span>
-        <span aria-hidden="true" className="transition-transform group-open:rotate-180 motion-reduce:transition-none">
-          {'▾'}
-        </span>
+        <Icon name="chevronDown" className="transition-transform group-open:rotate-180 motion-reduce:transition-none" />
       </summary>
       <div className="space-y-1 px-3.5 pb-3.5">
       <label htmlFor={selectId} className="block text-sm font-bold text-varsity-navy">
@@ -202,11 +203,11 @@ export function EmailField({ offer, draft, update, error }: { offer: CheckoutOff
   const inputId = useId();
   const errorId = useId();
   if (offer.sessionEmail) {
-    return <p className="rounded-xl bg-patio-cream p-3 text-sm font-semibold text-ink">{t('signedIn', { email: offer.sessionEmail })}</p>;
+    return <p className="rounded-[var(--radius-control)] bg-varsity-sand p-3 text-sm font-semibold text-ink">{t('signedIn', { email: offer.sessionEmail })}</p>;
   }
   return (
     <div className="space-y-1">
-      <label htmlFor={inputId} className="block font-extrabold text-varsity-navy">
+      <label htmlFor={inputId} className="block text-sm leading-snug font-bold text-varsity-navy">
         {t('label')}
       </label>
       <input

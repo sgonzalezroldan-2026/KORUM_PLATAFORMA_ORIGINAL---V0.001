@@ -85,6 +85,8 @@ describe('QA-C05 · catálogos de traducción', () => {
     // En la exportación de datos (Sprint 2.5): «Sí», «No», «Idea», «Iniciativa», «NIF», «Completada» y «Fallida» son iguales en catalán.
     const VERIFACTU_LITERALS = ['portal.sponsorDocs.factura.qrTitle', 'portal.sponsorDocs.factura.verifactu', 'invoiceDocument.qrTitle', 'invoiceDocument.verifactu', 'email.invoice.qrTitle', 'email.invoice.verifactu'];
     const SAME_IN_CATALAN = new Set([
+      // Ficha (Sprint 5.28, entrega 3): «de {goal}» bajo la cifra de la barra fija se escribe igual en catalán.
+      'portal.detail.stickyOf',
       // Reto por grupos y camino de la entidad (Sprint 5.27a): «cursos» y «Primera iniciativa publicada» se escriben igual en catalán.
       'panel.path.steps.published.title', 'portal.detail.challenge.unitPlural.SCHOOL',
       // Medición (Sprint 5.26): patrones sin texto traducible («{count} · {share}», «{hours} h») y «Alta» y «Regular», que se escriben igual en catalán.

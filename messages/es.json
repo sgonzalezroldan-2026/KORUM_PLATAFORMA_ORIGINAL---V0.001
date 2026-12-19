@@ -10958,7 +10958,12 @@
       "goalSurpassed": "Meta: {goal} (superada)",
       "socialReviewedNote": "KORUM revisó esta iniciativa antes de publicarla: el destino que declara la entidad corresponde a una causa social. De la iniciativa y de su dinero responde la entidad que la organiza.",
       "allHeld": "Todo reservado mientras se terminan otros pagos. Vuelve en unos minutos.",
-      "about": "Sobre esta iniciativa"
+      "about": "Sobre esta iniciativa",
+      "label": {
+        "raised": "Recaudado",
+        "tickets": "Entradas vendidas"
+      },
+      "stickyOf": "de {goal}"
     },
     "share": {
       "title": "Compartir en KORUM",
@@ -12336,6 +12341,7 @@
   "account": {
     "metaTitle": "Mi cuenta",
     "title": "Mi cuenta",
+    "badge": "Tu espacio en KORUM",
     "signedInAs": "Has entrado como {email}",
     "sectionsLabel": "Apartados de Mi cuenta",
     "sections": {
@@ -12716,6 +12722,7 @@
   "hucha": {
     "metaTitle": "Mi Hucha",
     "title": "Mi Hucha",
+    "badge": "Aportación mensual",
     "intro": "Aporta cada mes a tu centro, club o entidad sin tener que acordarte. No hay saldo: cada mes se cobra en tu tarjeta y va íntegro a una iniciativa que esté recaudando. Puedes pausarla, cambiarla o cancelarla cuando quieras.",
     "start": {
       "title": "Programar una aportación mensual",

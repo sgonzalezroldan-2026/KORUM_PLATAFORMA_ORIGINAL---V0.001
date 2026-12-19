@@ -7,7 +7,8 @@ import { GUARANTEE_MAX_CENTS } from '@/core/checkout/checkout-limits';
 import { isLocale } from '@/i18n/routing';
 import { useMoney } from '@/components/portal/use-money';
 import { parseTypedCents, type CheckoutDraft, type CheckoutOffer } from './checkout-draft';
-import { FieldError } from './checkout-fields';
+import { Icon } from '@/components/ui/icon';
+import { CHECKOUT_INPUT_CLASS, FieldError } from './checkout-fields';
 
 /**
  * Aportación voluntaria a KORUM (Regla 03 §3, QA-F04): el check va **desmarcado** al abrir y el título muestra el importe que se sumaría. El
@@ -38,7 +39,7 @@ export function GuaranteeField({ offer, draft, update }: { offer: CheckoutOffer;
   }
 
   return (
-    <div className="space-y-2.5 rounded-2xl border border-emerald-300 bg-emerald-50 p-3.5">
+    <div className="space-y-2.5 rounded-[var(--radius-control)] border border-s-[5px] border-varsity-line border-s-varsity-emerald bg-white p-4">
       <div className="flex items-start gap-3">
         <input
           id={checkId}
@@ -59,9 +60,9 @@ export function GuaranteeField({ offer, draft, update }: { offer: CheckoutOffer;
         </div>
       </div>
 
-      <div className="border-t border-emerald-200 pt-2">
-        <button type="button" onClick={() => setAdjusting((open) => !open)} aria-expanded={adjusting} className="min-h-11 text-start text-sm font-bold text-emerald-900 underline underline-offset-2">
-          <span aria-hidden="true">{'⚙️ '}</span>
+      <div className="border-t border-varsity-line pt-2">
+        <button type="button" onClick={() => setAdjusting((open) => !open)} aria-expanded={adjusting} className="inline-flex min-h-11 items-center gap-2 text-start text-sm font-bold text-varsity-navy underline underline-offset-2">
+          <Icon name="sliders" size={16} />
           {t('adjust')}
         </button>
         {adjusting ? (
@@ -75,8 +76,8 @@ export function GuaranteeField({ offer, draft, update }: { offer: CheckoutOffer;
                     <label
                       key={cents}
                       className={clsx(
-                        'flex min-h-11 cursor-pointer items-center justify-center rounded-lg border-2 px-1 font-corp text-sm font-extrabold tabular-nums has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-varsity-navy',
-                        selected ? 'border-varsity-emerald bg-white text-emerald-950' : 'border-emerald-200 bg-white/70 text-varsity-navy'
+                        'flex min-h-11 cursor-pointer items-center justify-center rounded-lg px-1 font-corp text-sm font-extrabold tabular-nums has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-varsity-gold-deep',
+                        selected ? 'border-2 border-varsity-navy bg-varsity-navy text-white forced-colors:border-4 forced-colors:border-[Highlight]' : 'border-[1.5px] border-varsity-navy bg-white text-varsity-navy'
                       )}
                     >
                       <input type="radio" name="guarantee-amount" className="sr-only" checked={selected} onChange={() => choose(cents)} />
@@ -97,7 +98,7 @@ export function GuaranteeField({ offer, draft, update }: { offer: CheckoutOffer;
               onChange={(event) => type(event.target.value)}
               aria-invalid={typedInvalid || undefined}
               aria-describedby={typedInvalid ? errorId : undefined}
-              className="min-h-11 w-full rounded-xl border-2 border-patio-rule-strong bg-white px-3 font-semibold aria-invalid:border-red-700"
+              className={CHECKOUT_INPUT_CLASS}
             />
             <FieldError id={errorId} message={typedInvalid ? t('error', { max: money(GUARANTEE_MAX_CENTS) }) : null} />
           </div>

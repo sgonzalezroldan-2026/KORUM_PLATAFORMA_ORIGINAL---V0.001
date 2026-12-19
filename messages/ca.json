@@ -10958,7 +10958,12 @@
       "goalSurpassed": "Meta: {goal} (s’ha superat)",
       "socialReviewedNote": "KORUM va revisar aquesta iniciativa abans de publicar-la: la destinació que declara l’entitat correspon a una causa social. De la iniciativa i dels seus diners en respon l’entitat que l’organitza.",
       "allHeld": "Tot reservat mentre s’acaben altres pagaments. Torneu d’aquí a uns minuts.",
-      "about": "Sobre aquesta iniciativa"
+      "about": "Sobre aquesta iniciativa",
+      "label": {
+        "raised": "Recaptat",
+        "tickets": "Entrades venudes"
+      },
+      "stickyOf": "de {goal}"
     },
     "share": {
       "title": "Comparteix a KORUM",
@@ -12336,6 +12341,7 @@
   "account": {
     "metaTitle": "El meu compte",
     "title": "El meu compte",
+    "badge": "El teu espai a KORUM",
     "signedInAs": "Has entrat com a {email}",
     "sectionsLabel": "Apartats d’El meu compte",
     "sections": {
@@ -12716,6 +12722,7 @@
   "hucha": {
     "metaTitle": "La meva Guardiola",
     "title": "La meva Guardiola",
+    "badge": "Aportació mensual",
     "intro": "Aporta cada mes al teu centre, club o entitat sense haver-te’n de recordar. No hi ha saldo: cada mes es cobra a la teva targeta i va íntegre a una iniciativa que estigui recaptant. La pots pausar, canviar o cancel·lar quan vulguis.",
     "start": {
       "title": "Programar una aportació mensual",

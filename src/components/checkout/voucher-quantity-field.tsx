@@ -8,6 +8,7 @@ import { formatBps } from '@/core/finance/money';
 import { isLocale } from '@/i18n/routing';
 import type { CheckoutDraft, CheckoutOffer } from './checkout-draft';
 import { FieldError } from './checkout-fields';
+import { Icon } from '@/components/ui/icon';
 
 /**
  * Cuántos vales se compran (Sprint 5.14b, QA-VAL03), con el precio, la validez y los que quedan **antes de pagar**. Con la venta agotada y «sin producto»
@@ -32,20 +33,20 @@ export function VoucherQuantityField({ offer, draft, update, max, error }: { off
     <div className="space-y-3">
       {voucher.noProduct ? <NoProductNotice compact /> : null}
       {voucher.noProduct ? null : (
-      <div className="space-y-1 rounded-2xl border border-sky-300 bg-sky-50 p-3.5" data-testid="checkout-voucher-info">
+      <div className="space-y-1.5 rounded-[var(--radius-control)] bg-varsity-navy p-3.5 text-white" data-testid="checkout-voucher-info">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="rounded-full bg-sky-800 px-2.5 py-0.5 text-sm font-extrabold text-white">
-            <span aria-hidden="true">{'🧾 '}</span>
+          <span className="korum-flag">
+            <Icon name="receipt" size={14} className="me-1.5" />
             {t(voucher.noProduct ? 'badgeNoProduct' : 'badge')}
           </span>
-          <span className="font-corp font-extrabold tabular-nums text-sky-950">
+          <span className="font-corp font-extrabold tabular-nums">
             {voucher.noProduct ? t('soldOut') : voucher.capped ? t('available', { available: voucher.available ?? 0, max: voucher.units }) : t('unlimited')}
           </span>
         </div>
-        <p className="text-sm text-ink-soft">{t('validUntil', { date: validUntil })}</p>
+        <p className="text-sm text-slate-200">{t('validUntil', { date: validUntil })}</p>
       </div>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-patio-rule-strong bg-patio-cream p-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] border border-varsity-line bg-white p-3.5">
         <div>
           <p id={valueId} className="font-extrabold text-varsity-navy">
             {t(voucher.noProduct ? 'quantityNoProduct' : 'quantity')}
@@ -58,9 +59,9 @@ export function VoucherQuantityField({ offer, draft, update, max, error }: { off
             onClick={() => update({ quantity: Math.max(1, draft.quantity - 1) })}
             disabled={draft.quantity <= 1}
             aria-label={t('less')}
-            className="inline-flex size-11 items-center justify-center rounded-xl border-2 border-patio-rule-strong bg-white text-xl font-extrabold text-varsity-navy disabled:opacity-50"
+            className="inline-flex size-11 items-center justify-center rounded-[var(--radius-control)] border-[1.5px] border-varsity-navy bg-white text-varsity-navy disabled:opacity-50"
           >
-            <span aria-hidden="true">{'−'}</span>
+            <Icon name="minus" size={20} />
           </button>
           <output aria-live="polite" aria-labelledby={valueId} className="min-w-10 text-center font-corp text-2xl font-extrabold tabular-nums text-varsity-navy" data-testid="voucher-quantity">
             {draft.quantity}
@@ -71,9 +72,9 @@ export function VoucherQuantityField({ offer, draft, update, max, error }: { off
             disabled={draft.quantity >= max}
             aria-label={t('more')}
             aria-describedby={draft.quantity >= max ? errorId : undefined}
-            className="inline-flex size-11 items-center justify-center rounded-xl bg-varsity-navy text-xl font-extrabold text-white disabled:opacity-50"
+            className="inline-flex size-11 items-center justify-center rounded-[var(--radius-control)] bg-varsity-navy text-white disabled:opacity-50"
           >
-            <span aria-hidden="true">{'+'}</span>
+            <Icon name="plus" size={20} />
           </button>
         </div>
       </div>

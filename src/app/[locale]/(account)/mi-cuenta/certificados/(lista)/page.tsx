@@ -6,6 +6,8 @@ import { CurrencyText } from '@/components/ui/currency-text';
 import { EmptyState } from '@/components/ui/empty-state';
 import { formatCents } from '@/core/finance/money';
 import { Link } from '@/i18n/navigation';
+import { ON_DARK_LINK, PortalPageHeader } from '@/components/portal/portal-page-header';
+import { Icon } from '@/components/ui/icon';
 import { routing } from '@/i18n/routing';
 import { requireSession } from '@/lib/auth/guards';
 import { getPrisma } from '@/lib/prisma';
@@ -33,7 +35,7 @@ export default async function DocumentsPage({ params }: Params) {
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
   const session = await requireSession(locale, localizedPath(locale, '/mi-cuenta/certificados'));
-  const [t, format] = await Promise.all([getTranslations({ locale, namespace: 'account.documents' }), getFormatter({ locale })]);
+  const [t, tAccount, format] = await Promise.all([getTranslations({ locale, namespace: 'account.documents' }), getTranslations({ locale, namespace: 'account' }), getFormatter({ locale })]);
 
   let years;
   try {
@@ -45,18 +47,25 @@ export default async function DocumentsPage({ params }: Params) {
 
   return (
     <div className="flex flex-col gap-6">
-      <Link href="/mi-cuenta" className="inline-flex min-h-11 items-center gap-1 self-start font-semibold text-varsity-navy underline underline-offset-4">
-        <span aria-hidden="true">{'← '}</span>
-        {t('back')}
-      </Link>
-      <h1 className="font-corp text-3xl font-extrabold text-varsity-navy">{t('title')}</h1>
-      <p className="text-ink-soft">{t('intro')}</p>
+      <PortalPageHeader
+        titleId="documents-page-title"
+        badge={tAccount('title')}
+        title={t('title')}
+        actions={
+          <Link href="/mi-cuenta" className={ON_DARK_LINK}>
+            <Icon name="arrowLeft" />
+            {t('back')}
+          </Link>
+        }
+      >
+        <p>{t('intro')}</p>
+      </PortalPageHeader>
       {years.length === 0 ? (
         <EmptyState icon="🧾" title={t('emptyTitle')} description={t('emptyText')} action={<Link href="/mi-cuenta" className="tactile-btn">{t('back')}</Link>} />
       ) : (
         years.map(({ fiscalYear, items }) => (
           <section key={fiscalYear} aria-labelledby={`year-${fiscalYear}`} className="korum-trust-vault flex flex-col gap-3 p-5">
-            <h2 id={`year-${fiscalYear}`} className="font-corp text-2xl font-extrabold text-varsity-navy">
+            <h2 id={`year-${fiscalYear}`} className="font-corp text-xl font-extrabold text-varsity-navy">
               {t('year', { year: fiscalYear })}
             </h2>
             <ul className="flex flex-col divide-y divide-varsity-navy/10">

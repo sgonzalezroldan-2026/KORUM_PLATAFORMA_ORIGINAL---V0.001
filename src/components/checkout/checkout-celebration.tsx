@@ -62,7 +62,7 @@ export function PendingRefresh() {
           {t('stopped')}
         </p>
       ) : null}
-      <button type="button" onClick={() => router.refresh()} className="inline-flex min-h-11 items-center justify-center rounded-xl border-2 border-patio-rule-strong bg-white px-4 font-extrabold text-varsity-navy">
+      <button type="button" onClick={() => router.refresh()} className="korum-btn-outline">
         {t('refresh')}
       </button>
     </>

@@ -10958,7 +10958,12 @@
       "goalSurpassed": "Goal: {goal} (passed)",
       "socialReviewedNote": "KORUM reviewed this initiative before it was published: the purpose the organisation declares corresponds to a social cause. The organisation running it is responsible for the initiative and its money.",
       "allHeld": "Everything is reserved while other payments finish. Come back in a few minutes.",
-      "about": "About this initiative"
+      "about": "About this initiative",
+      "label": {
+        "raised": "Raised",
+        "tickets": "Tickets sold"
+      },
+      "stickyOf": "of {goal}"
     },
     "share": {
       "title": "Share on KORUM",
@@ -12336,6 +12341,7 @@
   "account": {
     "metaTitle": "My account",
     "title": "My account",
+    "badge": "Your KORUM space",
     "signedInAs": "Signed in as {email}",
     "sectionsLabel": "My account sections",
     "sections": {
@@ -12716,6 +12722,7 @@
   "hucha": {
     "metaTitle": "My Piggy Bank",
     "title": "My Piggy Bank",
+    "badge": "Monthly contribution",
     "intro": "Give to your school, club or organisation every month without having to remember. There is no balance: each month your card is charged and the full amount goes to an initiative that is raising funds. You can pause, change or cancel it whenever you like.",
     "start": {
       "title": "Set up a monthly pledge",

@@ -7,6 +7,7 @@ import { PlausibleEventBeacon } from '@/components/measure/measure-beacons';
 import { SponsorshipResult } from '@/components/checkout/sponsorship-result';
 import { ResultShare } from '@/components/checkout/result-share';
 import { EmptyState } from '@/components/ui/empty-state';
+import { Icon } from '@/components/ui/icon';
 import { getEnv } from '@/config/env';
 import { checkoutOutcome, paidNotice, resultNavigation, verifyCheckoutResult } from '@/core/checkout/checkout-rules';
 import { formatCents } from '@/core/finance/money';
@@ -35,7 +36,7 @@ interface PageProps {
   searchParams: Promise<{ pedido?: string | string[]; sig?: string | string[] }>;
 }
 
-const linkClass = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-center font-extrabold';
+const linkClass = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-[var(--radius-control)] px-4 text-center font-extrabold';
 
 /**
  * Vuelta del pago (QA-F10): celebración con el nuevo avance y la opción de compartir, espera de la confirmación o explicación del rechazo en
@@ -163,8 +164,8 @@ export default async function CheckoutResultPage({ params, searchParams }: PageP
       {/* El pago confirmado, a Plausible si está conectado, atribuido a la ficha: esta vuelta lleva un enlace firmado que nunca sale de aquí. */}
       {justPaid ? <PlausibleEventBeacon name="payment_success" path={initiativePath(orgSlug, initiativeId)} /> : null}
       {reached ? <Confetti /> : null}
-      <h1 id="result-title" className="font-joy text-2xl font-bold text-varsity-navy">
-        <span aria-hidden="true">{noProduct ? '💛 ' : vouchers ? '🧾 ' : ticketing ? '🎟️ ' : '💛 '}</span>
+      <h1 id="result-title" className="flex flex-col items-center gap-2 font-joy text-2xl font-semibold text-varsity-navy">
+        <Icon name={noProduct ? 'heart' : vouchers ? 'receipt' : ticketing ? 'ticket' : 'heart'} size={28} className="text-amber-800" />
         {heading}
       </h1>
       <p lang={initiative.organization.contentLocale === locale ? undefined : initiative.organization.contentLocale} className="font-corp text-lg font-extrabold text-varsity-navy wrap-anywhere">
@@ -182,8 +183,8 @@ export default async function CheckoutResultPage({ params, searchParams }: PageP
       {course ? (
         // Reto del curso conseguido: la pegatina «salta» (EXPERIENCIA §6). Siempre en positivo y sin comparar con otros cursos (Regla 03 §6).
         course.familiesCount >= Math.max(1, initiative.targetFamiliesPerCourse) ? (
-          <p className="die-cut-sticker korum-sticker-pop mx-auto inline-flex text-sm" data-testid="course-reached">
-            <span aria-hidden="true">{'🏆 '}</span>
+          <p className="die-cut-sticker korum-sticker-pop mx-auto inline-flex items-center gap-1.5 text-sm" data-testid="course-reached">
+            <Icon name="trophy" size={16} />
             {t('confirmed.groupReached', { group: course.groupName, count: course.familiesCount })}
           </p>
         ) : (
@@ -191,7 +192,7 @@ export default async function CheckoutResultPage({ params, searchParams }: PageP
         )
       ) : null}
       {pass ? (
-        <div className="space-y-2 rounded-2xl border border-sky-300 bg-sky-50 p-4">
+        <div className="space-y-2 rounded-[var(--radius-control)] border border-varsity-line bg-white p-4">
           {vouchers && initiative.voucherValidUntil ? (
             <div className="space-y-1 text-sm text-ink" data-testid="result-vouchers">
               <p className="font-bold">{t('confirmed.vouchersBought', { count: row.ticketQuantity ?? 0, date: (await getFormatter({ locale })).dateTime(initiative.voucherValidUntil, { dateStyle: 'long', timeZone: 'Europe/Madrid' }) })}</p>
@@ -199,8 +200,8 @@ export default async function CheckoutResultPage({ params, searchParams }: PageP
             </div>
           ) : null}
           <p className="font-mono text-sm text-ink-soft">{t('confirmed.serial', { serial: pass.serialCode })}</p>
-          <Link href={`${passPath(orgSlug, pass.uuid)}?sig=${signPassView(env.QR_HMAC_SECRET, pass.uuid)}`} className={`${linkClass} w-full bg-sky-800 text-white`} data-testid="view-pass">
-            <span aria-hidden="true">{vouchers ? '🧾 ' : '🎟️ '}</span>
+          <Link href={`${passPath(orgSlug, pass.uuid)}?sig=${signPassView(env.QR_HMAC_SECRET, pass.uuid)}`} className={`${linkClass} w-full bg-varsity-navy text-white hover:bg-varsity-navy-deep`} data-testid="view-pass">
+            <Icon name={vouchers ? 'receipt' : 'ticket'} />
             {vouchers ? t('confirmed.viewVouchers') : t('confirmed.viewPass')}
           </Link>
           <p className="text-sm text-ink-soft">{vouchers ? t('confirmed.vouchersEmail') : t('confirmed.ticketsEmail')}</p>

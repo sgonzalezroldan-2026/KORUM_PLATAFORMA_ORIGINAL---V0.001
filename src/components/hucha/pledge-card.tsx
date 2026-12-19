@@ -9,6 +9,7 @@ import { CurrencyText } from '@/components/ui/currency-text';
 import { Link } from '@/i18n/navigation';
 import { portalPath } from '@/lib/seo/portal-routes';
 import { useFocusPainted } from '@/lib/use-focus-painted';
+import { Icon } from '@/components/ui/icon';
 
 /**
  * Una aportación mensual de Mi Hucha (Sprint 3.8): cuánto y cuándo se cobra, a qué campaña va, cuánto ha llegado ya y sus meses. Pausar,
@@ -161,7 +162,7 @@ export function PledgeCard({ pledge, manage }: { pledge: PledgeCardData; manage:
             disabled={pending}
             aria-busy={pending || undefined}
             onChange={(event) => run({ action: 'campaign', pledgeId: pledge.id, initiativeId: event.target.value === '' ? null : Number(event.target.value) }, 'campaign')}
-            className="min-h-11 w-full rounded-xl border-2 border-patio-rule-strong bg-white px-3 font-semibold text-ink"
+            className="min-h-12 w-full rounded-[var(--radius-control)] border-[1.5px] border-varsity-navy bg-white px-3 font-semibold text-ink"
           >
             <option value="">{t('campaignSoonest')}</option>
             {pledge.organization.initiatives.map((item) => (
@@ -177,17 +178,17 @@ export function PledgeCard({ pledge, manage }: { pledge: PledgeCardData; manage:
         <div className="flex flex-wrap gap-2">
           {pledge.status === 'ACTIVE' ? (
             <button type="button" className="tactile-btn" disabled={pending} onClick={() => run({ action: 'pause', pledgeId: pledge.id }, 'pause')}>
-              <span aria-hidden="true">{'⏸️ '}</span>
+              <Icon name="pause" />
               {t('pause')}
             </button>
           ) : (
             <button type="button" className="tactile-btn" disabled={pending} onClick={() => run({ action: 'resume', pledgeId: pledge.id }, 'resume')}>
-              <span aria-hidden="true">{'▶️ '}</span>
+              <Icon name="play" />
               {t('resume')}
             </button>
           )}
           {confirming ? null : (
-            <button ref={cancelRef} type="button" className="inline-flex min-h-11 items-center rounded-xl border-2 border-varsity-navy px-4 font-semibold text-varsity-navy hover:bg-varsity-navy/10" disabled={pending} onClick={openConfirm}>
+            <button ref={cancelRef} type="button" className="korum-btn-outline" disabled={pending} onClick={openConfirm}>
               {t('cancel')}
             </button>
           )}
@@ -206,7 +207,7 @@ export function PledgeCard({ pledge, manage }: { pledge: PledgeCardData; manage:
             <button type="button" className="inline-flex min-h-11 items-center rounded-xl bg-red-800 px-4 font-bold text-white hover:bg-red-900" disabled={pending} onClick={() => run({ action: 'cancel', pledgeId: pledge.id, confirm: true }, 'cancel')}>
               {pending ? t('cancelling') : t('cancelYes')}
             </button>
-            <button ref={confirmRef} type="button" className="inline-flex min-h-11 items-center rounded-xl border-2 border-varsity-navy bg-white px-4 font-semibold text-varsity-navy" disabled={pending} onClick={closeConfirm}>
+            <button ref={confirmRef} type="button" className="korum-btn-outline" disabled={pending} onClick={closeConfirm}>
               {t('cancelNo')}
             </button>
           </div>

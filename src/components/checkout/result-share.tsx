@@ -5,6 +5,7 @@ import { ShareButton } from '@/components/portal/share-button';
 import type { ShareGroup } from '@/components/portal/share-modal';
 import { buildShareUrl, whatsappShareUrl } from '@/core/public/whatsapp';
 import { trackStep } from '@/lib/measure/track';
+import { Icon } from '@/components/ui/icon';
 
 export interface ResultShareProps {
   /** La iniciativa que se comparte: cada pulsación suma uno a su contador de compartidos (Sprint 5.26). */
@@ -52,13 +53,13 @@ export function ResultShare({ initiativeId, title, entityName, url, groups, kind
         target="_blank"
         rel="noopener noreferrer"
         onClick={() => trackStep('share', initiativeId, { name: 'share_click', path: new URL(url).pathname })}
-        className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#0f7a40] px-4 font-joy text-base font-bold text-white hover:bg-[#0b6434]"
+        className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] bg-[#0f7a40] px-4 text-base font-extrabold text-white hover:bg-[#0b6434]"
         data-testid="result-whatsapp"
       >
-        <span aria-hidden="true">{'📲'}</span>
+        <Icon name="message" size={20} />
         {t('cta')}
       </a>
-      <p className="rounded-xl border border-amber-200 bg-white p-3 text-left text-sm italic text-ink wrap-anywhere" data-testid="result-whatsapp-preview">
+      <p className="rounded-[var(--radius-control)] border border-varsity-line bg-white p-3 text-left text-sm italic text-ink wrap-anywhere" data-testid="result-whatsapp-preview">
         <span className="sr-only">{`${t('previewLabel')}: `}</span>
         {message}
       </p>

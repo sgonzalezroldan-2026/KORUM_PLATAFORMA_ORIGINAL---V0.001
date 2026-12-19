@@ -47,14 +47,14 @@ export function PledgeResult({ outcome, organization, pledgeStatus, pledgeReason
   if (variant === null) return null;
 
   return (
-    <section role={variant === 'failed' ? 'alert' : 'status'} className={`rounded-3xl border-2 p-5 ${TONE[variant]}`} data-testid="pledge-result" data-variant={variant}>
+    <section role={variant === 'failed' ? 'alert' : 'status'} className={`rounded-[var(--radius-card)] border-2 p-5 ${TONE[variant]}`} data-testid="pledge-result" data-variant={variant}>
       <h2 ref={headingRef} tabIndex={-1} className={variant === 'activated' ? 'font-joy text-2xl font-bold' : 'font-corp text-xl font-extrabold'}>
         <span aria-hidden="true">{ICON[variant]}</span>
         {t(`${variant}.title`)}
       </h2>
       <p className="mt-1 font-semibold">{t(`${variant}.text`, { organization })}</p>
       {variant === 'pending' ? (
-        <button type="button" onClick={() => window.location.reload()} className="mt-3 inline-flex min-h-11 items-center rounded-xl border-2 border-current px-4 font-bold">
+        <button type="button" onClick={() => window.location.reload()} className="mt-3 inline-flex min-h-11 items-center rounded-[var(--radius-control)] border-2 border-current px-4 font-bold">
           {t('pending.reload')}
         </button>
       ) : null}

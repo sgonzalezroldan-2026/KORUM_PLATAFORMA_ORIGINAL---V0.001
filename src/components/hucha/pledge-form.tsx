@@ -4,7 +4,7 @@ import clsx from 'clsx';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useMemo, useRef, useState, useTransition, type FormEvent } from 'react';
 import type { startPledgeAction } from '@/app/[locale]/(account)/mi-hucha/actions';
-import { FieldError } from '@/components/checkout/checkout-fields';
+import { CHECKOUT_INPUT_CLASS, FieldError } from '@/components/checkout/checkout-fields';
 import { parseTypedCents } from '@/components/checkout/checkout-draft';
 import { FiscalFields, type FiscalDraft, type FiscalError } from '@/components/checkout/fiscal-fields';
 import { PaymentTermsField } from '@/components/legal/payment-terms-field';
@@ -26,6 +26,7 @@ import type { MoneyLocale } from '@/core/finance/money';
 import type { PledgeOffer } from '@/repositories/hucha.repository';
 import { useFocusPainted } from '@/lib/use-focus-painted';
 import { DebouncedStatus } from '@/components/ui/debounced-status';
+import { Icon } from '@/components/ui/icon';
 
 /**
  * Alta de la aportación mensual (Mi Hucha `PLEDGE`, ancla `id="fview-mihucha"` del prototipo, recarga mensual programada). Importe, duración,
@@ -36,7 +37,7 @@ import { DebouncedStatus } from '@/components/ui/debounced-status';
 
 type FormError = { kind: 'amount' | 'campaign' | 'noCampaign' | 'alreadyActive' | 'rateLimited' | 'unavailable' | 'disabled' | 'login' | 'form' | 'terms' | 'termsChanged' } | { kind: 'fiscal'; detail: FiscalError };
 
-const inputClass = 'min-h-11 w-full rounded-xl border-2 border-patio-rule-strong bg-white px-3 font-semibold text-ink aria-invalid:border-red-700';
+const inputClass = CHECKOUT_INPUT_CLASS;
 
 export interface PledgeFormProps {
   offer: PledgeOffer;
@@ -173,8 +174,8 @@ export function PledgeForm({ offer, provinces, start, terms: initialTerms, compa
               <label
                 key={cents}
                 className={clsx(
-                  'flex min-h-12 cursor-pointer items-center justify-center rounded-xl border-2 px-2 py-1 text-center font-corp font-extrabold tabular-nums has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-varsity-navy',
-                  checked ? 'border-varsity-emerald bg-emerald-50 text-emerald-950' : 'border-patio-rule-strong bg-white text-varsity-navy'
+                  'flex min-h-12 cursor-pointer items-center justify-center rounded-[var(--radius-control)] border-2 px-2 py-1 text-center font-corp font-extrabold tabular-nums has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-varsity-gold-deep',
+                  checked ? 'border-varsity-navy bg-varsity-navy text-white forced-colors:border-4 forced-colors:border-[Highlight]' : 'border-[1.5px] border-varsity-navy bg-white text-varsity-navy hover:bg-varsity-sand'
                 )}
               >
                 <input type="radio" name="pledge-amount" className="sr-only" checked={checked} onChange={() => {
@@ -265,8 +266,8 @@ export function PledgeForm({ offer, provinces, start, terms: initialTerms, compa
       </div>
       </DebouncedStatus>
 
-      <p className="text-sm text-ink-soft">
-        <span aria-hidden="true">{'🔒 '}</span>
+      <p className="flex items-start gap-2 text-sm text-ink-soft">
+        <Icon name="lock" size={16} className="mt-0.5" />
         {t('cardNotice')}
       </p>
 
@@ -291,13 +292,13 @@ export function PledgeForm({ offer, provinces, start, terms: initialTerms, compa
       />
 
       {general ? (
-        <p ref={errorRef} tabIndex={-1} role="alert" className="rounded-xl bg-red-50 p-3 font-bold text-red-900">
+        <p ref={errorRef} tabIndex={-1} role="alert" className="rounded-[var(--radius-control)] bg-red-50 p-3 font-bold text-red-900">
           {general}
         </p>
       ) : null}
 
       <button type="submit" className="tactile-btn self-start" disabled={pending} aria-busy={pending || undefined}>
-        <span aria-hidden="true">{'💳 '}</span>
+        <Icon name="creditCard" />
         {pending ? t('submitting') : t('submit')}
       </button>
     </form>

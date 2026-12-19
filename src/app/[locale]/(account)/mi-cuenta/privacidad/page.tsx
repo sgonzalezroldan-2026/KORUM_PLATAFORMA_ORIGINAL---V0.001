@@ -7,6 +7,8 @@ import { ChangeEmail } from '@/components/account/change-email';
 import { PasskeysPanel } from '@/components/account/passkeys-panel';
 import { PrivacyPanel } from '@/components/account/privacy-panel';
 import { Link } from '@/i18n/navigation';
+import { ON_DARK_LINK, PortalPageHeader } from '@/components/portal/portal-page-header';
+import { Icon } from '@/components/ui/icon';
 import { routing, type Locale } from '@/i18n/routing';
 import { requireSession } from '@/lib/auth/guards';
 import { getPrisma } from '@/lib/prisma';
@@ -53,29 +55,37 @@ export default async function AccountPrivacyPage({ params }: Params) {
 
   return (
     <AccountErasedProvider>
-    <div className="flex flex-col gap-8">
-      <header className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
+      <PortalPageHeader
+        titleId="privacy-access-page-title"
+        badge={t('title')}
+        title={t('privacyAccess.title')}
+        actions={
+          <HideWhenErased>
+          <Link href="/mi-cuenta" className={ON_DARK_LINK}>
+            <Icon name="arrowLeft" />
+            {t('privacyAccess.back')}
+          </Link>
+          </HideWhenErased>
+        }
+      >
         <HideWhenErased>
-        <Link href="/mi-cuenta" className="inline-flex min-h-11 items-center self-start font-semibold text-varsity-navy underline underline-offset-4">
-          {t('privacyAccess.back')}
-        </Link>
+        <p>{t('privacyAccess.intro')}</p>
         </HideWhenErased>
-        <h1 className="font-corp text-3xl font-extrabold text-varsity-navy">{t('privacyAccess.title')}</h1>
-        <HideWhenErased>
-        <p className="text-ink-soft">{t('privacyAccess.intro')}</p>
-        <nav aria-label={t('privacyAccess.sectionsLabel')}>
-          <ul className="flex flex-wrap gap-2">
-            {SECTIONS.map((section) => (
-              <li key={section}>
-                <a href={`#${section}`} className="inline-flex min-h-11 items-center rounded-xl bg-white px-4 font-bold text-varsity-navy shadow-sm hover:bg-varsity-ivory">
-                  {t(`sections.${section}`)}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        </HideWhenErased>
-      </header>
+      </PortalPageHeader>
+      <HideWhenErased>
+      <nav aria-label={t('privacyAccess.sectionsLabel')}>
+        <ul className="flex flex-wrap gap-2">
+          {SECTIONS.map((section) => (
+            <li key={section}>
+              <a href={`#${section}`} className="inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-varsity-line bg-white px-4 font-bold text-varsity-navy hover:bg-varsity-sand">
+                {t(`sections.${section}`)}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      </HideWhenErased>
 
       <HideWhenErased>
       <ChangeEmail email={overview.profile.email} twoFactorEnabled={overview.profile.twoFactorEnabled} pending={pending ? { email: pending.email, minutes: EMAIL_CHANGE_CODE_MINUTES } : null} blocked={blockedUntil ? { until: blockedUntil.until.toISOString(), afterRevert: blockedUntil.afterRevert } : null} />

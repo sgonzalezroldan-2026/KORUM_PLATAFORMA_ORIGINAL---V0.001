@@ -12,8 +12,9 @@ import { Icon } from './icon';
  * `<details>` nativo, así que abre y cierra sin JavaScript; lo poco que se añade es lo que el desplegable nativo no hace solo: cerrarse con Escape
  * (devolviendo el foco al botón), al pulsar fuera y cuando el foco sale de él. Los idiomas son enlaces reales que están en el HTML aunque el desplegable
  * esté cerrado (los buscadores los siguen) y conservan la ruta, como `LanguageSwitcher`, que sigue en el pie con los tres botones a la vista (Regla 03 §7).
+ * `label` solo para una segunda copia en la misma página (la galería `/dev/ui`): dos regiones de navegación no pueden llamarse igual.
  */
-export function LanguageMenu() {
+export function LanguageMenu({ label }: { label?: string } = {}) {
   const t = useTranslations('languageSwitcher');
   const current = useLocale();
   const pathname = usePathname();
@@ -40,7 +41,7 @@ export function LanguageMenu() {
   }
 
   return (
-    <nav aria-label={t('label')} className="relative">
+    <nav aria-label={label ?? t('label')} className="relative">
       <details ref={detailsRef} className="group" onKeyDown={closeOnEscape} onBlur={closeOnFocusOut}>
         <summary className="inline-flex min-h-11 min-w-11 cursor-pointer list-none items-center gap-1.5 rounded-[var(--radius-control)] border-[1.5px] border-white/45 px-2.5 text-sm font-extrabold uppercase text-white hover:bg-white/10 group-open:border-varsity-gold [&::-webkit-details-marker]:hidden" data-testid="language-menu-toggle">
           <Icon name="globe" size={18} />

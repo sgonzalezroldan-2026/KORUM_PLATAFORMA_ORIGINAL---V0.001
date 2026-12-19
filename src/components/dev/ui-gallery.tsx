@@ -7,6 +7,8 @@ import { CurrencyText } from '@/components/ui/currency-text';
 import { DelayedTooltip } from '@/components/ui/delayed-tooltip';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Icon } from '@/components/ui/icon';
+import { LanguageMenu } from '@/components/ui/language-menu';
+import { ProgressRing } from '@/components/ui/progress-ring';
 import { ICONS, type IconName } from '@/components/ui/icon-paths';
 import { SortableTh } from '@/components/ui/sortable-th';
 import { LoadingRegion, Skeleton, SkeletonText } from '@/components/ui/skeleton';
@@ -96,6 +98,13 @@ export function UiGallery() {
           <p className="font-corp text-sm font-bold text-varsity-navy">Barra de progreso (oro)</p>
           <ProgressBar pct={35} label="Progreso de ejemplo" />
           <ProgressBar pct={97} label="Progreso de ejemplo grande" size="lg" />
+        </div>
+        <div className="korum-navy-block flex flex-wrap items-center gap-6 rounded-[var(--radius-card)] p-5">
+          <ProgressRing pct={72} label="Anillo de progreso de ejemplo" valueText="72 %" />
+          <div className="space-y-2">
+            <p className="font-corp text-sm font-bold">Anillo de la ficha y desplegable de idioma de la cabecera</p>
+            <LanguageMenu label="Muestra del desplegable de idioma" />
+          </div>
         </div>
         <StepTrack
           label="Pasos de una campaña de ejemplo"

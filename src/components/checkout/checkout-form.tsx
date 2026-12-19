@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, useTransition, type FormEvent } fro
 import type { ConditionsFacts } from '@/components/legal/conditions-dialog';
 import { PaymentTermsField } from '@/components/legal/payment-terms-field';
 import { CurrencyText } from '@/components/ui/currency-text';
+import { Icon } from '@/components/ui/icon';
 import { useHydrated } from '@/components/ui/use-hydrated';
 import { useMoney } from '@/components/portal/use-money';
 import type { CheckoutMethod } from '@/core/checkout/checkout-limits';
@@ -217,9 +218,9 @@ export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, star
       {purchase ? null : <GuaranteeField offer={offer} draft={draft} update={update} />}
       <GroupField offer={offer} draft={draft} update={update} />
       {offer.plaque && !purchase ? (
-        <p className="rounded-xl bg-amber-100 p-3 text-sm font-semibold text-amber-950">
-          <span aria-hidden="true">{'🏅 '}</span>
-          {t('plaque')}
+        <p className="flex items-start gap-2.5 text-sm leading-relaxed text-ink-soft">
+          <Icon name="award" className="mt-0.5" />
+          <span>{t('plaque')}</span>
         </p>
       ) : null}
       {purchase ? null : (
@@ -239,7 +240,12 @@ export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, star
       )}
 
       {/* Las devoluciones de entradas y vales las cuenta la ventana de las condiciones (decisiones 83 y 105); la aportación «sin producto» conserva su aviso (decisión 64). */}
-      {purchase && !offer.voucher?.noProduct ? null : <p className="text-center text-sm italic text-ink-soft">{vouchers ? t('refundNoteNoProduct') : offer.goalSurpassed ? t('refundNoteSurpassed') : t('refundNote')}</p>}
+      {purchase && !offer.voucher?.noProduct ? null : (
+        <p className="flex items-start gap-2.5 text-sm leading-relaxed font-bold text-varsity-emerald">
+          <Icon name="shieldCheck" className="mt-0.5" />
+          <span>{vouchers ? t('refundNoteNoProduct') : offer.goalSurpassed ? t('refundNoteSurpassed') : t('refundNote')}</span>
+        </p>
+      )}
 
       <PaymentTermsField
         ref={termsRef}
@@ -255,9 +261,9 @@ export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, star
       {/* Barra fija al pie del diálogo: el total y los botones de pago siempre a la vista en pantallas altas (pago en 10 segundos). En una de menos de
           760 px de alto (~308 px de pie a 320 px de ancho) tapaba casi la mitad del formulario y el campo con foco (WCAG 2.4.11, SESIÓN Q1): ahí va en
           su sitio, al final, como en el formulario de comercios. */}
-      <div className="z-10 -mx-5 -mb-5 space-y-2 border-t border-patio-rule bg-white px-5 pb-4 pt-3 shadow-[0_-10px_16px_-14px_rgb(16_31_56/0.45)] sm:-mx-6 sm:-mb-6 sm:px-6 [@media(min-height:760px)]:sticky [@media(min-height:760px)]:bottom-0">
+      <div className="z-10 -mx-5 -mb-5 space-y-2 border-t-[3px] border-varsity-navy bg-white px-5 pb-4 pt-3 shadow-[0_-10px_16px_-14px_rgb(16_31_56/0.45)] sm:-mx-6 sm:-mb-6 sm:px-6 [@media(min-height:760px)]:sticky [@media(min-height:760px)]:bottom-0">
       <DebouncedStatus>
-      <div id={summaryId} className="flex flex-wrap items-center justify-between gap-x-2 rounded-2xl bg-patio-cream px-3.5 py-2" data-testid="checkout-summary">
+      <div id={summaryId} className="flex flex-wrap items-baseline justify-between gap-x-3" data-testid="checkout-summary">
         <p className="text-sm text-ink-soft">
           <span className="sr-only">{`${t('summary.label')}: `}</span>
           {summary.kind === 'VOUCHER'
@@ -274,7 +280,7 @@ export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, star
               ? t(offer.goalSurpassed ? (offer.gatewayCovered ? 'summary.surplusWithGuaranteeCovered' : 'summary.surplusWithGuarantee') : 'summary.donation', { donation: money(summary.donationCents), guarantee: money(summary.guaranteeCents) })
               : t(offer.goalSurpassed ? (offer.gatewayCovered ? 'summary.surplusCovered' : 'summary.surplus') : 'summary.donationOnly', { donation: money(summary.donationCents) })}
         </p>
-        <p className="font-corp text-lg font-extrabold text-varsity-navy">
+        <p className="font-corp text-xl font-extrabold whitespace-nowrap text-varsity-navy">
           {`${t('summary.total')}: `}
           <CurrencyText cents={summary.totalCents} />
         </p>
@@ -282,7 +288,7 @@ export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, star
       </DebouncedStatus>
 
       {message ? (
-        <div ref={messageRef} tabIndex={-1} role={fieldError ? 'status' : 'alert'} className="space-y-2 rounded-xl border border-red-300 bg-red-50 p-3 text-sm font-bold text-red-900" data-testid="checkout-form-message">
+        <div ref={messageRef} tabIndex={-1} role={fieldError ? 'status' : 'alert'} className="space-y-2 rounded-[var(--radius-control)] border border-red-300 bg-red-50 p-3 text-sm font-bold text-red-900" data-testid="checkout-form-message">
           <p>{message}</p>
           {error?.kind === 'soldOut' && error.available > 0 ? (
             <button type="button" onClick={() => update({ quantity: clampQuantity(error.available, error.available, vouchers ? maxTickets : undefined) })} className="min-h-11 rounded-lg bg-white px-3 font-extrabold text-varsity-navy underline">
@@ -293,8 +299,8 @@ export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, star
       ) : null}
 
       <div className="space-y-2">
-        <button type="submit" name="method" value="BIZUM" disabled={pending || !ready} aria-describedby={summaryId} className="tactile-btn w-full rounded-2xl! py-4! font-joy text-base">
-          <span aria-hidden="true">{'📲 '}</span>
+        <button type="submit" name="method" value="BIZUM" disabled={pending || !ready} aria-describedby={summaryId} className="tactile-btn min-h-14 w-full text-base">
+          <Icon name="smartphone" size={20} />
           {t('pay.bizum', { total: money(summary.totalCents) })}
         </button>
         <button
@@ -303,9 +309,9 @@ export function CheckoutForm({ offer: initialOffer, initial, askTaxIdAgain, star
           value="CARD"
           disabled={pending || !ready}
           aria-describedby={summaryId}
-          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-varsity-navy px-4 font-extrabold text-white hover:bg-varsity-navy-deep disabled:opacity-60"
+          className="korum-btn-navy min-h-14 w-full text-base"
         >
-          <span aria-hidden="true">{'💳 '}</span>
+          <Icon name="creditCard" size={20} />
           {t('pay.card')}
         </button>
         <p role="status" className="text-center text-sm text-ink-soft">

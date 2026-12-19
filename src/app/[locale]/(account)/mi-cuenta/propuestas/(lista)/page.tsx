@@ -6,6 +6,8 @@ import { IdeaChat } from '@/components/account/idea-chat';
 import { MySignatures } from '@/components/account/my-signatures';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Link } from '@/i18n/navigation';
+import { ON_DARK_LINK, PortalPageHeader } from '@/components/portal/portal-page-header';
+import { Icon } from '@/components/ui/icon';
 import { routing } from '@/i18n/routing';
 import { requireSession } from '@/lib/auth/guards';
 import { getPrisma } from '@/lib/prisma';
@@ -32,19 +34,24 @@ export default async function ProposalsPage({ params }: Params) {
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
   const session = await requireSession(locale, localizedPath(locale, '/mi-cuenta/propuestas'));
-  const t = await getTranslations({ locale, namespace: 'account.proposals' });
+  const [t, tAccount] = await Promise.all([getTranslations({ locale, namespace: 'account.proposals' }), getTranslations({ locale, namespace: 'account' })]);
   const { proposals, signed } = await loadMyIdeas(getPrisma(), session.userId);
 
   return (
-    <div className="flex flex-col gap-8">
-      <Link href="/mi-cuenta" className="inline-flex min-h-11 items-center gap-1 self-start font-semibold text-varsity-navy underline underline-offset-4">
-        <span aria-hidden="true">{'← '}</span>
-        {t('back')}
-      </Link>
-      <header className="flex flex-col gap-2">
-        <h1 className="font-corp text-3xl font-extrabold text-varsity-navy">{t('title')}</h1>
-        <p className="text-ink-soft">{t('intro')}</p>
-      </header>
+    <div className="flex flex-col gap-6">
+      <PortalPageHeader
+        titleId="proposals-page-title"
+        badge={tAccount('title')}
+        title={t('title')}
+        actions={
+          <Link href="/mi-cuenta" className={ON_DARK_LINK}>
+            <Icon name="arrowLeft" />
+            {t('back')}
+          </Link>
+        }
+      >
+        <p>{t('intro')}</p>
+      </PortalPageHeader>
 
       <section id="proposals" aria-labelledby="proposals-title" className="flex scroll-mt-4 flex-col gap-3">
         <h2 id="proposals-title" className="font-corp text-2xl font-extrabold text-varsity-navy">

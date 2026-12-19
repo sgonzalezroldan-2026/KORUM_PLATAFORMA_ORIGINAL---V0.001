@@ -1,5 +1,8 @@
 import { useLocale, useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 import { CurrencyText } from '@/components/ui/currency-text';
+import { Icon } from '@/components/ui/icon';
+import type { IconName } from '@/components/ui/icon-paths';
 import { formatBps, type MoneyLocale } from '@/core/finance/money';
 import type { BreakdownData, TicketInfoData } from '@/core/public/view-model';
 import { isLocale } from '@/i18n/routing';
@@ -7,11 +10,24 @@ import { useMoney } from './use-money';
 
 function Row({ label, cents, strong = false }: { label: string; cents: number; strong?: boolean }) {
   return (
-    <div className={`flex items-baseline justify-between gap-3 ${strong ? 'border-t border-patio-rule-strong pt-2 text-base font-extrabold text-varsity-navy' : 'text-ink-soft'}`}>
-      <dt>{label}</dt>
+    <div className={`flex items-baseline justify-between gap-4 py-3 ${strong ? 'text-base font-extrabold text-varsity-navy' : 'border-b-[1.5px] border-dashed border-varsity-line text-ink'}`}>
+      <dt className="leading-snug">{label}</dt>
       <dd className="shrink-0">
-        <CurrencyText cents={cents} className={strong ? 'text-varsity-emerald' : 'font-bold text-varsity-navy'} />
+        <CurrencyText cents={cents} className={strong ? 'text-xl font-extrabold' : 'font-extrabold text-varsity-navy'} />
       </dd>
+    </div>
+  );
+}
+
+/** Cabecera marino de una tarjeta de cifras de la ficha (propuesta C): el título y, a la derecha, una marca opcional. */
+function FiguresHeader({ id, icon, title, aside }: { id: string; icon?: IconName; title: string; aside?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 bg-varsity-navy px-5 py-3.5">
+      <h2 id={id} className="flex items-center gap-2 font-extrabold text-white">
+        {icon ? <Icon name={icon} /> : null}
+        {title}
+      </h2>
+      {aside}
     </div>
   );
 }
@@ -30,15 +46,19 @@ export function PublicBreakdown({ breakdown, surplus = null }: { breakdown: Brea
   const locale: MoneyLocale = isLocale(current) ? current : 'es';
 
   return (
-    <section aria-labelledby="breakdown-heading" className="space-y-2 border-t border-patio-rule pt-4 text-sm" data-testid="public-breakdown">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="breakdown-heading" className="font-extrabold text-varsity-navy">
-          <span aria-hidden="true">{'🔍 '}</span>
-          {t('heading')}
-        </h2>
-        <span className="rounded-full border border-emerald-700 bg-emerald-50 px-2 py-0.5 text-sm font-extrabold text-emerald-900">{t('exact')}</span>
-      </div>
-      <dl className="space-y-2 tabular-nums">
+    <section aria-labelledby="breakdown-heading" className="text-sm" data-testid="public-breakdown">
+      <FiguresHeader
+        id="breakdown-heading"
+        title={t('heading')}
+        aside={
+          <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-200">
+            <Icon name="check" size={14} strokeWidth={2.4} />
+            {t('exact')}
+          </span>
+        }
+      />
+      <div className="space-y-3 px-5 pt-1 pb-5">
+      <dl className="tabular-nums">
         <Row label={t('provider')} cents={breakdown.providerCents} />
         <Row label={t('install')} cents={breakdown.installCents} />
         <Row label={t('contingency', { percent: formatBps(breakdown.contingencyBps, locale) })} cents={breakdown.contingencyCents} />
@@ -46,15 +66,16 @@ export function PublicBreakdown({ breakdown, surplus = null }: { breakdown: Brea
         <Row label={t('total')} cents={breakdown.totalGoalCents} strong />
       </dl>
       {surplus ? (
-        <div className="space-y-2 rounded-xl border-2 border-varsity-emerald bg-white p-3" data-testid="public-breakdown-surplus">
-          <dl className="space-y-2 tabular-nums">
+        <div className="space-y-2 rounded-[var(--radius-control)] border-2 border-varsity-emerald bg-white px-3 pb-3" data-testid="public-breakdown-surplus">
+          <dl className="tabular-nums">
             <Row label={t('surplus')} cents={surplus.surplusCents} />
             <Row label={t('totalRaised')} cents={breakdown.totalGoalCents + surplus.surplusCents} strong />
           </dl>
           <p className="leading-relaxed text-emerald-950">{t(surplus.gatewayCovered ? 'surplusNoteCovered' : 'surplusNote', { costs: money(surplus.costsCents) })}</p>
         </div>
       ) : null}
-      <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 leading-relaxed text-ink">{t('footnote')}</p>
+      <p className="border-s-4 border-varsity-gold bg-amber-50 p-3 leading-relaxed text-ink">{t('footnote')}</p>
+      </div>
     </section>
   );
 }
@@ -63,9 +84,9 @@ export function HiddenBreakdownNotice({ goalCents }: { goalCents: number }) {
   const t = useTranslations('portal.detail.breakdown');
   const money = useMoney();
   return (
-    <p className="rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-sm leading-relaxed text-emerald-950" data-testid="hidden-breakdown">
-      <span aria-hidden="true">{'✔️ '}</span>
-      {t('hidden', { goal: money(goalCents) })}
+    <p className="flex items-start gap-2.5 p-5 text-sm leading-relaxed text-emerald-950" data-testid="hidden-breakdown">
+      <Icon name="shieldCheck" className="mt-0.5 text-varsity-emerald" />
+      <span>{t('hidden', { goal: money(goalCents) })}</span>
     </p>
   );
 }
@@ -75,12 +96,10 @@ export function TicketDetails({ ticket }: { ticket: TicketInfoData }) {
   const t = useTranslations('portal.detail');
 
   return (
-    <section aria-labelledby="tickets-heading" className="space-y-2 border-t border-patio-rule pt-4 text-sm">
-      <h2 id="tickets-heading" className="font-extrabold text-varsity-navy">
-        <span aria-hidden="true">{'🎟️ '}</span>
-        {t('ticketsHeading')}
-      </h2>
-      <dl className="space-y-2 tabular-nums">
+    <section aria-labelledby="tickets-heading" className="text-sm">
+      <FiguresHeader id="tickets-heading" icon="ticket" title={t('ticketsHeading')} />
+      <div className="space-y-2 px-5 pt-1 pb-5">
+      <dl className="tabular-nums">
         {ticket.mode === 'ADD' ? (
           <>
             <Row label={t('ticketLines.price')} cents={ticket.priceCents} />
@@ -97,6 +116,7 @@ export function TicketDetails({ ticket }: { ticket: TicketInfoData }) {
       </dl>
       {ticket.maintenanceDeducted ? <p className="text-ink-soft">{t('ticketLines.maintenance')}</p> : null}
       {ticket.venue ? <p className="text-ink-soft">{t('ticketLines.venue', { venue: ticket.venue })}</p> : null}
+      </div>
     </section>
   );
 }

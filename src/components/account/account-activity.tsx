@@ -4,6 +4,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { CurrencyText } from '@/components/ui/currency-text';
 import { EmptyState } from '@/components/ui/empty-state';
+import { Icon } from '@/components/ui/icon';
 import { Link } from '@/i18n/navigation';
 import { initiativePath } from '@/lib/seo/portal-routes';
 import type { AccountOverview } from '@/repositories/account.repository';
@@ -18,7 +19,7 @@ const YEAR_FORMAT = new Intl.DateTimeFormat('en-GB', { year: 'numeric', timeZone
 const yearOf = (date: Date) => YEAR_FORMAT.format(date);
 
 const sectionClass = 'korum-trust-vault flex scroll-mt-4 flex-col gap-4 p-5';
-const headingClass = 'font-corp text-2xl font-extrabold text-varsity-navy';
+const headingClass = 'flex items-center gap-2 font-corp text-xl font-extrabold text-varsity-navy';
 const DATE = { dateStyle: 'medium', timeZone: 'Europe/Madrid' } as const;
 
 export function AccountContributions({ contributions, limit }: { contributions: AccountOverview['contributions']; limit?: number }) {
@@ -31,6 +32,7 @@ export function AccountContributions({ contributions, limit }: { contributions: 
   return (
     <section id="contributions" aria-labelledby="contributions-title" className={sectionClass}>
       <h2 id="contributions-title" className={headingClass}>
+        <Icon name="heart" className="text-amber-800" />
         {t('title')}
       </h2>
       {contributions.length === 0 ? (
@@ -40,7 +42,7 @@ export function AccountContributions({ contributions, limit }: { contributions: 
         {years.length > 1 ? (
           <label className="flex flex-wrap items-center gap-2 font-bold text-varsity-navy">
             {t('yearLabel')}
-            <select value={year} onChange={(event) => setYear(event.target.value)} className="min-h-11 rounded-xl border-2 border-patio-rule-strong bg-white px-3 font-semibold">
+            <select value={year} onChange={(event) => setYear(event.target.value)} className="min-h-11 rounded-[var(--radius-control)] border-[1.5px] border-varsity-navy bg-white px-3 font-semibold">
               <option value="">{t('allYears')}</option>
               {years.map((value) => (
                 <option key={value} value={value}>
@@ -65,7 +67,7 @@ export function AccountContributions({ contributions, limit }: { contributions: 
               </div>
               <div className="flex flex-wrap items-center gap-3 md:justify-end">
                 <CurrencyText cents={row.totalChargedCents} className="text-lg font-extrabold text-varsity-navy" />
-                <span className="rounded-full bg-varsity-ivory px-3 py-1 text-sm font-bold text-varsity-navy" data-status={row.status}>
+                <span className="rounded-full bg-varsity-sand px-3 py-1 text-sm font-bold text-varsity-navy" data-status={row.status}>
                   {t(`status.${row.status}`)}
                 </span>
               </div>
@@ -94,6 +96,7 @@ export function AccountPasses({ passes }: { passes: PassRow[] }) {
   return (
     <section id="passes" aria-labelledby="passes-title" className={sectionClass}>
       <h2 id="passes-title" className={headingClass}>
+        <Icon name="ticket" className="text-amber-800" />
         {t('title')}
       </h2>
       {passes.length === 0 ? (
@@ -101,7 +104,7 @@ export function AccountPasses({ passes }: { passes: PassRow[] }) {
       ) : (
         <ul className="mobile-stack grid gap-4 md:grid-cols-2">
           {passes.map((pass) => (
-            <li key={pass.uuid} className="flex flex-col gap-2 rounded-2xl border-2 border-varsity-navy/15 bg-white p-4" data-pass-kind={pass.subtype}>
+            <li key={pass.uuid} className="flex flex-col gap-2 overflow-hidden rounded-[var(--radius-control)] border border-varsity-line border-t-4 border-t-varsity-navy bg-white p-4" data-pass-kind={pass.subtype}>
               <p className="font-bold text-varsity-navy">{pass.initiative.title}</p>
               {pass.subtype === 'VOUCHER' ? (
                 <>
@@ -123,10 +126,10 @@ export function AccountPasses({ passes }: { passes: PassRow[] }) {
               )}
               <p className="font-mono text-sm text-ink-soft">{t('serial', { serial: pass.serialCode })}</p>
               {pass.revokedAt ? (
-                <p className="rounded-xl bg-red-50 px-3 py-2 text-sm font-bold text-red-900">{t(pass.subtype === 'VOUCHER' ? 'revokedVouchers' : 'revoked')}</p>
+                <p className="rounded-[var(--radius-control)] bg-red-50 px-3 py-2 text-sm font-bold text-red-900">{t(pass.subtype === 'VOUCHER' ? 'revokedVouchers' : 'revoked')}</p>
               ) : (
-                <Link href={pass.href} className="tactile-btn justify-center">
-                  <span aria-hidden="true">{pass.subtype === 'VOUCHER' ? '🧾 ' : '🎟️ '}</span>
+                <Link href={pass.href} className="korum-btn-navy gap-2">
+                  <Icon name={pass.subtype === 'VOUCHER' ? 'receipt' : 'qr'} />
                   {t(pass.subtype === 'VOUCHER' ? 'viewVouchers' : 'viewEvent')}
                   {/* El nombre accesible empieza por el texto visible (WCAG 2.5.3) y añade de qué evento es: hay un botón igual por entrada. */}
                   {' '}
